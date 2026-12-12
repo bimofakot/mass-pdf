@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "🔒 Laporkan Celah Keamanan (Privat)"
+    url: "https://github.com/bimofakot/mass-pdf/blob/main/SECURITY.md"
+    about: "Jangan laporkan celah keamanan di Issues publik. Lihat SECURITY.md atau kirim ke bimo@massbim.my.id."
+  - name: "📦 Unduh Rilis APK Terbaru"
+    url: "https://github.com/bimofakot/mass-pdf/releases"
+    about: "Pastikan Anda sudah mencoba versi stabil terbaru sebelum melaporkan kendala."

@@ -1,0 +1,80 @@
+name: "🐛 Laporan Bug"
+description: "Laporkan kendala, error, tampilan rusak, atau aplikasi force close saat menggunakan Mass PDF."
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah membantu menyempurnakan **Mass PDF**! Mohon lengkapi detail di bawah agar kendala cepat ditemukan penyebabnya.
+        *(Jangan melaporkan celah keamanan di sini — lihat [SECURITY.md](../../SECURITY.md) untuk pelaporan privat).*
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Apa kendala yang terjadi?"
+      description: "Ceritakan secara singkat apa yang Anda alami dan apa yang seharusnya terjadi."
+      placeholder: "Contoh: File PDF dari WhatsApp tidak bisa dibuka dan muncul pesan error..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Langkah mengulang masalah"
+      description: "Tuliskan urutan langkah sebelum kendala muncul."
+      placeholder: |
+        1. Buka Mass PDF / ketuk PDF dari WhatsApp
+        2. Ketuk tombol Mode Malam
+        3. Aplikasi mendadak tertutup
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: "Versi Mass PDF"
+      description: "Bisa dilihat di tab Pengaturan bagian bawah."
+      placeholder: "Contoh: 1.0.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: android_version
+    attributes:
+      label: "Versi Android"
+      options:
+        - "Android 15"
+        - "Android 14"
+        - "Android 13"
+        - "Android 12"
+        - "Android 11"
+        - "Android 10"
+        - "Android 9 / 8.x"
+        - "Tidak yakin"
+    validations:
+      required: true
+
+  - type: input
+    id: device_model
+    attributes:
+      label: "Merek & Tipe Ponsel"
+      description: "Opsional, sangat membantu jika terkait Pemblokir Otomatis Samsung atau vendor tertentu."
+      placeholder: "Contoh: Samsung Galaxy A54 / Xiaomi Redmi Note 12"
+
+  - type: dropdown
+    id: pdf_source
+    attributes:
+      label: "Sumber Dokumen PDF (jika terkait pembukaan file)"
+      options:
+        - "Tidak terkait file tertentu"
+        - "Folder Unduhan / Dokumen (Beranda)"
+        - "WhatsApp / Aplikasi Chat"
+        - "Tautan Web (http/https)"
+        - "Tombol Buka File (Pengelola File)"
+
+  - type: textarea
+    id: extra_notes
+    attributes:
+      label: "Catatan atau tangkapan layar tambahan"
+      description: "Opsional. Tempelkan tangkapan layar atau pesan kesalahan jika ada."

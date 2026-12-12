@@ -13,7 +13,7 @@
     &nbsp;&nbsp;•&nbsp;&nbsp;
     <a href="https://github.com/bimofakot/mass-pdf/releases">📦 Semua Rilis</a>
     &nbsp;&nbsp;•&nbsp;&nbsp;
-    <a href="https://github.com/bimofakot/mass-pdf/issues">🐛 Lapor Bug / Ide Fitur</a>
+    <a href="https://github.com/bimofakot/mass-pdf/issues/new/choose">🐛 Lapor Bug / Ide Fitur</a>
     &nbsp;&nbsp;•&nbsp;&nbsp;
     <a href="https://massbim.my.id">🌐 Massbim Dev</a>
   </p>
@@ -86,8 +86,9 @@
 ## 📥 Cara Pemasangan di Android
 
 1. Ketuk tautan **⬇️ UNDUH APK RILIS TERBARU (Mass-PDF-Terbaru.apk)** di atas atau buka halaman [Releases](https://github.com/bimofakot/mass-pdf/releases).
-2. Buka berkas APK yang telah diunduh di ponsel Android Anda (**Android 8.0 Oreo / API 26** ke atas).
-3. Apabila muncul konfirmasi *Install unknown apps*, aktifkan izin untuk peramban atau pengelola berkas Anda, lalu ketuk **Pasang**.
+2. *(Opsional)* Anda dapat memverifikasi keutuhan berkas unduhan memakai checksum **`Mass-PDF-Terbaru.apk.sha256`** yang tersedia di setiap rilis (fitur update di dalam aplikasi otomatis melakukan verifikasi SHA-256 ini).
+3. Buka berkas APK yang telah diunduh di ponsel Android Anda (**Android 8.0 Oreo / API 26** ke atas).
+4. Apabila muncul konfirmasi *Install unknown apps*, aktifkan izin untuk peramban atau pengelola berkas Anda, lalu ketuk **Pasang**.
 
 > [!NOTE]
 > **Pengguna Samsung Galaxy:** Jika muncul peringatan dari fitur *Pemblokir Otomatis (Auto Blocker)* saat memasang APK dari luar Play Store, nonaktifkan sementara melalui **Pengaturan → Keamanan dan privasi → Pemblokir Otomatis**.
@@ -103,11 +104,13 @@
 * **Otomatisasi Build:** GitHub Actions (JDK 17, optimasi R8/ProGuard, penandatanganan rilis, & verifikasi `SHA-256`)
 
 <details>
-<summary><strong>🛠️ Kompilasi Manual dari Kode Sumber</strong></summary>
+<summary><strong>🛠️ Kompilasi Manual &amp; Alur Rilis Otomatis</strong></summary>
 <br />
+<p><strong>Prasyarat:</strong> JDK 17 dan Android SDK 35 (<code>minSdk = 26</code>, <code>targetSdk = 35</code>).</p>
 <pre><code>git clone https://github.com/bimofakot/mass-pdf.git
 cd mass-pdf
 ./gradlew assembleDebug</code></pre>
+<p><em>Otomatisasi Rilis:</em> Setiap kali <code>versionName</code> di <code>app/build.gradle.kts</code> dinaikkan dan di-push ke branch <code>main</code>, GitHub Actions otomatis membuat tag <code>v&lt;versionName&gt;</code>, membangun APK rilis bertanda tangan, dan menerbitkan <code>Mass-PDF-Terbaru.apk</code> beserta <code>Mass-PDF-Terbaru.apk.sha256</code> ke GitHub Releases.</p>
 </details>
 
 ---
@@ -126,7 +129,19 @@ Ya. Seluruh proses pemindaian, pembacaan, dan penyimpanan riwayat maupun bookmar
 Ketuk berkas PDF di WhatsApp lalu pilih <strong>Mass PDF</strong>. Agar tidak perlu memilih setiap kali membuka dokumen, buka tab <strong>Semua</strong> atau <strong>Pengaturan</strong> di Mass PDF lalu ketuk <strong>Jadikan Pembuka PDF Utama</strong>.
 </details>
 
+<details>
+<summary><strong>Bagaimana cara kerja fitur Cek Pembaruan otomatis di aplikasi?</strong></summary>
+<br />
+Saat aplikasi dibuka, Mass PDF memeriksa rilis terbaru di GitHub secara senyap maksimal setiap 12 jam sekali (hemat kuota memakai header <code>ETag</code>), atau Anda bisa menekan tombol <strong>Cek Pembaruan</strong> di tab <strong>Pengaturan</strong> kapan saja. Sebelum memasang pembaruan, aplikasi memvalidasi kecocokan nama paket <code>com.massbim.masspdf</code> serta checksum <code>SHA-256</code> secara otomatis.
+</details>
+
+---
+
+## 🔒 Kebijakan Keamanan
+
+Menemukan potensi celah keamanan pada aplikasi? **Jangan** melaporkannya secara terbuka di GitHub Issues. Silakan baca panduan lengkap pada [**SECURITY.md**](SECURITY.md) dan kirimkan laporan secara privat ke **`bimo@massbim.my.id`** (respons awal 2–3 hari kerja).
+
 <div align="center">
   <br />
-  <p>Dirilis di bawah lisensi <strong>GNU General Public License v3.0 (GPLv3)</strong> • Dikembangkan oleh <a href="https://massbim.my.id"><strong>Massbim Dev</strong></a></p>
+  <p>Dirilis di bawah lisensi <a href="LICENSE"><strong>GNU General Public License v3.0 (GPLv3)</strong></a> • Dikembangkan oleh <a href="https://massbim.my.id"><strong>Massbim Dev</strong></a></p>
 </div>

@@ -1,0 +1,33 @@
+name: "💡 Ide & Saran Fitur"
+description: "Usulkan fitur baru atau peningkatan kenyamanan agar Mass PDF makin enak dipakai."
+title: "[Fitur]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Punya ide untuk membuat **Mass PDF** lebih nyaman dipakai baca? Tulis usulan Anda di bawah ini!
+
+  - type: textarea
+    id: feature_idea
+    attributes:
+      label: "Fitur atau perbaikan apa yang Anda usulkan?"
+      description: "Jelaskan ide Anda dengan jelas dan sederhana."
+      placeholder: "Contoh: Tambahkan fitur cari teks di dalam halaman PDF atau mode baca gulir horizontal."
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: "Mengapa fitur ini bermanfaat?"
+      description: "Ceritakan situasi pemakaian sehari-hari saat Anda membutuhkan fitur ini."
+      placeholder: "Contoh: Memudahkan saat mencari kata kunci di file materi kuliah yang halamannya ratusan."
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: "Contoh atau catatan tambahan (opsional)"
+      description: "Boleh sertakan sketsa, referensi, atau detail perilaku yang diharapkan."

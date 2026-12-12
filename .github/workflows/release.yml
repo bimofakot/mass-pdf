@@ -2,34 +2,61 @@ name: Rilis APK Mass PDF
 
 on:
   push:
-    tags:
-      - "v*"
-
-permissions:
-  contents: write
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
   build-and-release:
     name: Bangun & Terbitkan APK Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
-      - name: Ambil kode sumber
+      - name: Ambil kode sumber beserta seluruh tag
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Baca versionName & periksa status tag rilis
+        id: version_check
+        run: |
+          git fetch --tags --force
+          VERSION_NAME=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/' | tr -d '[:space:]')
+          if [ -z "$VERSION_NAME" ]; then
+            echo "Gagal membaca versionName dari app/build.gradle.kts"
+            exit 1
+          fi
+          TAG="v${VERSION_NAME#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "Tag $TAG sudah ada di repositori. Push biasa selesai tanpa membuat rilis baru."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Tag $TAG belum ada. Melanjutkan proses build APK dan rilis otomatis."
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Siapkan JDK 17
+        if: steps.version_check.outputs.should_release == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
       - name: Siapkan Gradle cache
+        if: steps.version_check.outputs.should_release == 'true'
         uses: gradle/actions/setup-gradle@v4
 
       - name: Pastikan gradlew dapat dieksekusi
+        if: steps.version_check.outputs.should_release == 'true'
         run: chmod +x ./gradlew
 
       - name: Dekode keystore signing sementara
+        if: steps.version_check.outputs.should_release == 'true'
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
@@ -40,6 +67,7 @@ jobs:
           echo "$SIGNING_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "${{ runner.temp }}/release-keystore.jks"
 
       - name: Bangun APK Release Bertanda Tangan
+        if: steps.version_check.outputs.should_release == 'true'
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release-keystore.jks
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -48,6 +76,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Siapkan APK dan Checksum SHA-256
+        if: steps.version_check.outputs.should_release == 'true'
         id: prepare_artifacts
         run: |
           mkdir -p release-artifacts
@@ -60,13 +89,24 @@ jobs:
         if: always()
         run: rm -f "${{ runner.temp }}/release-keystore.jks"
 
+      - name: Buat dan push tag rilis ke GitHub
+        if: steps.version_check.outputs.should_release == 'true'
+        run: |
+          TAG="${{ steps.version_check.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Rilis Mass PDF $TAG"
+          git push origin "$TAG"
+
       - name: Terbitkan ke GitHub Releases
+        if: steps.version_check.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: Mass PDF ${{ github.ref_name }}
+          tag_name: ${{ steps.version_check.outputs.tag }}
+          name: Mass PDF ${{ steps.version_check.outputs.tag }}
           generate_release_notes: true
           body: |
-            Rilis resmi **Mass PDF ${{ github.ref_name }}**.
+            Rilis resmi **Mass PDF ${{ steps.version_check.outputs.tag }}**.
 
             ### Verifikasi Keamanan (SHA-256)
             `Mass-PDF-Terbaru.apk`:
