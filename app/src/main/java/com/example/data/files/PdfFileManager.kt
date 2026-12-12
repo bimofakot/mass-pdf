@@ -17,6 +17,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 data class PdfDocumentItem(
@@ -45,7 +48,7 @@ class PdfFileScanner(private val context: Context) {
     suspend fun scanDevicePdfs(): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
         val results = LinkedHashMap<String, PdfDocumentItem>()
 
-        // 1. Scan MediaStore.Files for Downloads and Documents folders
+        // 1. Scan MediaStore.Files for Downloads and Documents folders (works on API 26-32 with storage perm, and app-owned files on API 33+)
         try {
             val collection = MediaStore.Files.getContentUri("external")
             val projection = buildList {
@@ -174,7 +177,7 @@ class PdfFileScanner(private val context: Context) {
                 }
             }
             PdfDocumentItem(
-                docKey = "uri_${uri.toString().hashCode()}",
+                docKey = "uri_${IntentPdfImporter.shortSha256(uri.toString())}",
                 title = displayName,
                 uriString = uri.toString(),
                 localPath = null,
@@ -191,9 +194,11 @@ class PdfFileScanner(private val context: Context) {
 class IntentPdfImporter(private val context: Context) {
 
     private val importedDir = File(context.cacheDir, IMPORTED_DIR_NAME).apply { mkdirs() }
+    private val sharedDir = File(context.cacheDir, SharePdfHelper.SHARED_DIR_NAME).apply { mkdirs() }
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
         .build()
 
     suspend fun cleanupOldImportedPdfs() = withContext(Dispatchers.IO) {
@@ -203,20 +208,32 @@ class IntentPdfImporter(private val context: Context) {
                 file.delete()
             }
         }
+        val shareCutoff = System.currentTimeMillis() - ONE_DAY_MS
+        sharedDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() < shareCutoff) {
+                file.delete()
+            }
+        }
     }
 
     fun getImportedCacheSizeBytes(): Long {
-        return importedDir.listFiles()?.sumOf { it.length() } ?: 0L
+        val importedBytes = importedDir.listFiles()?.sumOf { it.length() } ?: 0L
+        val sharedBytes = sharedDir.listFiles()?.sumOf { it.length() } ?: 0L
+        return importedBytes + sharedBytes
     }
 
     fun clearImportedCache() {
         importedDir.listFiles()?.forEach { it.delete() }
+        sharedDir.listFiles()?.forEach { it.delete() }
     }
 
     suspend fun importFromIntentUri(uri: Uri): ImportedPdfResult = withContext(Dispatchers.IO) {
         val scheme = uri.scheme?.lowercase().orEmpty()
         return@withContext when (scheme) {
-            "http", "https" -> downloadHttpPdf(uri)
+            "https" -> downloadHttpsPdf(uri)
+            "http" -> ImportedPdfResult.Error(
+                "Tautan HTTP tidak terenkripsi tidak didukung demi keamanan. Gunakan tautan HTTPS."
+            )
             "content", "file" -> copyLocalOrContentPdf(uri)
             else -> ImportedPdfResult.Error(
                 "Tautan atau sumber file tidak dikenali oleh Mass PDF."
@@ -225,51 +242,58 @@ class IntentPdfImporter(private val context: Context) {
     }
 
     private fun copyLocalOrContentPdf(uri: Uri): ImportedPdfResult {
+        var targetFile: File? = null
         return try {
             val originalName = resolveDisplayName(uri)
             val safeFileName = sanitizePdfName(originalName)
-            val uniquePrefix = (uri.toString().hashCode().toUInt()).toString(16)
-            val targetFile = File(importedDir, "${uniquePrefix}__$safeFileName")
+            val uniquePrefix = shortSha256(uri.toString())
+            val resolvedFile = resolveConfinedTargetFile(importedDir, "${uniquePrefix}__$safeFileName")
+                ?: return ImportedPdfResult.Error("Nama file tidak valid atau tidak aman.")
+            targetFile = resolvedFile
 
             context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(targetFile).use { output ->
-                    input.copyTo(output, bufferSize = 16 * 1024)
-                }
+                copyWithSizeLimit(input, resolvedFile, MAX_IMPORT_PDF_BYTES)
             } ?: return ImportedPdfResult.Error(
                 "Tidak dapat membaca file PDF dari aplikasi pengirim."
             )
 
-            when (val validation = PdfValidator.validateFile(targetFile)) {
+            when (val validation = PdfValidator.validateFile(resolvedFile)) {
                 is PdfValidationResult.Invalid -> {
-                    targetFile.delete()
+                    resolvedFile.delete()
                     ImportedPdfResult.Error(validation.message)
                 }
                 is PdfValidationResult.Valid -> {
                     ImportedPdfResult.Success(
                         PdfDocumentItem(
-                            docKey = "imported_${targetFile.name}",
+                            docKey = "imported_${resolvedFile.name}",
                             title = originalName,
-                            uriString = Uri.fromFile(targetFile).toString(),
-                            localPath = targetFile.absolutePath,
-                            sizeBytes = targetFile.length(),
+                            uriString = Uri.fromFile(resolvedFile).toString(),
+                            localPath = resolvedFile.absolutePath,
+                            sizeBytes = resolvedFile.length(),
                             lastModifiedMs = System.currentTimeMillis(),
                             folderLabel = "Dari Luar / WhatsApp"
                         )
                     )
                 }
             }
+        } catch (e: FileSizeLimitExceededException) {
+            targetFile?.delete()
+            ImportedPdfResult.Error(e.message ?: "Ukuran file PDF melebihi batas maksimal 100 MB.")
         } catch (e: SecurityException) {
+            targetFile?.delete()
             ImportedPdfResult.Error("Izin akses file dari aplikasi pengirim ditolak.")
         } catch (e: Exception) {
+            targetFile?.delete()
             ImportedPdfResult.Error("Gagal menyalin file PDF. Pastikan file belum terhapus.")
         }
     }
 
-    private fun downloadHttpPdf(uri: Uri): ImportedPdfResult {
+    private fun downloadHttpsPdf(uri: Uri): ImportedPdfResult {
         val urlName = uri.lastPathSegment?.takeIf { it.isNotBlank() } ?: "Dokumen_Web.pdf"
         val displayName = sanitizePdfName(urlName)
-        val uniquePrefix = (uri.toString().hashCode().toUInt()).toString(16)
-        val targetFile = File(importedDir, "${uniquePrefix}__$displayName")
+        val uniquePrefix = shortSha256(uri.toString())
+        val targetFile = resolveConfinedTargetFile(importedDir, "${uniquePrefix}__$displayName")
+            ?: return ImportedPdfResult.Error("Nama tautan file PDF tidak valid.")
 
         return try {
             val request = Request.Builder().url(uri.toString()).build()
@@ -279,13 +303,22 @@ class IntentPdfImporter(private val context: Context) {
                         "Gagal mengunduh PDF dari tautan web (kode ${response.code})."
                     )
                 }
+                if (!response.request.url.isHttps) {
+                    return ImportedPdfResult.Error(
+                        "Pengalihan ke tautan HTTP tidak terenkripsi diblokir demi keamanan."
+                    )
+                }
                 val body = response.body ?: return ImportedPdfResult.Error(
                     "Tautan web tidak mengirimkan isi file PDF."
                 )
+                val declaredLength = body.contentLength()
+                if (declaredLength > MAX_IMPORT_PDF_BYTES) {
+                    return ImportedPdfResult.Error(
+                        "Ukuran file PDF melebihi batas maksimal 100 MB."
+                    )
+                }
                 body.byteStream().use { input ->
-                    FileOutputStream(targetFile).use { output ->
-                        input.copyTo(output, bufferSize = 16 * 1024)
-                    }
+                    copyWithSizeLimit(input, targetFile, MAX_IMPORT_PDF_BYTES)
                 }
             }
 
@@ -308,6 +341,9 @@ class IntentPdfImporter(private val context: Context) {
                     )
                 }
             }
+        } catch (e: FileSizeLimitExceededException) {
+            targetFile.delete()
+            ImportedPdfResult.Error(e.message ?: "Ukuran file PDF melebihi batas maksimal 100 MB.")
         } catch (e: Exception) {
             targetFile.delete()
             ImportedPdfResult.Error(
@@ -341,19 +377,67 @@ class IntentPdfImporter(private val context: Context) {
             ?: "Dokumen_Masuk.pdf"
     }
 
-    private fun sanitizePdfName(raw: String): String {
-        val cleaned = raw.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim()
-        val nonEmpty = cleaned.ifBlank { "Dokumen.pdf" }
-        return if (nonEmpty.endsWith(".pdf", ignoreCase = true)) nonEmpty else "$nonEmpty.pdf"
-    }
+    private class FileSizeLimitExceededException(message: String) : IOException(message)
 
     companion object {
         const val IMPORTED_DIR_NAME = "imported_pdfs"
+        const val MAX_IMPORT_PDF_BYTES = 100L * 1024L * 1024L
         private const val SEVEN_DAYS_MS = 7L * 24L * 60L * 60L * 1000L
+        private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
+
+        fun sanitizePdfName(raw: String): String {
+            val noControl = raw.replace(Regex("[\\p{Cntrl}]"), "_")
+            val noSlashes = noControl.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            val noTraversal = noSlashes.replace("..", "_").trim().trimStart('.')
+            val bounded = noTraversal.take(120).ifBlank { "Dokumen.pdf" }
+            return if (bounded.endsWith(".pdf", ignoreCase = true)) bounded else "$bounded.pdf"
+        }
+
+        fun resolveConfinedTargetFile(baseDir: File, fileName: String): File? {
+            return try {
+                baseDir.mkdirs()
+                val baseCanonical = baseDir.canonicalPath
+                val candidate = File(baseDir, fileName)
+                val candidateCanonical = candidate.canonicalPath
+                if (candidateCanonical.startsWith(baseCanonical + File.separator)) {
+                    candidate
+                } else {
+                    null
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        fun shortSha256(input: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
+            return digest.joinToString("") { "%02x".format(it) }.take(16)
+        }
+
+        @Throws(IOException::class)
+        fun copyWithSizeLimit(input: InputStream, targetFile: File, maxBytes: Long) {
+            var totalBytes = 0L
+            val buffer = ByteArray(16 * 1024)
+            FileOutputStream(targetFile).use { output ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    totalBytes += read
+                    if (totalBytes > maxBytes) {
+                        throw FileSizeLimitExceededException(
+                            "Ukuran file PDF melebihi batas maksimal ${maxBytes / (1024L * 1024L)} MB."
+                        )
+                    }
+                    output.write(buffer, 0, read)
+                }
+            }
+        }
     }
 }
 
 object SharePdfHelper {
+    const val SHARED_DIR_NAME = "shared_pdfs"
+
     suspend fun shareOriginalPdf(
         context: Context,
         title: String,
@@ -361,28 +445,55 @@ object SharePdfHelper {
         localPath: String?
     ): Boolean = withContext(Dispatchers.IO) {
         try {
-            val fileToShare: File? = localPath?.let { File(it) }?.takeIf { it.exists() }
-                ?: run {
-                    // Copy raw bytes unmodified into cacheDir/imported_pdfs so FileProvider always has a file
-                    val shareDir = File(context.cacheDir, IntentPdfImporter.IMPORTED_DIR_NAME).apply {
-                        mkdirs()
-                    }
-                    val safeName = if (title.endsWith(".pdf", ignoreCase = true)) title else "$title.pdf"
-                    val outFile = File(shareDir, "share_${safeName.replace(Regex("[\\\\/:*?\"<>|]"), "_")}")
-                    context.contentResolver.openInputStream(Uri.parse(uriString))?.use { input ->
-                        FileOutputStream(outFile).use { output ->
-                            input.copyTo(output, bufferSize = 16 * 1024)
-                        }
-                    }
-                    outFile.takeIf { it.exists() && it.length() > 0L }
-                }
+            val shareDir = File(context.cacheDir, SHARED_DIR_NAME).apply { mkdirs() }
+            val safeName = IntentPdfImporter.sanitizePdfName(title)
+            val directFile = localPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 0L }
 
-            val finalFile = fileToShare ?: return@withContext false
-            val contentUri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                finalFile
-            )
+            val contentUri = if (directFile != null) {
+                try {
+                    FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        directFile
+                    )
+                } catch (_: IllegalArgumentException) {
+                    // Fallback if localPath is on a secondary storage volume/SD card outside FileProvider paths
+                    val copyFile = IntentPdfImporter.resolveConfinedTargetFile(
+                        shareDir,
+                        "share_${IntentPdfImporter.shortSha256(uriString)}_$safeName"
+                    ) ?: return@withContext false
+                    directFile.inputStream().use { input ->
+                        IntentPdfImporter.copyWithSizeLimit(
+                            input,
+                            copyFile,
+                            IntentPdfImporter.MAX_IMPORT_PDF_BYTES
+                        )
+                    }
+                    FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        copyFile
+                    )
+                }
+            } else {
+                val outFile = IntentPdfImporter.resolveConfinedTargetFile(
+                    shareDir,
+                    "share_${IntentPdfImporter.shortSha256(uriString)}_$safeName"
+                ) ?: return@withContext false
+                context.contentResolver.openInputStream(Uri.parse(uriString))?.use { input ->
+                    IntentPdfImporter.copyWithSizeLimit(
+                        input,
+                        outFile,
+                        IntentPdfImporter.MAX_IMPORT_PDF_BYTES
+                    )
+                } ?: return@withContext false
+                if (!outFile.exists() || outFile.length() <= 0L) return@withContext false
+                FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    outFile
+                )
+            }
 
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"

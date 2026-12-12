@@ -65,11 +65,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.formatFileSize
@@ -100,8 +98,6 @@ fun MassPdfApp(
     mainViewModel: MainViewModel,
     readerViewModel: ReaderViewModel = viewModel()
 ) {
-    val context = LocalContext.current
-
     val filteredPdfs by mainViewModel.filteredPdfs.collectAsStateWithLifecycle()
     val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
     val sortOption by mainViewModel.sortOption.collectAsStateWithLifecycle()
@@ -133,18 +129,6 @@ fun MassPdfApp(
     ) { uri ->
         if (uri != null) {
             mainViewModel.openPickedDocument(uri)
-        }
-    }
-
-    // Notification permission launcher for Android 13+ before DownloadManager starts
-    var pendingNotificationUpdate by remember { mutableStateOf<AvailableUpdateInfo?>(null) }
-    val notificationPermLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        val info = pendingNotificationUpdate
-        pendingNotificationUpdate = null
-        if (info != null) {
-            mainViewModel.beginUpdateInstallation(info)
         }
     }
 
@@ -411,17 +395,7 @@ fun MassPdfApp(
 
                 Button(
                     onClick = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                            ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.POST_NOTIFICATIONS
-                            ) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            pendingNotificationUpdate = updateInfo
-                            notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            mainViewModel.beginUpdateInstallation(updateInfo)
-                        }
+                        mainViewModel.beginUpdateInstallation(updateInfo)
                     },
                     modifier = Modifier
                         .fillMaxWidth()

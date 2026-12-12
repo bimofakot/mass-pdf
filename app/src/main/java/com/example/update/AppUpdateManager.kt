@@ -1,27 +1,25 @@
 package com.example.update
 
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.BuildConfig
+import com.example.data.files.IntentPdfImporter
 import com.example.data.prefs.PendingUpdateData
 import com.example.data.prefs.UserPreferencesRepository
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.File
+import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -32,7 +30,7 @@ data class AvailableUpdateInfo(
     val apkUrl: String,
     val apkName: String,
     val apkSizeBytes: Long,
-    val sha256Digest: String?
+    val sha256Digest: String
 )
 
 sealed class UpdateCheckResult {
@@ -52,13 +50,12 @@ class AppUpdateManager(
     private val prefs: UserPreferencesRepository
 ) {
 
-    private val moshi = Moshi.Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi = Moshi.Builder().build()
 
     private val okHttp = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(120, TimeUnit.SECONDS)
         .build()
 
     private val api: GitHubUpdateApi = Retrofit.Builder()
@@ -119,6 +116,18 @@ class AppUpdateManager(
                     "Versi baru ($remoteVersion) tersedia, namun file APK belum diunggah di rilis ini."
                 )
 
+            if (!isTrustedGithubApkUrl(apkAsset.browserDownloadUrl)) {
+                return@withContext UpdateCheckResult.Error(
+                    "Tautan unduhan pembaruan tidak berasal dari domain GitHub resmi."
+                )
+            }
+
+            val sha256 = normalizeSha256(apkAsset.digest)
+                ?: fetchCompanionSha256(release.assets, apkAsset.name)
+                ?: return@withContext UpdateCheckResult.Error(
+                    "Rilis $remoteVersion tidak menyertakan checksum keamanan SHA-256."
+                )
+
             UpdateCheckResult.UpdateAvailable(
                 AvailableUpdateInfo(
                     versionTag = remoteVersion,
@@ -127,13 +136,40 @@ class AppUpdateManager(
                     apkUrl = apkAsset.browserDownloadUrl,
                     apkName = apkAsset.name,
                     apkSizeBytes = apkAsset.size,
-                    sha256Digest = normalizeSha256(apkAsset.digest)
+                    sha256Digest = sha256
                 )
             )
         } catch (_: Exception) {
             UpdateCheckResult.Error(
                 "Tidak dapat terhubung ke GitHub. Pastikan internet aktif lalu coba lagi."
             )
+        }
+    }
+
+    private fun fetchCompanionSha256(
+        assets: List<GitHubReleaseAsset>,
+        apkName: String
+    ): String? {
+        val shaAsset = assets.firstOrNull {
+            it.name.equals("$apkName.sha256", ignoreCase = true)
+        } ?: assets.firstOrNull {
+            it.name.endsWith(".sha256", ignoreCase = true)
+        } ?: return null
+
+        if (!isTrustedGithubApkUrl(shaAsset.browserDownloadUrl)) return null
+
+        return try {
+            val req = Request.Builder().url(shaAsset.browserDownloadUrl).build()
+            okHttp.newCall(req).execute().use { res ->
+                if (!res.isSuccessful || !res.request.url.isHttps) return null
+                val body = res.body ?: return null
+                if (body.contentLength() > 4096L) return null
+                val raw = body.source().readUtf8()
+                val token = raw.trim().split(Regex("\\s+")).firstOrNull()
+                normalizeSha256(token)
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -170,81 +206,61 @@ class AppUpdateManager(
         }
     }
 
-    suspend fun startApkDownload(
+    suspend fun downloadAndValidateApk(
         apkUrl: String,
         apkName: String,
-        expectedSha256: String?,
-        onDownloadCompleted: (ApkValidationResult) -> Unit
-    ): Long? = withContext(Dispatchers.IO) {
-        try {
-            val baseCache = context.externalCacheDir ?: context.cacheDir
-            val updateDir = File(baseCache, "updates").apply { mkdirs() }
-            val safeName = apkName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                .let { if (it.endsWith(".apk", ignoreCase = true)) it else "$it.apk" }
-            val targetFile = File(updateDir, safeName)
-            if (targetFile.exists()) targetFile.delete()
+        expectedSha256: String?
+    ): ApkValidationResult = withContext(Dispatchers.IO) {
+        if (!isTrustedGithubApkUrl(apkUrl)) {
+            return@withContext ApkValidationResult.Invalid(
+                "Tautan unduhan tidak valid atau tidak terenkripsi."
+            )
+        }
+        val normalizedExpected = normalizeSha256(expectedSha256)
+            ?: return@withContext ApkValidationResult.Invalid(
+                "Checksum keamanan SHA-256 tidak tersedia. Pemasangan dibatalkan."
+            )
 
-            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            val request = DownloadManager.Request(Uri.parse(apkUrl)).apply {
-                setTitle("Memperbarui Mass PDF")
-                setDescription("Mengunduh $safeName...")
-                setMimeType("application/vnd.android.package-archive")
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setAllowedOverMetered(true)
-                setAllowedOverRoaming(true)
-                setDestinationUri(Uri.fromFile(targetFile))
-            }
+        val updateDir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val safeName = sanitizeApkName(apkName)
+        val targetFile = IntentPdfImporter.resolveConfinedTargetFile(updateDir, safeName)
+            ?: return@withContext ApkValidationResult.Invalid("Nama file pembaruan tidak valid.")
+        if (targetFile.exists()) targetFile.delete()
 
-            val downloadId = dm.enqueue(request)
-            prefs.saveActiveDownloadId(downloadId)
-
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(ctx: Context?, intent: Intent?) {
-                    val finishedId = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) ?: -1L
-                    if (finishedId != downloadId) return
-
-                    try {
-                        context.unregisterReceiver(this)
-                    } catch (_: Exception) {
-                    }
-
-                    val query = DownloadManager.Query().setFilterById(downloadId)
-                    var downloadSucceeded = false
-                    dm.query(query)?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
-                            if (statusIdx >= 0) {
-                                downloadSucceeded =
-                                    cursor.getInt(statusIdx) == DownloadManager.STATUS_SUCCESSFUL
-                            }
-                        }
-                    }
-
-                    if (!downloadSucceeded) {
-                        targetFile.delete()
-                        onDownloadCompleted(
-                            ApkValidationResult.Invalid(
-                                "Pengunduhan file pembaruan gagal atau dibatalkan."
-                            )
-                        )
-                        return
-                    }
-
-                    val validation = validateDownloadedApk(targetFile, expectedSha256)
-                    onDownloadCompleted(validation)
+        return@withContext try {
+            val request = Request.Builder().url(apkUrl).build()
+            okHttp.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext ApkValidationResult.Invalid(
+                        "Gagal mengunduh file pembaruan (kode ${response.code})."
+                    )
+                }
+                if (!response.request.url.isHttps ||
+                    !isTrustedGithubHost(response.request.url.host)
+                ) {
+                    return@withContext ApkValidationResult.Invalid(
+                        "Pengalihan unduhan ke domain tidak dikenal diblokir."
+                    )
+                }
+                val body = response.body ?: return@withContext ApkValidationResult.Invalid(
+                    "Server tidak mengirimkan isi file pembaruan."
+                )
+                if (body.contentLength() > MAX_APK_SIZE_BYTES) {
+                    return@withContext ApkValidationResult.Invalid(
+                        "Ukuran file pembaruan melebihi batas aman."
+                    )
+                }
+                body.byteStream().use { input ->
+                    IntentPdfImporter.copyWithSizeLimit(input, targetFile, MAX_APK_SIZE_BYTES)
                 }
             }
 
-            ContextCompat.registerReceiver(
-                context,
-                receiver,
-                IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                ContextCompat.RECEIVER_EXPORTED
-            )
-
-            downloadId
+            validateDownloadedApk(targetFile, normalizedExpected)
         } catch (_: Exception) {
-            null
+            targetFile.delete()
+            ApkValidationResult.Invalid(
+                "Pengunduhan file pembaruan gagal atau terputus. Coba lagi nanti."
+            )
         }
     }
 
@@ -255,39 +271,113 @@ class AppUpdateManager(
             )
         }
 
-        val archivePackageName = try {
-            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.getPackageArchiveInfo(
-                    file.absolutePath,
-                    PackageManager.PackageInfoFlags.of(0L)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
-            }
-            pkgInfo?.packageName
-        } catch (_: Exception) {
-            null
+        val normalizedExpected = normalizeSha256(expectedSha256)
+        if (normalizedExpected == null) {
+            file.delete()
+            return ApkValidationResult.Invalid(
+                "Checksum keamanan SHA-256 tidak tersedia. Pemasangan dibatalkan."
+            )
         }
 
-        if (archivePackageName != EXPECTED_PACKAGE_NAME) {
+        val actualHash = computeSha256(file)
+        if (!actualHash.equals(normalizedExpected, ignoreCase = true)) {
+            file.delete()
+            return ApkValidationResult.Invalid(
+                "Pemeriksaan keamanan SHA-256 gagal. File unduhan mungkin tidak utuh."
+            )
+        }
+
+        val archiveInfo = getArchivePackageInfo(file)
+        if (archiveInfo?.packageName != EXPECTED_PACKAGE_NAME) {
             file.delete()
             return ApkValidationResult.Invalid(
                 "File APK tidak cocok dengan paket resmi Mass PDF ($EXPECTED_PACKAGE_NAME)."
             )
         }
 
-        if (!expectedSha256.isNullOrBlank()) {
-            val actualHash = computeSha256(file)
-            if (!actualHash.equals(expectedSha256, ignoreCase = true)) {
+        val installedCertDigests = getInstalledSigningDigests()
+        if (installedCertDigests.isNotEmpty()) {
+            val archiveCertDigests = extractSigningDigests(archiveInfo)
+            if (archiveCertDigests.isEmpty() ||
+                archiveCertDigests.none { it in installedCertDigests }
+            ) {
                 file.delete()
                 return ApkValidationResult.Invalid(
-                    "Pemeriksaan keamanan SHA-256 gagal. File unduhan mungkin tidak utuh."
+                    "Tanda tangan digital APK tidak cocok dengan aplikasi terpasang."
                 )
             }
         }
 
         return ApkValidationResult.Valid(file)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getArchivePackageInfo(file: File): android.content.pm.PackageInfo? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageArchiveInfo(
+                    file.absolutePath,
+                    PackageManager.PackageInfoFlags.of(
+                        PackageManager.GET_SIGNING_CERTIFICATES.toLong()
+                    )
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                context.packageManager.getPackageArchiveInfo(
+                    file.absolutePath,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                )
+            } else {
+                context.packageManager.getPackageArchiveInfo(
+                    file.absolutePath,
+                    PackageManager.GET_SIGNATURES
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getInstalledSigningDigests(): Set<String> {
+        return try {
+            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(
+                        PackageManager.GET_SIGNING_CERTIFICATES.toLong()
+                    )
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                )
+            } else {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_SIGNATURES
+                )
+            }
+            extractSigningDigests(pkgInfo)
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractSigningDigests(pkgInfo: android.content.pm.PackageInfo): Set<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pkgInfo.signingInfo?.apkContentsSigners ?: pkgInfo.signingInfo?.signingCertificateHistory
+        } else {
+            pkgInfo.signatures
+        } ?: return emptySet()
+
+        val md = MessageDigest.getInstance("SHA-256")
+        return signatures.mapNotNull { sig ->
+            runCatching {
+                md.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+            }.getOrNull()
+        }.toSet()
     }
 
     fun launchApkInstaller(apkFile: File): Boolean {
@@ -320,9 +410,12 @@ class AppUpdateManager(
         } ?: apkAssets.first()
     }
 
-    private fun normalizeSha256(rawDigest: String?): String? {
-        val trimmed = rawDigest?.trim()?.takeIf { it.isNotBlank() } ?: return null
-        return trimmed.removePrefix("sha256:").removePrefix("SHA256:").trim()
+    private fun sanitizeApkName(raw: String): String {
+        val cleaned = raw.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            .replace("..", "_")
+            .trim()
+            .ifBlank { "Mass-PDF-Update.apk" }
+        return if (cleaned.endsWith(".apk", ignoreCase = true)) cleaned else "$cleaned.apk"
     }
 
     private fun computeSha256(file: File): String {
@@ -348,7 +441,33 @@ class AppUpdateManager(
 
     companion object {
         const val EXPECTED_PACKAGE_NAME = "com.massbim.masspdf"
+        const val MAX_APK_SIZE_BYTES = 50L * 1024L * 1024L
         private const val TWELVE_HOURS_MS = 12L * 60L * 60L * 1000L
+        private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
+
+        fun normalizeSha256(rawDigest: String?): String? {
+            val trimmed = rawDigest?.trim()?.takeIf { it.isNotBlank() } ?: return null
+            val hex = trimmed.removePrefix("sha256:").removePrefix("SHA256:").trim()
+            return hex.takeIf { SHA256_REGEX.matches(it) }?.lowercase()
+        }
+
+        fun isTrustedGithubHost(host: String?): Boolean {
+            val normalized = host?.trim()?.lowercase()?.trimEnd('.') ?: return false
+            return normalized == "github.com" ||
+                normalized == "api.github.com" ||
+                normalized == "githubusercontent.com" ||
+                normalized.endsWith(".githubusercontent.com")
+        }
+
+        fun isTrustedGithubApkUrl(rawUrl: String): Boolean {
+            return try {
+                val parsed = URI(rawUrl.trim())
+                parsed.scheme.equals("https", ignoreCase = true) &&
+                    isTrustedGithubHost(parsed.host)
+            } catch (_: Exception) {
+                false
+            }
+        }
 
         /**
          * Compares semantic versions numerically so e.g. 1.10.0 > 1.2.0.

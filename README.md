@@ -1,6 +1,6 @@
 <div align="center">
 
-  <a href="https://github.com/bimofakot/mass-pdf/releases/latest"><img src=".github/assets/banner.svg" width="100%" alt="Mass PDF - Pembaca PDF Android Native" /></a>
+  <img src=".github/assets/banner.svg" width="100%" alt="Mass PDF - Pembaca PDF Android Native" />
 
   <p>
     <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=18&duration=2800&pause=1100&color=38BDF8&center=true&vCenter=true&width=760&height=34&lines=%E2%9A%A1+Buka+PDF+WhatsApp+dalam+1+ketukan+%E2%80%A2+Tanpa+iklan;%F0%9F%8C%99+Mode+Baca+Malam+%23121212+%E2%80%A2+Nyaman+di+mata;%F0%9F%94%92+100%25+Offline+%26+Open+Source+%E2%80%A2+Ukuran+%7E3+MB" alt="Mass PDF Highlights" />
@@ -11,8 +11,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/bimofakot/mass-pdf/releases/latest/download/Mass-PDF-Terbaru.apk"><img src="https://img.shields.io/badge/Unduh_APK_Terbaru-v1.0.0-2563EB?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Terbaru (v1.0.0)" /></a>
-    <a href="https://github.com/bimofakot/mass-pdf/releases"><img src="https://img.shields.io/badge/Semua_Rilis-Releases-1E293B?style=for-the-badge&logo=github&logoColor=white" alt="Semua Rilis" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/releases/latest/download/Mass-PDF-Terbaru.apk"><img src="https://img.shields.io/badge/Unduh_APK_Terbaru-Mass_PDF-2563EB?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Terbaru" /></a>
     <a href="https://github.com/bimofakot/mass-pdf/issues/new/choose"><img src="https://img.shields.io/badge/Lapor_Bug_%2F_Fitur-Issues-334155?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Lapor Bug atau Ide Fitur" /></a>
     <a href="https://massbim.my.id"><img src="https://img.shields.io/badge/Massbim_Dev-Website-0284C7?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website Massbim Dev" /></a>
   </p>
@@ -31,7 +30,7 @@
     <a href="#-cara-pemasangan-di-android">📥 Pasang APK</a> •
     <a href="#-arsitektur--teknologi">🏛️ Arsitektur</a> •
     <a href="#-pertanyaan-umum-faq">❓ FAQ</a> •
-    <a href="#-kontribusi-aksesibilitas--keamanan">🤝 Kontribusi</a>
+    <a href="#-dokumentasi-kontribusi--keamanan">🤝 Dokumentasi</a>
   </p>
 
 </div>
@@ -104,7 +103,7 @@
 
 ## 📥 Cara Pemasangan di Android
 
-1. Ketuk tautan **⬇️ UNDUH APK RILIS TERBARU (Mass-PDF-Terbaru.apk)** di atas atau buka halaman [Releases](https://github.com/bimofakot/mass-pdf/releases).
+1. Ketuk tombol **⬇️ UNDUH APK TERBARU** di bagian atas halaman ini (atau pilih versi tertentu melalui lencana **Rilis** / **Unduhan** di atas).
 2. *(Opsional)* Anda dapat memverifikasi keutuhan berkas unduhan memakai checksum **`Mass-PDF-Terbaru.apk.sha256`** yang tersedia di setiap rilis (fitur update di dalam aplikasi otomatis melakukan verifikasi SHA-256 ini).
 3. Buka berkas APK yang telah diunduh di ponsel Android Anda (**Android 8.0 Oreo / API 26** ke atas).
 4. Apabila muncul konfirmasi *Install unknown apps*, aktifkan izin untuk peramban atau pengelola berkas Anda, lalu ketuk **Pasang**.
@@ -118,12 +117,12 @@
 
 <div align="center">
   <p>
-    <img src="https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
-    <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
-    <img src="https://img.shields.io/badge/Android-API_26%E2%80%9335-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android API 26 to 35" />
-    <img src="https://img.shields.io/badge/Room_%26_DataStore-Lokal-0F172A?style=for-the-badge&logo=sqlite&logoColor=white" alt="Room & DataStore" />
-    <img src="https://img.shields.io/badge/Retrofit_%26_Moshi-Update_API-1E293B?style=for-the-badge" alt="Retrofit & Moshi" />
-    <img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" />
+    <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" /></a>
+    <a href="https://developer.android.com/compose"><img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" /></a>
+    <a href="https://developer.android.com/"><img src="https://img.shields.io/badge/Android-API_26%E2%80%9335-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android API 26 to 35" /></a>
+    <a href="https://developer.android.com/jetpack"><img src="https://img.shields.io/badge/Room_%26_DataStore-Lokal-0F172A?style=for-the-badge&logo=sqlite&logoColor=white" alt="Room & DataStore" /></a>
+    <a href="https://square.github.io/retrofit/"><img src="https://img.shields.io/badge/Retrofit_%26_Moshi-Update_API-1E293B?style=for-the-badge" alt="Retrofit & Moshi" /></a>
+    <a href="https://github.com/features/actions"><img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" /></a>
   </p>
   <img src=".github/assets/architecture.svg" width="100%" alt="Diagram Alur Data dan Arsitektur Mass PDF" />
 </div>
@@ -157,7 +156,7 @@ cd mass-pdf
 ./gradlew assembleDebug
 ./gradlew :app:testDebugUnitTest</code></pre>
 <p>Perintah <code>./gradlew assembleDebug</code> langsung berjalan tanpa memerlukan keystore rilis. Untuk membangun rilis bertanda tangan secara lokal (<code>./gradlew assembleRelease</code>), atur 4 <em>environment variable</em>: <code>KEYSTORE_FILE</code>, <code>SIGNING_STORE_PASSWORD</code>, <code>SIGNING_KEY_ALIAS</code>, dan <code>SIGNING_KEY_PASSWORD</code>.</p>
-<p>Ingin ikut berkontribusi? Baca panduan lengkap di <a href="CONTRIBUTING.md"><strong>CONTRIBUTING.md</strong></a> sebelum membuka Pull Request.</p>
+<p>Ingin ikut berkontribusi? Baca panduan lengkap di <code>CONTRIBUTING.md</code> pada bagian dokumentasi di bawah sebelum membuka Pull Request.</p>
 <p><em>Otomatisasi Rilis:</em> Setiap kali <code>versionName</code> di <code>app/build.gradle.kts</code> dinaikkan dan di-push ke branch <code>main</code>, GitHub Actions otomatis membuat tag <code>v&lt;versionName&gt;</code>, membangun APK rilis bertanda tangan, dan menerbitkan <code>Mass-PDF-Terbaru.apk</code> beserta <code>Mass-PDF-Terbaru.apk.sha256</code> ke GitHub Releases.</p>
 </details>
 
@@ -191,8 +190,10 @@ Tidak. Salinan sementara dari aplikasi luar atau tautan web disimpan di folder p
 
 ---
 
-## 🤝 Kontribusi, Aksesibilitas & Keamanan
+## 🤝 Dokumentasi, Kontribusi & Keamanan
 
+- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk rencana pembaruan bertahap (`v1.0.1` hingga `v1.3.0`).
+- **Catatan Perubahan:** Daftar rilis resmi dan perbaikan tiap versi tersedia di [**CHANGELOG.md**](CHANGELOG.md).
 - **Panduan Kontribusi:** Baca [**CONTRIBUTING.md**](CONTRIBUTING.md) untuk tata cara fork, branch, uji build, dan pengajuan Pull Request.
 - **Kode Etik Komunitas:** Seluruh interaksi di repositori ini mengikuti [**CODE_OF_CONDUCT.md**](CODE_OF_CONDUCT.md) (*Contributor Covenant v2.1*).
 - **Aksesibilitas:** Detail dukungan kontras Material 3, mode malam `#121212`, ergonomi satu ibu jari, dan TalkBack tersedia di [**ACCESSIBILITY.md**](ACCESSIBILITY.md).
@@ -200,6 +201,6 @@ Tidak. Salinan sementara dari aplikasi luar atau tautan web disimpan di folder p
 
 <div align="center">
   <br />
-  <p>Dirilis di bawah lisensi <a href="LICENSE"><strong>GNU General Public License v3.0 (GPLv3)</strong></a> • Dikembangkan oleh <a href="https://massbim.my.id"><strong>Massbim Dev</strong></a></p>
-  <a href="https://github.com/bimofakot/mass-pdf"><img src=".github/assets/footer-wave.svg" width="100%" alt="Mass PDF Footer" /></a>
+  <p>Dirilis di bawah lisensi <strong>GNU General Public License v3.0 (GPLv3)</strong> • Dikembangkan oleh <strong>Massbim Dev</strong></p>
+  <img src=".github/assets/footer-wave.svg" width="100%" alt="Mass PDF Footer" />
 </div>

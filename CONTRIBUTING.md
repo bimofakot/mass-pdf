@@ -11,7 +11,7 @@ Sebelum mengubah kode, kenali struktur utama Mass PDF:
 - **Mesin PDF & Thumbnail:** `app/src/main/java/com/example/pdf/` (`PdfRenderEngine` berbasis `android.graphics.pdf.PdfRenderer` + `Mutex`, `PdfValidator`, `ThumbnailCacheManager`).
 - **Penyimpanan & Pemindai:** `app/src/main/java/com/example/data/` (Room Database, DataStore Preferences, `MediaStore.Files` scanner, `IntentPdfImporter`, `FileProvider`).
 - **Antarmuka & ViewModel:** `app/src/main/java/com/example/ui/` (4 tab utama + `ReaderScreen`).
-- **Auto-Update:** `app/src/main/java/com/example/update/` (Retrofit + Moshi dengan `@Keep`, `DownloadManager`, verifikasi `SHA-256`).
+- **Auto-Update:** `app/src/main/java/com/example/update/` (Retrofit + Moshi dengan `@Keep`, `OkHttp` privat, verifikasi wajib `SHA-256` & tanda tangan APK).
 
 ---
 

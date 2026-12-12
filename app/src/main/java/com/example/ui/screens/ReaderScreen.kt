@@ -82,8 +82,10 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -261,7 +263,7 @@ fun ReaderScreen(
                             awaitEachGesture {
                                 var gestureActive = true
                                 while (gestureActive) {
-                                    val event = awaitPointerEvent()
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
                                     val pressedCount = event.changes.count { it.pressed }
                                     if (pressedCount == 0) {
                                         gestureActive = false
@@ -271,12 +273,16 @@ fun ReaderScreen(
                                         val nextScale = (zoomScale * zoomChange).coerceIn(1f, 3.5f)
                                         zoomScale = nextScale
                                         val maxPanX = (size.width * (nextScale - 1f)) / 2f
-                                        panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
+                                        panOffsetX = if (nextScale <= 1.01f) {
+                                            0f
+                                        } else {
+                                            (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
+                                        }
                                         event.changes.forEach { it.consume() }
                                     } else if (zoomScale > 1.02f) {
                                         val panChange = event.calculatePan()
                                         // Only consume dominant horizontal pan so vertical scroll stays fluid
-                                        if (abs(panChange.x) > abs(panChange.y)) {
+                                        if (abs(panChange.x) > abs(panChange.y) * 1.1f && abs(panChange.x) > 0.5f) {
                                             val maxPanX = (size.width * (zoomScale - 1f)) / 2f
                                             panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
                                             event.changes.forEach { it.consume() }
@@ -375,6 +381,7 @@ fun ReaderScreen(
                                 shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(20.dp))
                                     .clickable { showJumpDialog = true }
                                     .testTag("page_indicator_pill")
@@ -532,7 +539,7 @@ private fun PdfPageItem(
 
     Surface(
         modifier = Modifier
-            .width(baseWidthDp)
+            .requiredWidth(baseWidthDp)
             .height(pageHeightDp)
             .padding(horizontal = 6.dp),
         color = pageBg,

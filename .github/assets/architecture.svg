@@ -112,8 +112,8 @@
   <g transform="translate(432, 270)">
     <rect width="340" height="80" rx="12" fill="url(#cardGlass)" stroke="#FFFFFF" stroke-opacity="0.14" />
     <text x="16" y="28" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="13.5" font-weight="800">2. Unduh APK &amp; Cek SHA-256</text>
-    <text x="16" y="49" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">DownloadManager + validasi hash Mass-PDF-Terbaru</text>
-    <text x="16" y="66" fill="#94A3B8" font-family="monospace" font-size="10.5">SHA-256 Checksum • Package Name Check</text>
+    <text x="16" y="49" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">OkHttp privat + validasi wajib Mass-PDF-Terbaru</text>
+    <text x="16" y="66" fill="#94A3B8" font-family="monospace" font-size="10.5">SHA-256 Wajib • Package &amp; Signing Cert Check</text>
   </g>
 
   <line x1="776" y1="310" x2="818" y2="310" stroke="#4ADE80" stroke-width="2.5" marker-end="url(#arrowGreen)" />

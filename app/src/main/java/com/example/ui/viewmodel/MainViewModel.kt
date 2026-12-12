@@ -227,6 +227,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val dataUri = intent.data ?: return
 
+        // Avoid copying our own sample PDF into imported_pdfs if user tapped "Just once"
+        val isOwnSamplePdf = dataUri.authority == "${appContext.packageName}.fileprovider" &&
+            dataUri.path?.contains("Contoh_Mass_PDF.pdf") == true
+        if (isOwnSamplePdf) {
+            val sampleFile = DefaultPdfHelper.ensureSamplePdfFile(appContext)
+            openDocument(
+                PdfDocumentItem(
+                    docKey = "sample_intro",
+                    title = "Contoh_Mass_PDF.pdf",
+                    uriString = dataUri.toString(),
+                    localPath = sampleFile.absolutePath,
+                    sizeBytes = sampleFile.length(),
+                    lastModifiedMs = sampleFile.lastModified(),
+                    folderLabel = "Contoh"
+                )
+            )
+            return
+        }
+
         viewModelScope.launch {
             val isWeb = dataUri.scheme.equals("http", ignoreCase = true) ||
                 dataUri.scheme.equals("https", ignoreCase = true)
@@ -398,6 +417,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun resumePendingUpdateIfAllowed() {
         viewModelScope.launch {
             val pending = prefsRepository.pendingUpdate.first() ?: return@launch
+            val sha256 = AppUpdateManager.normalizeSha256(pending.sha256)
+            if (sha256 == null) {
+                updateManager.clearPendingUpdate()
+                return@launch
+            }
             if (updateManager.canRequestPackageInstalls()) {
                 updateManager.clearPendingUpdate()
                 _unknownSourcesGuideInfo.value = null
@@ -409,7 +433,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         apkUrl = pending.apkUrl,
                         apkName = pending.apkName,
                         apkSizeBytes = 0L,
-                        sha256Digest = pending.sha256
+                        sha256Digest = sha256
                     )
                 )
             }
@@ -422,28 +446,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _snackbarMessage.value = "Mengunduh pembaruan ${info.versionTag}..."
 
         viewModelScope.launch {
-            val id = updateManager.startApkDownload(
+            val validation = updateManager.downloadAndValidateApk(
                 apkUrl = info.apkUrl,
                 apkName = info.apkName,
                 expectedSha256 = info.sha256Digest
-            ) { validation ->
-                _isDownloadingUpdate.value = false
-                when (validation) {
-                    is ApkValidationResult.Valid -> {
-                        val launched = updateManager.launchApkInstaller(validation.file)
-                        if (!launched) {
-                            _errorDialogMessage.value =
-                                "File pembaruan siap, tetapi gagal membuka pemasang aplikasi Android."
-                        }
-                    }
-                    is ApkValidationResult.Invalid -> {
-                        _errorDialogMessage.value = validation.message
+            )
+            _isDownloadingUpdate.value = false
+            when (validation) {
+                is ApkValidationResult.Valid -> {
+                    val launched = updateManager.launchApkInstaller(validation.file)
+                    if (!launched) {
+                        _errorDialogMessage.value =
+                            "File pembaruan siap, tetapi gagal membuka pemasang aplikasi Android."
                     }
                 }
-            }
-            if (id == null) {
-                _isDownloadingUpdate.value = false
-                _errorDialogMessage.value = "Gagal memulai pengunduhan pembaruan."
+                is ApkValidationResult.Invalid -> {
+                    _errorDialogMessage.value = validation.message
+                }
             }
         }
     }

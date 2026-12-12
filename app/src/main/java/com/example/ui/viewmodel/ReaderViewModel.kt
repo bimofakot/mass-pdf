@@ -66,14 +66,25 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     val readerFeedback: StateFlow<String?> = _readerFeedback.asStateFlow()
 
     private var activeDocument: PdfDocumentItem? = null
+    private var activeInitialPageOverride: Int? = null
     private var totalPagesCount: Int = 0
+    private var openJob: Job? = null
     private var bookmarkObserverJob: Job? = null
     private var saveProgressJob: Job? = null
 
     fun openDocument(item: PdfDocumentItem, initialPageOverride: Int? = null) {
-        viewModelScope.launch {
+        if (activeDocument?.docKey == item.docKey &&
+            activeInitialPageOverride == initialPageOverride &&
+            (_uiState.value is ReaderUiState.Ready || _uiState.value is ReaderUiState.Loading)
+        ) {
+            return
+        }
+
+        openJob?.cancel()
+        openJob = viewModelScope.launch {
             _uiState.value = ReaderUiState.Loading(item.title)
             _controlsVisible.value = true
+            activeInitialPageOverride = initialPageOverride
 
             val localFile = item.localPath?.let { File(it) }?.takeIf { it.exists() }
             val uri = Uri.parse(item.uriString)
@@ -89,7 +100,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
                     val savedPage = initialPageOverride
                         ?: pdfRepository.getHistoryByKey(item.docKey)?.lastPage
-                        ?: prefsRepository.getSavedPage(item.docKey)
+                        ?: 0
 
                     val startPage = savedPage.coerceIn(0, (result.pageCount - 1).coerceAtLeast(0))
                     _currentPage.value = startPage
@@ -127,7 +138,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private fun persistProgress(doc: PdfDocumentItem, pageIndex: Int, totalPages: Int) {
         saveProgressJob?.cancel()
         saveProgressJob = viewModelScope.launch {
-            prefsRepository.saveLastPage(doc.docKey, pageIndex)
             pdfRepository.saveReadingProgress(
                 docKey = doc.docKey,
                 title = doc.title,
@@ -219,8 +229,10 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun closeDocument() {
+        openJob?.cancel()
         bookmarkObserverJob?.cancel()
         activeDocument = null
+        activeInitialPageOverride = null
         _uiState.value = ReaderUiState.Idle
         viewModelScope.launch {
             renderEngine.close()

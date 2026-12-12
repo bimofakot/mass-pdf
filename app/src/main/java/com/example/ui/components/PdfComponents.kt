@@ -3,7 +3,6 @@ package com.example.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,7 +105,7 @@ fun DefaultPdfHandlerCard(
     onActionClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = isSystemInDarkTheme() || MaterialTheme.colorScheme.background == Color(0xFF121212)
+    val isDark = MaterialTheme.colorScheme.background == Color(0xFF121212)
 
     when (status) {
         is DefaultPdfStatus.IsDefault -> {

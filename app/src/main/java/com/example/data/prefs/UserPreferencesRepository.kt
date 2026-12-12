@@ -68,17 +68,6 @@ class UserPreferencesRepository(private val context: Context) {
         dataStore.edit { it[KEY_NIGHT_READING] = enabled }
     }
 
-    suspend fun saveLastPage(docKey: String, pageIndex: Int) {
-        dataStore.edit { prefs ->
-            prefs[stringPreferencesKey("page_$docKey")] = pageIndex.toString()
-        }
-    }
-
-    suspend fun getSavedPage(docKey: String): Int {
-        val prefs = dataStore.data.first()
-        return prefs[stringPreferencesKey("page_$docKey")]?.toIntOrNull() ?: 0
-    }
-
     suspend fun getGithubEtag(): String? = dataStore.data.first()[KEY_GITHUB_ETAG]
 
     suspend fun getLastUpdateCheckMs(): Long = dataStore.data.first()[KEY_LAST_UPDATE_CHECK] ?: 0L
@@ -116,18 +105,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun saveActiveDownloadId(id: Long?) {
-        dataStore.edit { prefs ->
-            if (id != null && id > 0L) {
-                prefs[KEY_ACTIVE_DOWNLOAD_ID] = id
-            } else {
-                prefs.remove(KEY_ACTIVE_DOWNLOAD_ID)
-            }
-        }
-    }
-
-    suspend fun getActiveDownloadId(): Long? = dataStore.data.first()[KEY_ACTIVE_DOWNLOAD_ID]
-
     companion object {
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_NIGHT_READING = booleanPreferencesKey("night_reading_mode")
@@ -138,6 +115,5 @@ class UserPreferencesRepository(private val context: Context) {
         private val KEY_PENDING_NAME = stringPreferencesKey("pending_update_name")
         private val KEY_PENDING_SHA256 = stringPreferencesKey("pending_update_sha256")
         private val KEY_PENDING_NOTES = stringPreferencesKey("pending_update_notes")
-        private val KEY_ACTIVE_DOWNLOAD_ID = longPreferencesKey("active_download_id")
     }
 }

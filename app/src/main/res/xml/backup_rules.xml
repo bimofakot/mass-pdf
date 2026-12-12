@@ -6,8 +6,8 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="database" path="mass_pdf.db" />
+    <exclude domain="database" path="mass_pdf.db-wal" />
+    <exclude domain="database" path="mass_pdf.db-shm" />
+    <exclude domain="file" path="datastore/mass_pdf_prefs.preferences_pb" />
 </full-backup-content>
