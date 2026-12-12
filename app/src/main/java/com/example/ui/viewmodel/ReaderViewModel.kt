@@ -1,0 +1,234 @@
+package com.example.ui.viewmodel
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.files.PdfDocumentItem
+import com.example.data.files.SharePdfHelper
+import com.example.data.local.MassPdfDatabase
+import com.example.data.local.PdfRepository
+import com.example.data.prefs.UserPreferencesRepository
+import com.example.pdf.PdfOpenResult
+import com.example.pdf.PdfPageDimension
+import com.example.pdf.PdfRenderEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.io.File
+
+sealed class ReaderUiState {
+    data object Idle : ReaderUiState()
+    data class Loading(val title: String) : ReaderUiState()
+    data class Ready(
+        val document: PdfDocumentItem,
+        val totalPages: Int,
+        val initialScrollPage: Int
+    ) : ReaderUiState()
+    data class Error(val message: String) : ReaderUiState()
+}
+
+class ReaderViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val appContext = application.applicationContext
+    private val renderEngine = PdfRenderEngine(appContext)
+    private val pdfRepository = PdfRepository(MassPdfDatabase.getInstance(appContext).massPdfDao())
+    private val prefsRepository = UserPreferencesRepository(appContext)
+
+    private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Idle)
+    val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
+
+    private val _currentPage = MutableStateFlow(0)
+    val currentPage: StateFlow<Int> = _currentPage.asStateFlow()
+
+    private val _controlsVisible = MutableStateFlow(true)
+    val controlsVisible: StateFlow<Boolean> = _controlsVisible.asStateFlow()
+
+    val nightMode: StateFlow<Boolean> = prefsRepository.nightReadingMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    private val _keepScreenOn = MutableStateFlow(false)
+    val keepScreenOn: StateFlow<Boolean> = _keepScreenOn.asStateFlow()
+
+    private val _orientationLocked = MutableStateFlow(false)
+    val orientationLocked: StateFlow<Boolean> = _orientationLocked.asStateFlow()
+
+    private val _bookmarkedPages = MutableStateFlow<Set<Int>>(emptySet())
+    val bookmarkedPages: StateFlow<Set<Int>> = _bookmarkedPages.asStateFlow()
+
+    private val _readerFeedback = MutableStateFlow<String?>(null)
+    val readerFeedback: StateFlow<String?> = _readerFeedback.asStateFlow()
+
+    private var activeDocument: PdfDocumentItem? = null
+    private var totalPagesCount: Int = 0
+    private var bookmarkObserverJob: Job? = null
+    private var saveProgressJob: Job? = null
+
+    fun openDocument(item: PdfDocumentItem, initialPageOverride: Int? = null) {
+        viewModelScope.launch {
+            _uiState.value = ReaderUiState.Loading(item.title)
+            _controlsVisible.value = true
+
+            val localFile = item.localPath?.let { File(it) }?.takeIf { it.exists() }
+            val uri = Uri.parse(item.uriString)
+
+            when (val result = renderEngine.openDocument(item.docKey, localFile, uri)) {
+                is PdfOpenResult.Error -> {
+                    activeDocument = null
+                    _uiState.value = ReaderUiState.Error(result.message)
+                }
+                is PdfOpenResult.Success -> {
+                    activeDocument = item
+                    totalPagesCount = result.pageCount
+
+                    val savedPage = initialPageOverride
+                        ?: pdfRepository.getHistoryByKey(item.docKey)?.lastPage
+                        ?: prefsRepository.getSavedPage(item.docKey)
+
+                    val startPage = savedPage.coerceIn(0, (result.pageCount - 1).coerceAtLeast(0))
+                    _currentPage.value = startPage
+
+                    observeBookmarks(item.docKey)
+                    persistProgress(item, startPage, result.pageCount)
+
+                    _uiState.value = ReaderUiState.Ready(
+                        document = item,
+                        totalPages = result.pageCount,
+                        initialScrollPage = startPage
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeBookmarks(docKey: String) {
+        bookmarkObserverJob?.cancel()
+        bookmarkObserverJob = viewModelScope.launch {
+            pdfRepository.bookmarksForDocument(docKey).collectLatest { list ->
+                _bookmarkedPages.value = list.map { it.pageIndex }.toSet()
+            }
+        }
+    }
+
+    fun onPageVisible(pageIndex: Int) {
+        val doc = activeDocument ?: return
+        val clamped = pageIndex.coerceIn(0, (totalPagesCount - 1).coerceAtLeast(0))
+        if (_currentPage.value == clamped) return
+        _currentPage.value = clamped
+        persistProgress(doc, clamped, totalPagesCount)
+    }
+
+    private fun persistProgress(doc: PdfDocumentItem, pageIndex: Int, totalPages: Int) {
+        saveProgressJob?.cancel()
+        saveProgressJob = viewModelScope.launch {
+            prefsRepository.saveLastPage(doc.docKey, pageIndex)
+            pdfRepository.saveReadingProgress(
+                docKey = doc.docKey,
+                title = doc.title,
+                uriString = doc.uriString,
+                localPath = doc.localPath,
+                lastPage = pageIndex,
+                totalPages = totalPages,
+                fileSizeBytes = doc.sizeBytes,
+                sourceLabel = doc.folderLabel
+            )
+        }
+    }
+
+    suspend fun getPageDimension(pageIndex: Int): PdfPageDimension {
+        return renderEngine.getPageDimension(pageIndex)
+    }
+
+    suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): Bitmap? {
+        return renderEngine.renderPage(pageIndex, targetWidthPx)
+    }
+
+    fun toggleControls() {
+        _controlsVisible.value = !_controlsVisible.value
+    }
+
+    fun toggleNightMode() {
+        viewModelScope.launch {
+            prefsRepository.setNightReadingMode(!nightMode.value)
+        }
+    }
+
+    fun toggleKeepScreenOn() {
+        val next = !_keepScreenOn.value
+        _keepScreenOn.value = next
+        _readerFeedback.value = if (next) {
+            "Layar tetap menyala diaktifkan"
+        } else {
+            "Layar tetap menyala dimatikan"
+        }
+    }
+
+    fun toggleOrientationLock() {
+        val next = !_orientationLocked.value
+        _orientationLocked.value = next
+        _readerFeedback.value = if (next) {
+            "Rotasi layar dikunci"
+        } else {
+            "Kunci rotasi dilepas"
+        }
+    }
+
+    fun toggleBookmarkCurrentPage() {
+        val doc = activeDocument ?: return
+        val page = _currentPage.value
+        viewModelScope.launch {
+            val added = pdfRepository.toggleBookmark(
+                docKey = doc.docKey,
+                docTitle = doc.title,
+                uriString = doc.uriString,
+                localPath = doc.localPath,
+                pageIndex = page,
+                totalPages = totalPagesCount
+            )
+            _readerFeedback.value = if (added) {
+                "Halaman ${page + 1} ditambahkan ke Bookmark"
+            } else {
+                "Bookmark halaman ${page + 1} dihapus"
+            }
+        }
+    }
+
+    fun shareCurrentDocument() {
+        val doc = activeDocument ?: return
+        viewModelScope.launch {
+            val ok = SharePdfHelper.shareOriginalPdf(
+                context = appContext,
+                title = doc.title,
+                uriString = doc.uriString,
+                localPath = doc.localPath
+            )
+            if (!ok) {
+                _readerFeedback.value = "Gagal membagikan file PDF ini."
+            }
+        }
+    }
+
+    fun consumeFeedback() {
+        _readerFeedback.value = null
+    }
+
+    fun closeDocument() {
+        bookmarkObserverJob?.cancel()
+        activeDocument = null
+        _uiState.value = ReaderUiState.Idle
+        viewModelScope.launch {
+            renderEngine.close()
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        renderEngine.clearMemoryCache()
+    }
+}

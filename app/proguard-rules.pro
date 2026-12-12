@@ -1,0 +1,38 @@
+# ==============================================================================
+# Mass PDF — ProGuard / R8 Rules
+# ==============================================================================
+
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+
+# Pertahankan seluruh kelas dan anggota yang ditandai @Keep
+-keep @androidx.annotation.Keep class * {
+    *;
+}
+-keepclassmembers @androidx.annotation.Keep class * {
+    *;
+}
+
+# Model JSON GitHub Releases API & Adapter Moshi / Retrofit
+-keep class com.example.update.GitHubReleaseResponse { *; }
+-keep class com.example.update.GitHubReleaseAsset { *; }
+-keep class com.example.update.*JsonAdapter { *; }
+-keep interface com.example.update.GitHubUpdateApi { *; }
+-keepclassmembers class com.example.update.** {
+    @com.squareup.moshi.Json <fields>;
+}
+
+# Room Database Entities, DAO, dan Implementasi Terbentuk
+-keep class com.example.data.local.** { *; }
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+-dontwarn androidx.room.paging.**
+
+# Retrofit & OkHttp
+-keepattributes Exceptions
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-dontwarn okhttp3.internal.platform.**
+-dontwarn okio.**

@@ -1,0 +1,106 @@
+<svg width="100%" height="340" viewBox="0 0 1200 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="stageBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="340" rx="18" fill="url(#stageBg)" />
+
+  
+  <g transform="translate(56, 24)">
+    <rect width="235" height="292" rx="22" fill="#F8FAFC" stroke="#475569" stroke-width="3" />
+    
+    <text x="18" y="34" fill="#0F172A" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Mass PDF</text>
+    
+    <rect x="16" y="46" width="203" height="26" rx="13" fill="#E2E8F0" />
+    <text x="30" y="63" fill="#64748B" font-family="system-ui, sans-serif" font-size="10">Cari dokumen PDF...</text>
+    
+    <rect x="16" y="80" width="203" height="34" rx="8" fill="#DBEAFE" />
+    <text x="26" y="101" fill="#1D4ED8" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">⭐ Jadikan Pembuka PDF Utama</text>
+    
+    <rect x="16" y="124" width="203" height="44" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+    <rect x="24" y="132" width="22" height="28" rx="4" fill="#EF4444" />
+    <text x="54" y="144" fill="#0F172A" font-family="system-ui, sans-serif" font-size="10" font-weight="700">Laporan_Skripsi_Final.pdf</text>
+    <text x="54" y="157" fill="#64748B" font-family="system-ui, sans-serif" font-size="8.5">2.4 MB • Hari ini</text>
+    
+    <rect x="16" y="176" width="203" height="44" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+    <rect x="24" y="184" width="22" height="28" rx="4" fill="#2563EB" />
+    <text x="54" y="196" fill="#0F172A" font-family="system-ui, sans-serif" font-size="10" font-weight="700">Tiket_Kereta_Bandung.pdf</text>
+    <text x="54" y="209" fill="#64748B" font-family="system-ui, sans-serif" font-size="8.5">410 KB • WhatsApp</text>
+    
+    <rect x="132" y="228" width="85" height="26" rx="13" fill="url(#accentBlue)" />
+    <text x="174" y="244" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">+ Buka File</text>
+    
+    <rect x="2" y="262" width="231" height="28" rx="14" fill="#FFFFFF" />
+    <circle cx="38" cy="276" r="4" fill="#2563EB" />
+    <circle cx="92" cy="276" r="4" fill="#94A3B8" />
+    <circle cx="146" cy="276" r="4" fill="#94A3B8" />
+    <circle cx="200" cy="276" r="4" fill="#94A3B8" />
+  </g>
+
+  
+  <g transform="translate(340, 24)">
+    <rect width="235" height="292" rx="22" fill="#E2E8F0" stroke="#475569" stroke-width="3" />
+    
+    <rect x="2" y="2" width="231" height="36" rx="14" fill="#FFFFFF" />
+    <text x="18" y="24" fill="#0F172A" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700">← Materi_Kuliah_Bab4.pdf</text>
+    
+    <rect x="20" y="48" width="195" height="196" rx="6" fill="#FFFFFF" />
+    <rect x="34" y="64" width="110" height="10" rx="5" fill="#1E293B" />
+    <rect x="34" y="84" width="165" height="6" rx="3" fill="#94A3B8" />
+    <rect x="34" y="96" width="155" height="6" rx="3" fill="#94A3B8" />
+    <rect x="34" y="108" width="160" height="6" rx="3" fill="#94A3B8" />
+    <rect x="34" y="126" width="165" height="54" rx="6" fill="#EFF6FF" stroke="#BFDBFE" />
+    <rect x="34" y="192" width="140" height="6" rx="3" fill="#94A3B8" />
+    <rect x="34" y="204" width="165" height="6" rx="3" fill="#94A3B8" />
+    
+    <rect x="18" y="252" width="199" height="30" rx="15" fill="#0F172A" />
+    <text x="117" y="271" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-size="10" font-weight="700">Hal 4 / 28  •  🌙  •  🔒  •  📤</text>
+  </g>
+
+  
+  <g transform="translate(624, 24)">
+    <rect width="235" height="292" rx="22" fill="#121212" stroke="#3B82F6" stroke-width="2.5" />
+    
+    <text x="18" y="26" fill="#F1F5F9" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700">← Mode Baca Malam Aktif</text>
+    
+    <rect x="20" y="42" width="195" height="202" rx="6" fill="#1E1E1E" stroke="#334155" />
+    <rect x="34" y="58" width="115" height="10" rx="5" fill="#60A5FA" />
+    <rect x="34" y="78" width="165" height="6" rx="3" fill="#CBD5E1" />
+    <rect x="34" y="90" width="150" height="6" rx="3" fill="#CBD5E1" />
+    <rect x="34" y="102" width="162" height="6" rx="3" fill="#CBD5E1" />
+    <rect x="34" y="120" width="165" height="54" rx="6" fill="#0F172A" stroke="#1D4ED8" />
+    <rect x="34" y="186" width="145" height="6" rx="3" fill="#94A3B8" />
+    <rect x="34" y="198" width="165" height="6" rx="3" fill="#94A3B8" />
+    
+    <rect x="18" y="252" width="199" height="30" rx="15" fill="#1E3A8A" />
+    <text x="117" y="271" text-anchor="middle" fill="#DBEAFE" font-family="monospace" font-size="10" font-weight="700">☀️ Mode Terang  •  Bookmark ⭐</text>
+  </g>
+
+  
+  <g transform="translate(908, 24)">
+    <rect width="235" height="292" rx="22" fill="#0F172A" stroke="#475569" stroke-width="3" />
+    <text x="18" y="34" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="14" font-weight="800">Pengaturan</text>
+    
+    <rect x="16" y="48" width="203" height="38" rx="8" fill="#1E293B" />
+    <text x="28" y="71" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="10">🎨 Tema Aplikasi: Gelap</text>
+    
+    <rect x="16" y="94" width="203" height="38" rx="8" fill="#1E293B" />
+    <text x="28" y="117" fill="#4ADE80" font-family="system-ui, sans-serif" font-size="10" font-weight="700">✅ Pembuka PDF Utama Aktif</text>
+    
+    <rect x="16" y="140" width="203" height="38" rx="8" fill="#1E293B" />
+    <text x="28" y="163" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="10">🧹 Cache Thumbnail: 1.2 MB</text>
+    
+    <rect x="16" y="188" width="203" height="86" rx="10" fill="#1E3A8A" fill-opacity="0.5" stroke="#3B82F6" />
+    <text x="28" y="210" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700">Mass PDF v1.0.0</text>
+    <text x="28" y="226" fill="#93C5FD" font-family="system-ui, sans-serif" font-size="9">Terhubung ke GitHub Releases</text>
+    <rect x="28" y="238" width="179" height="24" rx="12" fill="#2563EB" />
+    <text x="117" y="254" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">🔄 Cek Pembaruan Sekarang</text>
+  </g>
+</svg>

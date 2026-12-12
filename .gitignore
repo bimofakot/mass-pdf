@@ -1,0 +1,58 @@
+# ==============================================================================
+# Android / Kotlin / Gradle Industry-Standard .gitignore
+# ==============================================================================
+
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Build directories
+build/
+**/build/
+app/release/
+release-artifacts/
+
+# Gradle files
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# Kotlin & Native build artifacts
+.kotlin/
+.cxx/
+.externalNativeBuild/
+obj/
+
+# Signing keys & Keystores (NEVER commit private keys)
+*.jks
+*.keystore
+*.p12
+*.pepk
+
+# Local environment, secrets & configuration
+local.properties
+.env
+.env.local
+*.env
+!*.env.example
+google-services.json
+
+# Android Studio / IntelliJ IDEA
+*.iml
+.idea/
+!.idea/codeStyles/
+captures/
+.navigation/
+.android-preview/
+
+# Log & Profiling files
+*.log
+*.hprof
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+desktop.ini

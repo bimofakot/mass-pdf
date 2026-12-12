@@ -1,0 +1,246 @@
+package com.example.pdf
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.util.LruCache
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
+
+data class PdfPageDimension(
+    val width: Int,
+    val height: Int
+) {
+    val aspectRatio: Float
+        get() = if (height > 0) width.toFloat() / height.toFloat() else 0.707f
+}
+
+sealed class PdfOpenResult {
+    data class Success(
+        val docKey: String,
+        val pageCount: Int
+    ) : PdfOpenResult()
+
+    data class Error(val message: String) : PdfOpenResult()
+}
+
+class PdfRenderEngine(private val context: Context) {
+
+    private val renderMutex = Mutex()
+    private var parcelFileDescriptor: ParcelFileDescriptor? = null
+    private var pdfRenderer: PdfRenderer? = null
+    private var currentDocKey: String = ""
+    private val pageDimensions = ConcurrentHashMap<Int, PdfPageDimension>()
+
+    private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024L).toInt()
+    private val cacheSizeKb = minOf(maxMemoryKb / 6, 48 * 1024)
+
+    private val bitmapCache = object : LruCache<String, Bitmap>(cacheSizeKb) {
+        override fun sizeOf(key: String, bitmap: Bitmap): Int {
+            return (bitmap.byteCount / 1024).coerceAtLeast(1)
+        }
+    }
+
+    suspend fun openDocument(
+        docKey: String,
+        localFile: File?,
+        uri: Uri?
+    ): PdfOpenResult = withContext(Dispatchers.IO) {
+        renderMutex.withLock {
+            closeInternal()
+
+            val validation = when {
+                localFile != null -> PdfValidator.validateFile(localFile)
+                uri != null -> PdfValidator.validateUriHeader(context, uri)
+                else -> PdfValidationResult.Invalid("Sumber dokumen PDF tidak ditemukan.")
+            }
+            if (validation is PdfValidationResult.Invalid) {
+                return@withLock PdfOpenResult.Error(validation.message)
+            }
+
+            try {
+                val pfd = when {
+                    localFile != null -> ParcelFileDescriptor.open(
+                        localFile,
+                        ParcelFileDescriptor.MODE_READ_ONLY
+                    )
+                    uri != null -> context.contentResolver.openFileDescriptor(uri, "r")
+                    else -> null
+                } ?: return@withLock PdfOpenResult.Error(
+                    "Tidak dapat mengakses file PDF. Pastikan file masih tersedia."
+                )
+
+                val renderer = PdfRenderer(pfd)
+                if (renderer.pageCount <= 0) {
+                    renderer.close()
+                    pfd.close()
+                    return@withLock PdfOpenResult.Error("Dokumen PDF ini tidak memiliki halaman.")
+                }
+
+                parcelFileDescriptor = pfd
+                pdfRenderer = renderer
+                currentDocKey = docKey
+                pageDimensions.clear()
+
+                // Pre-measure first page synchronously so initial viewport ratio is exact
+                renderer.openPage(0).use { firstPage ->
+                    pageDimensions[0] = PdfPageDimension(firstPage.width, firstPage.height)
+                }
+
+                PdfOpenResult.Success(
+                    docKey = docKey,
+                    pageCount = renderer.pageCount
+                )
+            } catch (e: SecurityException) {
+                closeInternal()
+                PdfOpenResult.Error(
+                    "PDF ini dikunci kata sandi atau terenkripsi. Mass PDF belum bisa membuka PDF berpassword."
+                )
+            } catch (e: IOException) {
+                closeInternal()
+                PdfOpenResult.Error(
+                    "File PDF tidak dapat dibuka karena rusak atau formatnya tidak didukung."
+                )
+            } catch (e: Exception) {
+                closeInternal()
+                PdfOpenResult.Error(
+                    "Terjadi kendala saat membuka dokumen PDF ini."
+                )
+            }
+        }
+    }
+
+    suspend fun getPageDimension(pageIndex: Int): PdfPageDimension = withContext(Dispatchers.IO) {
+        pageDimensions[pageIndex]?.let { return@withContext it }
+        renderMutex.withLock {
+            pageDimensions[pageIndex]?.let { return@withLock it }
+            val renderer = pdfRenderer ?: return@withLock PdfPageDimension(595, 842)
+            if (pageIndex !in 0 until renderer.pageCount) {
+                return@withLock PdfPageDimension(595, 842)
+            }
+            try {
+                renderer.openPage(pageIndex).use { page ->
+                    val dim = PdfPageDimension(page.width, page.height)
+                    pageDimensions[pageIndex] = dim
+                    dim
+                }
+            } catch (_: Exception) {
+                PdfPageDimension(595, 842)
+            }
+        }
+    }
+
+    suspend fun renderPage(
+        pageIndex: Int,
+        targetWidthPx: Int
+    ): Bitmap? = withContext(Dispatchers.IO) {
+        val clampedWidth = targetWidthPx.coerceIn(240, MAX_RENDER_WIDTH_PX)
+        val cacheKey = "$currentDocKey:$pageIndex:$clampedWidth"
+
+        bitmapCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { cached ->
+            return@withContext cached
+        }
+
+        renderMutex.withLock {
+            bitmapCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { cached ->
+                return@withLock cached
+            }
+
+            val renderer = pdfRenderer ?: return@withLock null
+            if (pageIndex !in 0 until renderer.pageCount) return@withLock null
+
+            var page: PdfRenderer.Page? = null
+            try {
+                page = renderer.openPage(pageIndex)
+                val pWidth = page.width.coerceAtLeast(1)
+                val pHeight = page.height.coerceAtLeast(1)
+                pageDimensions[pageIndex] = PdfPageDimension(pWidth, pHeight)
+
+                val outWidth = clampedWidth
+                val outHeight = ((outWidth.toFloat() / pWidth.toFloat()) * pHeight)
+                    .roundToInt()
+                    .coerceIn(1, MAX_RENDER_HEIGHT_PX)
+
+                val bitmap = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                // Always fill solid white before rendering so transparent PDFs remain readable in dark mode
+                canvas.drawColor(Color.WHITE)
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+
+                bitmapCache.put(cacheKey, bitmap)
+                bitmap
+            } catch (_: OutOfMemoryError) {
+                bitmapCache.evictAll()
+                null
+            } catch (_: Exception) {
+                null
+            } finally {
+                try {
+                    page?.close()
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    fun clearMemoryCache() {
+        bitmapCache.evictAll()
+    }
+
+    suspend fun close() = withContext(Dispatchers.IO) {
+        renderMutex.withLock {
+            closeInternal()
+        }
+    }
+
+    private fun closeInternal() {
+        try {
+            pdfRenderer?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            parcelFileDescriptor?.close()
+        } catch (_: Exception) {
+        }
+        pdfRenderer = null
+        parcelFileDescriptor = null
+        currentDocKey = ""
+        pageDimensions.clear()
+        bitmapCache.evictAll()
+    }
+
+    companion object {
+        const val MAX_RENDER_WIDTH_PX = 2048
+        const val MAX_RENDER_HEIGHT_PX = 4096
+
+        /**
+         * ColorMatrix inverter mapping #FFFFFF paper -> #121212 deep dark background
+         * and #000000 ink -> #E4E4E4 soft light text to eliminate eye strain.
+         */
+        val NightModeColorFilter: ColorFilter by lazy {
+            val scale = -210f / 255f
+            val offset = 228f
+            val matrix = ColorMatrix(
+                floatArrayOf(
+                    scale, 0f, 0f, 0f, offset,
+                    0f, scale, 0f, 0f, offset,
+                    0f, 0f, scale, 0f, offset,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+            ColorFilter.colorMatrix(matrix)
+        }
+    }
+}
