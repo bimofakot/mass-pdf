@@ -10,7 +10,11 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.data.files.PdfDocumentItem
 import kotlinx.coroutines.flow.Flow
+import java.io.File
 
 @Entity(tableName = "reading_history")
 data class ReadingHistoryEntity(
@@ -38,10 +42,37 @@ data class BookmarkEntity(
     val createdAt: Long
 )
 
+@Entity(tableName = "cached_pdfs")
+data class CachedPdfEntity(
+    @PrimaryKey val docKey: String,
+    val title: String,
+    val uriString: String,
+    val localPath: String?,
+    val folderLabel: String,
+    val sizeBytes: Long,
+    val lastModifiedMs: Long,
+    val pageCount: Int = -1,
+    val lastIndexedAt: Long
+) {
+    fun toDocumentItem(): PdfDocumentItem = PdfDocumentItem(
+        docKey = docKey,
+        title = title,
+        uriString = uriString,
+        localPath = localPath,
+        sizeBytes = sizeBytes,
+        lastModifiedMs = lastModifiedMs,
+        folderLabel = folderLabel,
+        pageCount = pageCount
+    )
+}
+
 @Dao
 interface MassPdfDao {
     @Query("SELECT * FROM reading_history ORDER BY lastOpenedAt DESC")
     fun getAllHistory(): Flow<List<ReadingHistoryEntity>>
+
+    @Query("SELECT * FROM reading_history ORDER BY lastOpenedAt DESC")
+    suspend fun getAllHistoryOnce(): List<ReadingHistoryEntity>
 
     @Query("SELECT * FROM reading_history WHERE docKey = :docKey LIMIT 1")
     suspend fun getHistoryByKey(docKey: String): ReadingHistoryEntity?
@@ -55,6 +86,9 @@ interface MassPdfDao {
     @Query("SELECT * FROM bookmarks ORDER BY createdAt DESC")
     fun getAllBookmarks(): Flow<List<BookmarkEntity>>
 
+    @Query("SELECT * FROM bookmarks ORDER BY createdAt DESC")
+    suspend fun getAllBookmarksOnce(): List<BookmarkEntity>
+
     @Query("SELECT * FROM bookmarks WHERE docKey = :docKey ORDER BY pageIndex ASC")
     fun getBookmarksForDoc(docKey: String): Flow<List<BookmarkEntity>>
 
@@ -67,13 +101,34 @@ interface MassPdfDao {
     @Query("DELETE FROM bookmarks WHERE docKey = :docKey AND pageIndex = :pageIndex")
     suspend fun deleteBookmark(docKey: String, pageIndex: Int)
 
+    @Query("DELETE FROM bookmarks WHERE docKey = :docKey")
+    suspend fun deleteBookmarksByDocKey(docKey: String)
+
     @Query("DELETE FROM bookmarks WHERE id = :id")
     suspend fun deleteBookmarkById(id: Long)
+
+    @Query("SELECT * FROM cached_pdfs ORDER BY lastModifiedMs DESC")
+    fun getAllCachedPdfs(): Flow<List<CachedPdfEntity>>
+
+    @Query("SELECT * FROM cached_pdfs ORDER BY lastModifiedMs DESC")
+    suspend fun getAllCachedPdfsOnce(): List<CachedPdfEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCachedPdfs(items: List<CachedPdfEntity>)
+
+    @Query("UPDATE cached_pdfs SET pageCount = :pageCount WHERE docKey = :docKey")
+    suspend fun updateCachedPdfPageCount(docKey: String, pageCount: Int)
+
+    @Query("DELETE FROM cached_pdfs WHERE docKey = :docKey")
+    suspend fun deleteCachedPdfByKey(docKey: String)
+
+    @Query("DELETE FROM cached_pdfs WHERE docKey IN (:keys)")
+    suspend fun deleteCachedPdfsByKeys(keys: List<String>)
 }
 
 @Database(
-    entities = [ReadingHistoryEntity::class, BookmarkEntity::class],
-    version = 1,
+    entities = [ReadingHistoryEntity::class, BookmarkEntity::class, CachedPdfEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class MassPdfDatabase : RoomDatabase() {
@@ -83,13 +138,37 @@ abstract class MassPdfDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: MassPdfDatabase? = null
 
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `cached_pdfs` (
+                        `docKey` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `uriString` TEXT NOT NULL,
+                        `localPath` TEXT,
+                        `folderLabel` TEXT NOT NULL,
+                        `sizeBytes` INTEGER NOT NULL,
+                        `lastModifiedMs` INTEGER NOT NULL,
+                        `pageCount` INTEGER NOT NULL,
+                        `lastIndexedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`docKey`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): MassPdfDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     MassPdfDatabase::class.java,
                     "mass_pdf.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
@@ -98,12 +177,88 @@ abstract class MassPdfDatabase : RoomDatabase() {
 class PdfRepository(private val dao: MassPdfDao) {
     val readingHistory: Flow<List<ReadingHistoryEntity>> = dao.getAllHistory()
     val allBookmarks: Flow<List<BookmarkEntity>> = dao.getAllBookmarks()
+    val cachedPdfs: Flow<List<CachedPdfEntity>> = dao.getAllCachedPdfs()
 
     fun bookmarksForDocument(docKey: String): Flow<List<BookmarkEntity>> =
         dao.getBookmarksForDoc(docKey)
 
     suspend fun getHistoryByKey(docKey: String): ReadingHistoryEntity? =
         dao.getHistoryByKey(docKey)
+
+    suspend fun getCachedPdfsOnce(): List<CachedPdfEntity> =
+        dao.getAllCachedPdfsOnce()
+
+    suspend fun syncScannedPdfs(
+        scanned: List<PdfDocumentItem>,
+        pruneExternallyDeleted: Boolean
+    ): List<PdfDocumentItem> {
+        val now = System.currentTimeMillis()
+        val existingByKey = dao.getAllCachedPdfsOnce().associateBy { it.docKey }
+        val entities = scanned.map { item ->
+            val existing = existingByKey[item.docKey]
+            val preservedPageCount = when {
+                item.pageCount > 0 -> item.pageCount
+                existing != null &&
+                    existing.pageCount > 0 &&
+                    existing.sizeBytes == item.sizeBytes &&
+                    existing.lastModifiedMs == item.lastModifiedMs -> existing.pageCount
+                else -> -1
+            }
+            CachedPdfEntity(
+                docKey = item.docKey,
+                title = item.title,
+                uriString = item.uriString,
+                localPath = item.localPath,
+                folderLabel = item.folderLabel,
+                sizeBytes = item.sizeBytes,
+                lastModifiedMs = item.lastModifiedMs,
+                pageCount = preservedPageCount,
+                lastIndexedAt = now
+            )
+        }
+
+        if (entities.isNotEmpty()) {
+            dao.upsertCachedPdfs(entities)
+        }
+
+        val scannedKeys = entities.map { it.docKey }.toSet()
+        val staleKeys = existingByKey.keys.filter { it !in scannedKeys }
+        if (staleKeys.isNotEmpty()) {
+            staleKeys.chunked(200).forEach { chunk ->
+                dao.deleteCachedPdfsByKeys(chunk)
+            }
+        }
+
+        if (pruneExternallyDeleted) {
+            // Remove history & bookmarks only when a file-backed localPath is verified missing on disk
+            dao.getAllHistoryOnce().forEach { history ->
+                val path = history.localPath
+                if (history.docKey !in scannedKeys && !path.isNullOrBlank() && !File(path).exists()) {
+                    dao.deleteHistoryByKey(history.docKey)
+                }
+            }
+            dao.getAllBookmarksOnce().forEach { bookmark ->
+                val path = bookmark.localPath
+                if (bookmark.docKey !in scannedKeys && !path.isNullOrBlank() && !File(path).exists()) {
+                    dao.deleteBookmarksByDocKey(bookmark.docKey)
+                }
+            }
+        }
+
+        return entities.map { it.toDocumentItem() }
+    }
+
+    suspend fun updateCachedPageCount(docKey: String, pageCount: Int) {
+        if (pageCount > 0) {
+            dao.updateCachedPdfPageCount(docKey, pageCount)
+        }
+    }
+
+    suspend fun deleteDocumentEntries(docKey: String) {
+        dao.deleteCachedPdfByKey(docKey)
+        dao.deleteHistoryByKey(docKey)
+        dao.deleteBookmarksByDocKey(docKey)
+    }
 
     suspend fun saveReadingProgress(
         docKey: String,

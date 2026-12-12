@@ -173,8 +173,8 @@ fun SettingsScreen(
                             )
                         }
 
-                        CacheDetailRow("Pratinjau Thumbnail", formatFileSize(cacheStats.thumbnailsBytes))
-                        CacheDetailRow("Salinan PDF Luar / WhatsApp", formatFileSize(cacheStats.importedBytes))
+                        CacheDetailRow("Pratinjau Sampul", formatFileSize(cacheStats.thumbnailsBytes))
+                        CacheDetailRow("Salinan Sementara Berbagi", formatFileSize(cacheStats.temporaryShareBytes))
                         CacheDetailRow("Sisa File Pembaruan", formatFileSize(cacheStats.updatesBytes))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         CacheDetailRow(

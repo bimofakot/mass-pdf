@@ -37,26 +37,26 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Rencana Pengembangan Bertahap
 
-### [ ] v1.0.1 [Patch] — Fondasi Pemindaian Penuh, Isolasi Cache, & Optimasi RAM Kecil
+### [x] v1.0.1 [Patch] — Fondasi Pemindaian Penuh, Isolasi Cache, & Optimasi RAM Kecil *(Selesai — siap naik versi saat rilis)*
 *Fokus: Menyempurnakan lapisan penyimpanan, keandalan pindai seluruh HP/SD Card, pemisahan mutlak antara cache sampah dengan file PDF, serta perlindungan memori untuk HP berspesifikasi rendah.*
 
-- [ ] **Izin Akses Semua File (Android 8.0–16):**
-  - [ ] Deklarasikan `MANAGE_EXTERNAL_STORAGE` untuk Android 11–16 (API 30+) dengan alur tombol yang langsung membuka halaman toggle `Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` khusus Mass PDF.
-  - [ ] Deklarasikan `READ_EXTERNAL_STORAGE` + `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="29"`) serta `android:requestLegacyExternalStorage="true"` untuk kompatibilitas Android 8.0–10.
-- [ ] **Pemindai Menyeluruh Internal & SD Card:**
-  - [ ] Gunakan `StorageManager.storageVolumes` untuk menelusuri penyimpanan internal maupun kartu SD eksternal secara dinamis.
-  - [ ] Cakup seluruh folder relevan secara otomatis: `WhatsApp Documents` (baik lokasi lama maupun `Android/media/com.whatsapp/...`), `Telegram`, `Download`, `Documents`, dan folder lain yang berisi `.pdf` (hapus filter yang membuang PDF di luar Unduhan/Dokumen).
-- [ ] **Pemisahan Tegas Cache Pengaturan vs File PDF:**
-  - [ ] Pindahkan penyimpanan file PDF eksternal/tautan yang perlu disimpan permanen dari `cacheDir/imported_pdfs` ke `filesDir/saved_pdfs` (serta hapus penghapusan otomatis 7 hari pada dokumen tersimpan).
-  - [ ] Pastikan **"Bersihkan Cache"** di Pengaturan **hanya** menghitung dan menghapus direktori sampah sementara (`thumbnails/`, `shared_pdfs/`, `sample/`, `updates/`), dan tidak pernah menyentuh dokumen PDF pengguna.
-- [ ] **Indeks Cepat Room (`cached_pdfs`) & Sinkronisasi:**
-  - [ ] Tambah tabel `cached_pdfs` di Room (menyimpan `docKey`, judul, URI, path lokal, kategori folder, ukuran, `lastModifiedMs`, dan `pageCount` yang diekstrak bertahap) untuk menghilangkan pindai ulang lambat saat aplikasi dibuka kembali.
-  - [ ] Sinkronkan otomatis penghapusan entri apabila file PDF dihapus dari luar aplikasi.
-- [ ] **Fondasi Hapus File Fisik Aman:**
-  - [ ] Sediakan operasi hapus fisik (`File.delete()` / `DocumentFile.delete()`) disertai pembersihan indeks `MediaStore.Files`, pembaruan `MediaScannerConnection.scanFile()`, dan pembersihan entri Room + cache thumbnail terkait.
-- [ ] **Optimasi HP RAM Kecil (2–3 GB) — *Low-RAM Guard*:**
-  - [ ] Deteksi `ActivityManager.isLowRamDevice` untuk membatasi lebar render maksimal ke `1440px` (dari `2048px`) dan memperketat ukuran cache bitmap agar bebas *OutOfMemoryError*.
-  - [ ] Ubah pembuatan thumbnail sampul di `ThumbnailCacheManager` menggunakan `Bitmap.Config.RGB_565` dan kompresi efisien (hemat ~50% RAM dan penyimpanan disk).
+- [x] **Izin Akses Semua File (Android 8.0–16):**
+  - [x] Deklarasikan `MANAGE_EXTERNAL_STORAGE` untuk Android 11–16 (API 30+) dengan alur tombol yang langsung membuka halaman toggle `Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` khusus Mass PDF.
+  - [x] Deklarasikan `READ_EXTERNAL_STORAGE` + `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="29"`) serta `android:requestLegacyExternalStorage="true"` untuk kompatibilitas Android 8.0–10.
+- [x] **Pemindai Menyeluruh Internal & SD Card:**
+  - [x] Gunakan `StorageManager.storageVolumes` untuk menelusuri penyimpanan internal maupun kartu SD eksternal secara dinamis.
+  - [x] Cakup seluruh folder relevan secara otomatis: `WhatsApp Documents` (baik lokasi lama maupun `Android/media/com.whatsapp/...`), `Telegram`, `Download`, `Documents`, dan folder lain yang berisi `.pdf` (hapus filter yang membuang PDF di luar Unduhan/Dokumen).
+- [x] **Pemisahan Tegas Cache Pengaturan vs File PDF:**
+  - [x] Pindahkan penyimpanan file PDF eksternal/tautan yang perlu disimpan permanen dari `cacheDir/imported_pdfs` ke `filesDir/saved_pdfs` (serta hapus penghapusan otomatis 7 hari pada dokumen tersimpan).
+  - [x] Pastikan **"Bersihkan Cache"** di Pengaturan **hanya** menghitung dan menghapus direktori sampah sementara (`thumbnails/`, `shared_pdfs/`, `sample/`, `updates/`), dan tidak pernah menyentuh dokumen PDF pengguna.
+- [x] **Indeks Cepat Room (`cached_pdfs`) & Sinkronisasi:**
+  - [x] Tambah tabel `cached_pdfs` di Room (menyimpan `docKey`, judul, URI, path lokal, kategori folder, ukuran, `lastModifiedMs`, dan `pageCount` yang diekstrak bertahap) untuk menghilangkan pindai ulang lambat saat aplikasi dibuka kembali.
+  - [x] Sinkronkan otomatis penghapusan entri apabila file PDF dihapus dari luar aplikasi.
+- [x] **Fondasi Hapus File Fisik Aman:**
+  - [x] Sediakan operasi hapus fisik (`File.delete()` / `DocumentFile.delete()`) disertai pembersihan indeks `MediaStore.Files`, pembaruan `MediaScannerConnection.scanFile()`, dan pembersihan entri Room + cache thumbnail terkait.
+- [x] **Optimasi HP RAM Kecil (2–3 GB) — *Low-RAM Guard*:**
+  - [x] Deteksi `ActivityManager.isLowRamDevice` untuk membatasi lebar render maksimal ke `1440px` (dari `2048px`) dan memperketat ukuran cache bitmap agar bebas *OutOfMemoryError*.
+  - [x] Ubah pembuatan thumbnail sampul di `ThumbnailCacheManager` menggunakan `Bitmap.Config.RGB_565` dan kompresi efisien (hemat ~50% RAM dan penyimpanan disk).
 
 ---
 

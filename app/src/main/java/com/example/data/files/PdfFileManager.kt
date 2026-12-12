@@ -3,52 +3,26 @@ package com.example.data.files
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.storage.StorageManager
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import androidx.core.content.FileProvider
-import com.example.pdf.PdfValidationResult
-import com.example.pdf.PdfValidator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
-
-data class PdfDocumentItem(
-    val docKey: String,
-    val title: String,
-    val uriString: String,
-    val localPath: String?,
-    val sizeBytes: Long,
-    val lastModifiedMs: Long,
-    val folderLabel: String
-)
-
-enum class PdfSortOption(val label: String) {
-    NEWEST("Terbaru"),
-    NAME_ASC("Nama A-Z"),
-    SIZE_DESC("Ukuran Terbesar")
-}
-
-sealed class ImportedPdfResult {
-    data class Success(val item: PdfDocumentItem) : ImportedPdfResult()
-    data class Error(val message: String) : ImportedPdfResult()
-}
 
 class PdfFileScanner(private val context: Context) {
 
     suspend fun scanDevicePdfs(): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
         val results = LinkedHashMap<String, PdfDocumentItem>()
+        val seenPaths = HashSet<String>()
+        val volumeRoots = discoverStorageVolumeRoots()
 
-        // 1. Scan MediaStore.Files for Downloads and Documents folders (works on API 26-32 with storage perm, and app-owned files on API 33+)
+        // 1. Scan MediaStore.Files for all accessible PDF files (no folder exclusion)
         try {
             val collection = MediaStore.Files.getContentUri("external")
             val projection = buildList {
@@ -57,11 +31,10 @@ class PdfFileScanner(private val context: Context) {
                 add(MediaStore.Files.FileColumns.SIZE)
                 add(MediaStore.Files.FileColumns.DATE_MODIFIED)
                 add(MediaStore.Files.FileColumns.MIME_TYPE)
+                @Suppress("DEPRECATION")
+                add(MediaStore.Files.FileColumns.DATA)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     add(MediaStore.Files.FileColumns.RELATIVE_PATH)
-                } else {
-                    @Suppress("DEPRECATION")
-                    add(MediaStore.Files.FileColumns.DATA)
                 }
             }.toTypedArray()
 
@@ -81,12 +54,10 @@ class PdfFileScanner(private val context: Context) {
                 val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
                 val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
                 val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
+                @Suppress("DEPRECATION")
+                val dataCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
                 val relPathCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     cursor.getColumnIndex(MediaStore.Files.FileColumns.RELATIVE_PATH)
-                } else -1
-                @Suppress("DEPRECATION")
-                val dataCol = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                    cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
                 } else -1
 
                 while (cursor.moveToNext()) {
@@ -97,54 +68,211 @@ class PdfFileScanner(private val context: Context) {
                     val modifiedSec = cursor.getLong(dateCol)
 
                     val relPath = if (relPathCol >= 0) cursor.getString(relPathCol).orEmpty() else ""
-                    val absPath = if (dataCol >= 0) cursor.getString(dataCol) else null
-
-                    val folderLabel = when {
-                        relPath.contains(Environment.DIRECTORY_DOWNLOADS, ignoreCase = true) ||
-                            absPath?.contains("/Download", ignoreCase = true) == true -> "Unduhan"
-                        relPath.contains(Environment.DIRECTORY_DOCUMENTS, ignoreCase = true) ||
-                            absPath?.contains("/Documents", ignoreCase = true) == true -> "Dokumen"
-                        else -> continue
+                    val rawPath = if (dataCol >= 0) cursor.getString(dataCol) else null
+                    val validLocalPath = rawPath?.takeIf { path ->
+                        val f = File(path)
+                        f.exists() && f.isFile
                     }
+
+                    val pathForLabel = validLocalPath ?: "$relPath$name"
+                    val isRemovable = validLocalPath?.let { p ->
+                        volumeRoots.any { it.isRemovable && p.startsWith(it.root.absolutePath) }
+                    } ?: false
+
+                    val folderLabel = classifyFolderLabel(
+                        path = pathForLabel,
+                        isRemovableVolume = isRemovable
+                    )
 
                     val contentUri = ContentUris.withAppendedId(collection, id)
                     val docKey = "media_$id"
-                    results[docKey] = PdfDocumentItem(
+                    val item = PdfDocumentItem(
                         docKey = docKey,
                         title = name,
                         uriString = contentUri.toString(),
-                        localPath = absPath,
+                        localPath = validLocalPath ?: rawPath,
                         sizeBytes = size,
                         lastModifiedMs = modifiedSec * 1000L,
                         folderLabel = folderLabel
                     )
+                    results[docKey] = item
+
+                    val canonicalKey = (validLocalPath ?: rawPath)?.let { normalizePathKey(it) }
+                    if (canonicalKey != null) {
+                        seenPaths.add(canonicalKey)
+                    }
+                    if (relPath.isNotBlank()) {
+                        val primaryRoot = volumeRoots.firstOrNull { !it.isRemovable }?.root
+                        if (primaryRoot != null) {
+                            val combined = File(primaryRoot, "$relPath$name").absolutePath
+                            seenPaths.add(normalizePathKey(combined))
+                        }
+                    }
                 }
             }
         } catch (_: Exception) {
         }
 
-        // 2. Include imported PDFs (e.g. from WhatsApp / external ACTION_VIEW)
-        val importedDir = File(context.cacheDir, IntentPdfImporter.IMPORTED_DIR_NAME)
-        if (importedDir.exists()) {
-            importedDir.listFiles()
+        // 2. Traverse all mounted internal & SD Card storage volumes directly
+        val visitedDirs = HashSet<String>()
+        for (volume in volumeRoots) {
+            if (!volume.root.exists() || !volume.root.canRead()) continue
+            walkVolumeForPdfs(
+                dir = volume.root,
+                isRemovableVolume = volume.isRemovable,
+                depth = 0,
+                visitedDirs = visitedDirs,
+                seenPaths = seenPaths,
+                results = results
+            )
+        }
+
+        // 3. Include permanent app-saved PDFs (filesDir/saved_pdfs, e.g. WhatsApp/HTTPS imports)
+        val savedDir = File(context.filesDir, IntentPdfImporter.SAVED_DIR_NAME)
+        if (savedDir.exists()) {
+            savedDir.listFiles()
                 ?.filter { it.isFile && it.length() > 0L && it.name.endsWith(".pdf", ignoreCase = true) }
                 ?.sortedByDescending { it.lastModified() }
                 ?.forEach { file ->
-                    val docKey = "imported_${file.name}"
-                    val displayName = file.name.substringAfter("__", file.name)
-                    results[docKey] = PdfDocumentItem(
-                        docKey = docKey,
-                        title = displayName,
-                        uriString = Uri.fromFile(file).toString(),
-                        localPath = file.absolutePath,
-                        sizeBytes = file.length(),
-                        lastModifiedMs = file.lastModified(),
-                        folderLabel = "Dari Luar / WhatsApp"
-                    )
+                    val canonical = normalizePathKey(file.absolutePath)
+                    if (seenPaths.add(canonical)) {
+                        val docKey = "saved_${file.name}"
+                        val displayName = file.name.substringAfter("__", file.name)
+                        results[docKey] = PdfDocumentItem(
+                            docKey = docKey,
+                            title = displayName,
+                            uriString = Uri.fromFile(file).toString(),
+                            localPath = file.absolutePath,
+                            sizeBytes = file.length(),
+                            lastModifiedMs = file.lastModified(),
+                            folderLabel = "Tersimpan"
+                        )
+                    }
                 }
         }
 
         results.values.sortedByDescending { it.lastModifiedMs }
+    }
+
+    private fun walkVolumeForPdfs(
+        dir: File,
+        isRemovableVolume: Boolean,
+        depth: Int,
+        visitedDirs: MutableSet<String>,
+        seenPaths: MutableSet<String>,
+        results: MutableMap<String, PdfDocumentItem>
+    ) {
+        if (depth > MAX_WALK_DEPTH) return
+        val canonicalDir = try {
+            dir.canonicalPath
+        } catch (_: Exception) {
+            return
+        }
+        if (!visitedDirs.add(canonicalDir)) return
+
+        val children = dir.listFiles() ?: return
+        for (child in children) {
+            val childName = child.name
+            if (child.isDirectory) {
+                if (shouldSkipDirectory(childName, child.absolutePath)) continue
+                walkVolumeForPdfs(
+                    dir = child,
+                    isRemovableVolume = isRemovableVolume,
+                    depth = depth + 1,
+                    visitedDirs = visitedDirs,
+                    seenPaths = seenPaths,
+                    results = results
+                )
+            } else if (child.isFile && child.length() > 0L && childName.endsWith(".pdf", ignoreCase = true)) {
+                val canonicalFile = try {
+                    child.canonicalPath
+                } catch (_: Exception) {
+                    child.absolutePath
+                }
+                val pathKey = normalizePathKey(canonicalFile)
+                if (!seenPaths.add(pathKey)) continue
+
+                val docKey = "file_${IntentPdfImporter.shortSha256(pathKey)}"
+                results[docKey] = PdfDocumentItem(
+                    docKey = docKey,
+                    title = childName,
+                    uriString = Uri.fromFile(child).toString(),
+                    localPath = canonicalFile,
+                    sizeBytes = child.length(),
+                    lastModifiedMs = child.lastModified(),
+                    folderLabel = classifyFolderLabel(canonicalFile, isRemovableVolume)
+                )
+            }
+        }
+    }
+
+    private fun shouldSkipDirectory(dirName: String, fullPath: String): Boolean {
+        if (dirName.startsWith(".")) return true
+        val lowerName = dirName.lowercase()
+        if (lowerName == "lost.dir" || lowerName == "trash") return true
+        val normalized = fullPath.replace('\\', '/').lowercase()
+        // Android/data and Android/obb are restricted by OS & contain app caches; keep Android/media (WhatsApp/Telegram)
+        if (normalized.endsWith("/android/data") || normalized.endsWith("/android/obb")) {
+            return true
+        }
+        return false
+    }
+
+    private fun discoverStorageVolumeRoots(): List<VolumeRoot> {
+        val roots = LinkedHashMap<String, VolumeRoot>()
+
+        try {
+            val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+            val volumes = storageManager?.storageVolumes.orEmpty()
+            for (vol in volumes) {
+                val dir: File? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    vol.directory
+                } else {
+                    if (vol.isPrimary) Environment.getExternalStorageDirectory() else null
+                }
+                if (dir != null && dir.exists()) {
+                    val key = normalizePathKey(dir.absolutePath)
+                    roots[key] = VolumeRoot(dir, vol.isRemovable)
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        // Fallback for API 26-29 removable SD cards via getExternalFilesDirs
+        try {
+            val pkgSegment = "/Android/data/${context.packageName}"
+            context.getExternalFilesDirs(null).filterNotNull().forEachIndexed { index, appDir ->
+                val abs = appDir.absolutePath
+                val volumePath = abs.substringBefore(pkgSegment, "")
+                if (volumePath.isNotBlank()) {
+                    val rootDir = File(volumePath)
+                    if (rootDir.exists()) {
+                        val key = normalizePathKey(rootDir.absolutePath)
+                        if (!roots.containsKey(key)) {
+                            roots[key] = VolumeRoot(rootDir, isRemovable = index > 0)
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        @Suppress("DEPRECATION")
+        val primary = Environment.getExternalStorageDirectory()
+        if (primary != null && primary.exists()) {
+            val key = normalizePathKey(primary.absolutePath)
+            roots.putIfAbsent(key, VolumeRoot(primary, isRemovable = false))
+        }
+
+        return roots.values.toList()
+    }
+
+    private fun normalizePathKey(path: String): String {
+        return try {
+            File(path).canonicalPath.lowercase()
+        } catch (_: Exception) {
+            path.lowercase()
+        }
     }
 
     fun resolvePickedUri(uri: Uri): PdfDocumentItem? {
@@ -189,327 +317,107 @@ class PdfFileScanner(private val context: Context) {
             null
         }
     }
-}
 
-class IntentPdfImporter(private val context: Context) {
-
-    private val importedDir = File(context.cacheDir, IMPORTED_DIR_NAME).apply { mkdirs() }
-    private val sharedDir = File(context.cacheDir, SharePdfHelper.SHARED_DIR_NAME).apply { mkdirs() }
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .callTimeout(90, TimeUnit.SECONDS)
-        .build()
-
-    suspend fun cleanupOldImportedPdfs() = withContext(Dispatchers.IO) {
-        val cutoff = System.currentTimeMillis() - SEVEN_DAYS_MS
-        importedDir.listFiles()?.forEach { file ->
-            if (file.isFile && file.lastModified() < cutoff) {
-                file.delete()
-            }
-        }
-        val shareCutoff = System.currentTimeMillis() - ONE_DAY_MS
-        sharedDir.listFiles()?.forEach { file ->
-            if (file.isFile && file.lastModified() < shareCutoff) {
-                file.delete()
-            }
-        }
-    }
-
-    fun getImportedCacheSizeBytes(): Long {
-        val importedBytes = importedDir.listFiles()?.sumOf { it.length() } ?: 0L
-        val sharedBytes = sharedDir.listFiles()?.sumOf { it.length() } ?: 0L
-        return importedBytes + sharedBytes
-    }
-
-    fun clearImportedCache() {
-        importedDir.listFiles()?.forEach { it.delete() }
-        sharedDir.listFiles()?.forEach { it.delete() }
-    }
-
-    suspend fun importFromIntentUri(uri: Uri): ImportedPdfResult = withContext(Dispatchers.IO) {
-        val scheme = uri.scheme?.lowercase().orEmpty()
-        return@withContext when (scheme) {
-            "https" -> downloadHttpsPdf(uri)
-            "http" -> ImportedPdfResult.Error(
-                "Tautan HTTP tidak terenkripsi tidak didukung demi keamanan. Gunakan tautan HTTPS."
-            )
-            "content", "file" -> copyLocalOrContentPdf(uri)
-            else -> ImportedPdfResult.Error(
-                "Tautan atau sumber file tidak dikenali oleh Mass PDF."
-            )
-        }
-    }
-
-    private fun copyLocalOrContentPdf(uri: Uri): ImportedPdfResult {
-        var targetFile: File? = null
-        return try {
-            val originalName = resolveDisplayName(uri)
-            val safeFileName = sanitizePdfName(originalName)
-            val uniquePrefix = shortSha256(uri.toString())
-            val resolvedFile = resolveConfinedTargetFile(importedDir, "${uniquePrefix}__$safeFileName")
-                ?: return ImportedPdfResult.Error("Nama file tidak valid atau tidak aman.")
-            targetFile = resolvedFile
-
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                copyWithSizeLimit(input, resolvedFile, MAX_IMPORT_PDF_BYTES)
-            } ?: return ImportedPdfResult.Error(
-                "Tidak dapat membaca file PDF dari aplikasi pengirim."
-            )
-
-            when (val validation = PdfValidator.validateFile(resolvedFile)) {
-                is PdfValidationResult.Invalid -> {
-                    resolvedFile.delete()
-                    ImportedPdfResult.Error(validation.message)
-                }
-                is PdfValidationResult.Valid -> {
-                    ImportedPdfResult.Success(
-                        PdfDocumentItem(
-                            docKey = "imported_${resolvedFile.name}",
-                            title = originalName,
-                            uriString = Uri.fromFile(resolvedFile).toString(),
-                            localPath = resolvedFile.absolutePath,
-                            sizeBytes = resolvedFile.length(),
-                            lastModifiedMs = System.currentTimeMillis(),
-                            folderLabel = "Dari Luar / WhatsApp"
-                        )
-                    )
-                }
-            }
-        } catch (e: FileSizeLimitExceededException) {
-            targetFile?.delete()
-            ImportedPdfResult.Error(e.message ?: "Ukuran file PDF melebihi batas maksimal 100 MB.")
-        } catch (e: SecurityException) {
-            targetFile?.delete()
-            ImportedPdfResult.Error("Izin akses file dari aplikasi pengirim ditolak.")
-        } catch (e: Exception) {
-            targetFile?.delete()
-            ImportedPdfResult.Error("Gagal menyalin file PDF. Pastikan file belum terhapus.")
-        }
-    }
-
-    private fun downloadHttpsPdf(uri: Uri): ImportedPdfResult {
-        val urlName = uri.lastPathSegment?.takeIf { it.isNotBlank() } ?: "Dokumen_Web.pdf"
-        val displayName = sanitizePdfName(urlName)
-        val uniquePrefix = shortSha256(uri.toString())
-        val targetFile = resolveConfinedTargetFile(importedDir, "${uniquePrefix}__$displayName")
-            ?: return ImportedPdfResult.Error("Nama tautan file PDF tidak valid.")
-
-        return try {
-            val request = Request.Builder().url(uri.toString()).build()
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return ImportedPdfResult.Error(
-                        "Gagal mengunduh PDF dari tautan web (kode ${response.code})."
-                    )
-                }
-                if (!response.request.url.isHttps) {
-                    return ImportedPdfResult.Error(
-                        "Pengalihan ke tautan HTTP tidak terenkripsi diblokir demi keamanan."
-                    )
-                }
-                val body = response.body ?: return ImportedPdfResult.Error(
-                    "Tautan web tidak mengirimkan isi file PDF."
-                )
-                val declaredLength = body.contentLength()
-                if (declaredLength > MAX_IMPORT_PDF_BYTES) {
-                    return ImportedPdfResult.Error(
-                        "Ukuran file PDF melebihi batas maksimal 100 MB."
-                    )
-                }
-                body.byteStream().use { input ->
-                    copyWithSizeLimit(input, targetFile, MAX_IMPORT_PDF_BYTES)
-                }
-            }
-
-            when (val validation = PdfValidator.validateFile(targetFile)) {
-                is PdfValidationResult.Invalid -> {
-                    targetFile.delete()
-                    ImportedPdfResult.Error(validation.message)
-                }
-                is PdfValidationResult.Valid -> {
-                    ImportedPdfResult.Success(
-                        PdfDocumentItem(
-                            docKey = "imported_${targetFile.name}",
-                            title = displayName,
-                            uriString = Uri.fromFile(targetFile).toString(),
-                            localPath = targetFile.absolutePath,
-                            sizeBytes = targetFile.length(),
-                            lastModifiedMs = System.currentTimeMillis(),
-                            folderLabel = "Dari Tautan Web"
-                        )
-                    )
-                }
-            }
-        } catch (e: FileSizeLimitExceededException) {
-            targetFile.delete()
-            ImportedPdfResult.Error(e.message ?: "Ukuran file PDF melebihi batas maksimal 100 MB.")
-        } catch (e: Exception) {
-            targetFile.delete()
-            ImportedPdfResult.Error(
-                "Tidak bisa mengunduh PDF. Periksa koneksi internet Anda lalu coba lagi."
-            )
-        }
-    }
-
-    private fun resolveDisplayName(uri: Uri): String {
-        if (uri.scheme == "content") {
-            try {
-                context.contentResolver.query(
-                    uri,
-                    arrayOf(OpenableColumns.DISPLAY_NAME),
-                    null,
-                    null,
-                    null
-                )?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if (idx >= 0) {
-                            val name = cursor.getString(idx)
-                            if (!name.isNullOrBlank()) return name
-                        }
-                    }
-                }
-            } catch (_: Exception) {
-            }
-        }
-        return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
-            ?: "Dokumen_Masuk.pdf"
-    }
-
-    private class FileSizeLimitExceededException(message: String) : IOException(message)
+    private data class VolumeRoot(
+        val root: File,
+        val isRemovable: Boolean
+    )
 
     companion object {
-        const val IMPORTED_DIR_NAME = "imported_pdfs"
-        const val MAX_IMPORT_PDF_BYTES = 100L * 1024L * 1024L
-        private const val SEVEN_DAYS_MS = 7L * 24L * 60L * 60L * 1000L
-        private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
+        private const val MAX_WALK_DEPTH = 12
 
-        fun sanitizePdfName(raw: String): String {
-            val noControl = raw.replace(Regex("[\\p{Cntrl}]"), "_")
-            val noSlashes = noControl.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-            val noTraversal = noSlashes.replace("..", "_").trim().trimStart('.')
-            val bounded = noTraversal.take(120).ifBlank { "Dokumen.pdf" }
-            return if (bounded.endsWith(".pdf", ignoreCase = true)) bounded else "$bounded.pdf"
-        }
-
-        fun resolveConfinedTargetFile(baseDir: File, fileName: String): File? {
-            return try {
-                baseDir.mkdirs()
-                val baseCanonical = baseDir.canonicalPath
-                val candidate = File(baseDir, fileName)
-                val candidateCanonical = candidate.canonicalPath
-                if (candidateCanonical.startsWith(baseCanonical + File.separator)) {
-                    candidate
-                } else {
-                    null
-                }
-            } catch (_: Exception) {
-                null
-            }
-        }
-
-        fun shortSha256(input: String): String {
-            val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
-            return digest.joinToString("") { "%02x".format(it) }.take(16)
-        }
-
-        @Throws(IOException::class)
-        fun copyWithSizeLimit(input: InputStream, targetFile: File, maxBytes: Long) {
-            var totalBytes = 0L
-            val buffer = ByteArray(16 * 1024)
-            FileOutputStream(targetFile).use { output ->
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read == -1) break
-                    totalBytes += read
-                    if (totalBytes > maxBytes) {
-                        throw FileSizeLimitExceededException(
-                            "Ukuran file PDF melebihi batas maksimal ${maxBytes / (1024L * 1024L)} MB."
-                        )
+        fun classifyFolderLabel(path: String, isRemovableVolume: Boolean = false): String {
+            val normalized = path.replace('\\', '/')
+            val lower = normalized.lowercase()
+            return when {
+                lower.contains("whatsapp") -> "WhatsApp"
+                lower.contains("telegram") -> "Telegram"
+                lower.contains("/download/") || lower.endsWith("/download") ||
+                    lower.contains("/downloads/") -> "Unduhan"
+                lower.contains("/documents/") || lower.endsWith("/documents") -> "Dokumen"
+                isRemovableVolume -> "SD Card"
+                else -> {
+                    val parentName = File(normalized).parentFile?.name?.trim().orEmpty()
+                    if (parentName.isNotBlank() && parentName != "0" && parentName != "emulated") {
+                        parentName
+                    } else {
+                        "Penyimpanan"
                     }
-                    output.write(buffer, 0, read)
                 }
             }
         }
     }
 }
 
-object SharePdfHelper {
-    const val SHARED_DIR_NAME = "shared_pdfs"
+object PdfFileDeleter {
 
-    suspend fun shareOriginalPdf(
+    suspend fun deletePhysicalFile(
         context: Context,
-        title: String,
         uriString: String,
         localPath: String?
     ): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val shareDir = File(context.cacheDir, SHARED_DIR_NAME).apply { mkdirs() }
-            val safeName = IntentPdfImporter.sanitizePdfName(title)
-            val directFile = localPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 0L }
+        var deleted = false
 
-            val contentUri = if (directFile != null) {
-                try {
-                    FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.fileprovider",
-                        directFile
-                    )
-                } catch (_: IllegalArgumentException) {
-                    // Fallback if localPath is on a secondary storage volume/SD card outside FileProvider paths
-                    val copyFile = IntentPdfImporter.resolveConfinedTargetFile(
-                        shareDir,
-                        "share_${IntentPdfImporter.shortSha256(uriString)}_$safeName"
-                    ) ?: return@withContext false
-                    directFile.inputStream().use { input ->
-                        IntentPdfImporter.copyWithSizeLimit(
-                            input,
-                            copyFile,
-                            IntentPdfImporter.MAX_IMPORT_PDF_BYTES
-                        )
-                    }
-                    FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.fileprovider",
-                        copyFile
-                    )
+        val targetFile = localPath?.takeIf { it.isNotBlank() }?.let { File(it) }
+        if (targetFile != null) {
+            if (targetFile.exists()) {
+                deleted = try {
+                    targetFile.delete()
+                } catch (_: Exception) {
+                    false
                 }
             } else {
-                val outFile = IntentPdfImporter.resolveConfinedTargetFile(
-                    shareDir,
-                    "share_${IntentPdfImporter.shortSha256(uriString)}_$safeName"
-                ) ?: return@withContext false
-                context.contentResolver.openInputStream(Uri.parse(uriString))?.use { input ->
-                    IntentPdfImporter.copyWithSizeLimit(
-                        input,
-                        outFile,
-                        IntentPdfImporter.MAX_IMPORT_PDF_BYTES
-                    )
-                } ?: return@withContext false
-                if (!outFile.exists() || outFile.length() <= 0L) return@withContext false
-                FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    outFile
-                )
+                deleted = true
             }
 
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
-                putExtra(Intent.EXTRA_STREAM, contentUri)
-                putExtra(Intent.EXTRA_SUBJECT, title)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // Clean up MediaStore index entry matching this path
+            try {
+                context.contentResolver.delete(
+                    MediaStore.Files.getContentUri("external"),
+                    "${MediaStore.MediaColumns.DATA} = ?",
+                    arrayOf(targetFile.absolutePath)
+                )
+            } catch (_: Exception) {
             }
-            val chooser = Intent.createChooser(shareIntent, "Bagikan PDF").apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            try {
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(targetFile.absolutePath),
+                    null,
+                    null
+                )
+            } catch (_: Exception) {
             }
-            withContext(Dispatchers.Main) {
-                context.startActivity(chooser)
-            }
-            true
-        } catch (_: Exception) {
-            false
         }
+
+        if (!deleted && uriString.isNotBlank()) {
+            val uri = Uri.parse(uriString)
+            if (uri.scheme.equals("file", ignoreCase = true)) {
+                val f = uri.path?.let { File(it) }
+                if (f != null) {
+                    deleted = if (f.exists()) f.delete() else true
+                }
+            } else if (uri.scheme.equals("content", ignoreCase = true)) {
+                deleted = try {
+                    context.contentResolver.delete(uri, null, null) > 0
+                } catch (_: Exception) {
+                    false
+                }
+                if (!deleted) {
+                    deleted = try {
+                        if (DocumentsContract.isDocumentUri(context, uri)) {
+                            DocumentsContract.deleteDocument(context.contentResolver, uri)
+                        } else {
+                            false
+                        }
+                    } catch (_: Exception) {
+                        false
+                    }
+                }
+            }
+        }
+
+        deleted
     }
 }

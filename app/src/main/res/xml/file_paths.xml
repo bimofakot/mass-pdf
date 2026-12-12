@@ -15,6 +15,9 @@
     <files-path
         name="files_root"
         path="." />
+    <files-path
+        name="saved_pdfs"
+        path="saved_pdfs/" />
     <external-path
         name="external_files"
         path="." />

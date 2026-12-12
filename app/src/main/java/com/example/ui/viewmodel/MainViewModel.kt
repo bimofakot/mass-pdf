@@ -10,15 +10,18 @@ import com.example.data.files.DefaultPdfStatus
 import com.example.data.files.ImportedPdfResult
 import com.example.data.files.IntentPdfImporter
 import com.example.data.files.PdfDocumentItem
+import com.example.data.files.PdfFileDeleter
 import com.example.data.files.PdfFileScanner
 import com.example.data.files.PdfSortOption
 import com.example.data.files.SharePdfHelper
+import com.example.data.files.StoragePermissionHelper
 import com.example.data.local.BookmarkEntity
 import com.example.data.local.MassPdfDatabase
 import com.example.data.local.PdfRepository
 import com.example.data.local.ReadingHistoryEntity
 import com.example.data.prefs.AppThemeMode
 import com.example.data.prefs.UserPreferencesRepository
+import com.example.pdf.PdfRenderEngine
 import com.example.pdf.PdfValidationResult
 import com.example.pdf.PdfValidator
 import com.example.pdf.ThumbnailCacheManager
@@ -27,6 +30,7 @@ import com.example.update.AppUpdateManager
 import com.example.update.AvailableUpdateInfo
 import com.example.update.UpdateCheckResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,13 +39,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 data class CacheStats(
     val thumbnailsBytes: Long = 0L,
-    val importedBytes: Long = 0L,
+    val temporaryShareBytes: Long = 0L,
     val updatesBytes: Long = 0L
 ) {
-    val totalBytes: Long get() = thumbnailsBytes + importedBytes + updatesBytes
+    val totalBytes: Long get() = thumbnailsBytes + temporaryShareBytes + updatesBytes
 }
 
 data class ReaderLaunchRequest(
@@ -133,14 +139,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _errorDialogMessage = MutableStateFlow<String?>(null)
     val errorDialogMessage: StateFlow<String?> = _errorDialogMessage.asStateFlow()
 
+    private var pageCountJob: Job? = null
+
     init {
         onAppLaunched()
     }
 
     private fun onAppLaunched() {
         viewModelScope.launch {
-            intentImporter.cleanupOldImportedPdfs()
+            intentImporter.migrateAndCleanTemporaryCaches()
             updateManager.cleanupOldApkCaches()
+            val cached = withContext(Dispatchers.IO) {
+                pdfRepository.getCachedPdfsOnce().map { it.toDocumentItem() }
+            }
+            if (cached.isNotEmpty() && _scannedPdfs.value.isEmpty()) {
+                _scannedPdfs.value = cached
+            }
             refreshAll()
             checkUpdatesSilently()
         }
@@ -162,9 +176,50 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshScannedPdfs() {
         viewModelScope.launch {
             _isScanning.value = true
-            _scannedPdfs.value = fileScanner.scanDevicePdfs()
+            val scanned = fileScanner.scanDevicePdfs()
+            val hasFullAccess = StoragePermissionHelper.hasAllFilesAccess(appContext)
+            val synced = withContext(Dispatchers.IO) {
+                pdfRepository.syncScannedPdfs(
+                    scanned = scanned,
+                    pruneExternallyDeleted = hasFullAccess
+                )
+            }
+            _scannedPdfs.value = synced
             _isScanning.value = false
             refreshCacheStats()
+            extractMissingPageCounts(synced)
+        }
+    }
+
+    private fun extractMissingPageCounts(items: List<PdfDocumentItem>) {
+        val pending = items.filter { it.pageCount <= 0 }
+        if (pending.isEmpty()) return
+
+        pageCountJob?.cancel()
+        pageCountJob = viewModelScope.launch(Dispatchers.IO) {
+            val updates = HashMap<String, Int>()
+            pending.forEachIndexed { index, item ->
+                val count = PdfRenderEngine.extractPageCount(
+                    context = appContext,
+                    uriString = item.uriString,
+                    localPath = item.localPath
+                )
+                if (count > 0) {
+                    pdfRepository.updateCachedPageCount(item.docKey, count)
+                    updates[item.docKey] = count
+                }
+                if (updates.isNotEmpty() && ((index + 1) % 8 == 0 || index == pending.lastIndex)) {
+                    val snapshot = updates.toMap()
+                    _scannedPdfs.value = _scannedPdfs.value.map { current ->
+                        val resolved = snapshot[current.docKey]
+                        if (resolved != null && current.pageCount <= 0) {
+                            current.copy(pageCount = resolved)
+                        } else {
+                            current
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -178,7 +233,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             _cacheStats.value = CacheStats(
                 thumbnailsBytes = thumbnailCache.getCacheSizeBytes(),
-                importedBytes = intentImporter.getImportedCacheSizeBytes(),
+                temporaryShareBytes = intentImporter.getTemporaryShareCacheSizeBytes(),
                 updatesBytes = updateManager.getUpdateCacheSizeBytes()
             )
         }
@@ -279,31 +334,53 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun resolveMigratedPath(localPath: String?): Pair<String?, String?> {
+        if (localPath.isNullOrBlank()) return null to null
+        val file = File(localPath)
+        if (file.exists()) return file.absolutePath to Uri.fromFile(file).toString()
+
+        val legacySegment = "/${IntentPdfImporter.LEGACY_IMPORTED_DIR_NAME}/"
+        if (localPath.contains(legacySegment)) {
+            val migrated = File(
+                File(appContext.filesDir, IntentPdfImporter.SAVED_DIR_NAME),
+                file.name
+            )
+            if (migrated.exists()) {
+                return migrated.absolutePath to Uri.fromFile(migrated).toString()
+            }
+        }
+        return localPath to null
+    }
+
     fun openHistoryItem(entry: ReadingHistoryEntity) {
+        val (resolvedPath, resolvedUri) = resolveMigratedPath(entry.localPath)
         openDocument(
             PdfDocumentItem(
                 docKey = entry.docKey,
                 title = entry.title,
-                uriString = entry.uriString,
-                localPath = entry.localPath,
+                uriString = resolvedUri ?: entry.uriString,
+                localPath = resolvedPath,
                 sizeBytes = entry.fileSizeBytes,
                 lastModifiedMs = entry.lastOpenedAt,
-                folderLabel = entry.sourceLabel
+                folderLabel = entry.sourceLabel,
+                pageCount = entry.totalPages
             ),
             initialPage = entry.lastPage
         )
     }
 
     fun openBookmarkItem(bookmark: BookmarkEntity) {
+        val (resolvedPath, resolvedUri) = resolveMigratedPath(bookmark.localPath)
         openDocument(
             PdfDocumentItem(
                 docKey = bookmark.docKey,
                 title = bookmark.docTitle,
-                uriString = bookmark.uriString,
-                localPath = bookmark.localPath,
+                uriString = resolvedUri ?: bookmark.uriString,
+                localPath = resolvedPath,
                 sizeBytes = 0L,
                 lastModifiedMs = bookmark.createdAt,
-                folderLabel = "Bookmark"
+                folderLabel = "Bookmark",
+                pageCount = bookmark.totalPages
             ),
             initialPage = bookmark.pageIndex
         )
@@ -321,14 +398,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deleteDocumentPermanently(doc: PdfDocumentItem, onResult: ((Boolean) -> Unit)? = null) {
+        viewModelScope.launch {
+            val deleted = PdfFileDeleter.deletePhysicalFile(
+                context = appContext,
+                uriString = doc.uriString,
+                localPath = doc.localPath
+            )
+            if (deleted) {
+                withContext(Dispatchers.IO) {
+                    pdfRepository.deleteDocumentEntries(doc.docKey)
+                    thumbnailCache.removeThumbnail(doc.docKey)
+                }
+                _scannedPdfs.value = _scannedPdfs.value.filterNot { it.docKey == doc.docKey }
+                refreshCacheStats()
+                _snackbarMessage.value = "File '${doc.title}' berhasil dihapus permanen."
+            } else {
+                _snackbarMessage.value = "Gagal menghapus file '${doc.title}'. Periksa izin penyimpanan."
+            }
+            onResult?.invoke(deleted)
+        }
+    }
+
     fun clearAllCache() {
         viewModelScope.launch(Dispatchers.IO) {
             thumbnailCache.clearCache()
-            intentImporter.clearImportedCache()
+            intentImporter.clearTemporaryShareCache()
             updateManager.cleanupOldApkCaches()
             refreshCacheStats()
-            refreshScannedPdfs()
-            _snackbarMessage.value = "Cache thumbnail & file sementara berhasil dibersihkan."
+            _snackbarMessage.value = "Cache sementara berhasil dibersihkan. File PDF Anda tetap aman."
         }
     }
 

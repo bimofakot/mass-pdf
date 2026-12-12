@@ -5,9 +5,14 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.files.ImportedPdfResult
 import com.example.data.files.IntentPdfImporter
+import com.example.data.files.PdfDocumentItem
+import com.example.data.files.PdfFileDeleter
 import com.example.data.files.PdfFileScanner
 import com.example.data.files.SharePdfHelper
+import com.example.data.local.MassPdfDatabase
+import com.example.data.local.PdfRepository
 import com.example.data.prefs.UserPreferencesRepository
+import com.example.pdf.PdfRenderEngine
 import com.example.pdf.PdfValidationResult
 import com.example.pdf.PdfValidator
 import com.example.update.ApkValidationResult
@@ -136,5 +141,97 @@ class ExampleRobolectricTest {
             assertFalse(scanned.any { it.localPath == sharedFile.absolutePath })
             sharedFile.delete()
         }
+    }
+
+    @Test
+    fun `clearing temporary cache preserves saved_pdfs and migrates legacy imported_pdfs`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val legacyDir = File(context.cacheDir, IntentPdfImporter.LEGACY_IMPORTED_DIR_NAME).apply { mkdirs() }
+            val legacyPdf = File(legacyDir, "abc__Doc.pdf").apply { writeText("%PDF-1.4\n...") }
+
+            val shareDir = File(context.cacheDir, SharePdfHelper.SHARED_DIR_NAME).apply { mkdirs() }
+            val tempShareFile = File(shareDir, "share_temp.pdf").apply { writeText("%PDF-1.4\n...") }
+
+            val importer = IntentPdfImporter(context)
+            importer.migrateAndCleanTemporaryCaches()
+
+            val migratedFile = File(File(context.filesDir, IntentPdfImporter.SAVED_DIR_NAME), "abc__Doc.pdf")
+            assertTrue(migratedFile.exists())
+            assertFalse(legacyPdf.exists())
+
+            importer.clearTemporaryShareCache()
+            assertFalse(tempShareFile.exists())
+            assertTrue(migratedFile.exists())
+
+            migratedFile.delete()
+        }
+    }
+
+    @Test
+    fun `folder classifier detects WhatsApp, Telegram, Download, Documents, and SD Card`() {
+        assertEquals(
+            "WhatsApp",
+            PdfFileScanner.classifyFolderLabel("/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents/nota.pdf")
+        )
+        assertEquals(
+            "Telegram",
+            PdfFileScanner.classifyFolderLabel("/storage/emulated/0/Telegram/Telegram Documents/ebook.pdf")
+        )
+        assertEquals(
+            "Unduhan",
+            PdfFileScanner.classifyFolderLabel("/storage/emulated/0/Download/file.pdf")
+        )
+        assertEquals(
+            "Dokumen",
+            PdfFileScanner.classifyFolderLabel("/storage/emulated/0/Documents/surat.pdf")
+        )
+        assertEquals(
+            "SD Card",
+            PdfFileScanner.classifyFolderLabel("/storage/1234-5678/Buku/materi.pdf", isRemovableVolume = true)
+        )
+    }
+
+    @Test
+    fun `cached_pdfs sync preserves pageCount and deleter removes physical file and entries`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = MassPdfDatabase.getInstance(context)
+            val repo = PdfRepository(db.massPdfDao())
+
+            val tempPdf = File(context.filesDir, "test_sync_delete.pdf").apply { writeText("%PDF-1.4\n...") }
+            val item = PdfDocumentItem(
+                docKey = "file_test_sync",
+                title = "test_sync_delete.pdf",
+                uriString = Uri.fromFile(tempPdf).toString(),
+                localPath = tempPdf.absolutePath,
+                sizeBytes = tempPdf.length(),
+                lastModifiedMs = tempPdf.lastModified(),
+                folderLabel = "Tersimpan"
+            )
+
+            repo.syncScannedPdfs(listOf(item), pruneExternallyDeleted = false)
+            repo.updateCachedPageCount(item.docKey, 12)
+
+            val resynced = repo.syncScannedPdfs(listOf(item), pruneExternallyDeleted = false)
+            assertEquals(12, resynced.first().pageCount)
+
+            val deleted = PdfFileDeleter.deletePhysicalFile(context, item.uriString, item.localPath)
+            assertTrue(deleted)
+            assertFalse(tempPdf.exists())
+
+            repo.deleteDocumentEntries(item.docKey)
+            assertTrue(repo.getCachedPdfsOnce().none { it.docKey == item.docKey })
+        }
+    }
+
+    @Test
+    fun `render engine sets valid max width constant for Low-RAM devices`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val engine = PdfRenderEngine(context)
+        assertTrue(
+            engine.maxAllowedRenderWidthPx == PdfRenderEngine.MAX_RENDER_WIDTH_PX ||
+                engine.maxAllowedRenderWidthPx == PdfRenderEngine.LOW_RAM_MAX_RENDER_WIDTH_PX
+        )
     }
 }

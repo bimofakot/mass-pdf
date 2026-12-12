@@ -1,8 +1,5 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -45,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,11 +58,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.files.DefaultPdfStatus
 import com.example.data.files.PdfDocumentItem
 import com.example.data.files.PdfSortOption
+import com.example.data.files.StoragePermissionHelper
 import com.example.pdf.ThumbnailCacheManager
 import com.example.ui.components.DefaultPdfHandlerCard
 import com.example.ui.components.PdfThumbnailBox
@@ -89,20 +90,30 @@ fun LibraryScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val needsLegacyStoragePermission = Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
-    var hasLegacyPermission by remember {
-        mutableStateOf(
-            !needsLegacyStoragePermission || ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.READ_EXTERNAL_STORAGE
-            ) == PackageManager.PERMISSION_GRANTED
-        )
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasAllFilesAccess by remember {
+        mutableStateOf(StoragePermissionHelper.hasAllFilesAccess(context))
     }
 
-    val storagePermLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasLegacyPermission = granted
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val updated = StoragePermissionHelper.hasAllFilesAccess(context)
+                if (updated != hasAllFilesAccess) {
+                    hasAllFilesAccess = updated
+                    if (updated) onRefresh()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val legacyStorageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val granted = results.values.all { it } || StoragePermissionHelper.hasAllFilesAccess(context)
+        hasAllFilesAccess = granted
         if (granted) onRefresh()
     }
 
@@ -230,35 +241,47 @@ fun LibraryScreen(
                     }
                 }
 
-                // Legacy storage permission card for Android 8-12 only
-                if (needsLegacyStoragePermission && !hasLegacyPermission) {
-                    item(key = "legacy_storage_permission") {
+                // All-files access permission card for Android 8.0-16
+                if (!hasAllFilesAccess) {
+                    item(key = "all_files_storage_permission") {
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer
-                            )
+                            ),
+                            modifier = Modifier.testTag("all_files_permission_card")
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "Izinkan Akses Daftar Unduhan & Dokumen",
+                                    text = "Izinkan Akses Semua File",
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "Agar Mass PDF bisa menampilkan file PDF dari folder Unduhan secara otomatis.",
+                                    text = "Agar Mass PDF bisa memindai otomatis seluruh file PDF di WhatsApp, Telegram, Unduhan, Dokumen, hingga kartu SD.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Button(
                                     onClick = {
-                                        storagePermLauncher.launch(
-                                            Manifest.permission.READ_EXTERNAL_STORAGE
-                                        )
-                                    }
+                                        if (StoragePermissionHelper.isAndroid11OrAbove()) {
+                                            StoragePermissionHelper.openAllFilesAccessSettings(context)
+                                        } else {
+                                            legacyStorageLauncher.launch(
+                                                StoragePermissionHelper.legacyPermissions()
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("grant_all_files_button")
                                 ) {
-                                    Text("Izinkan Pemindaian")
+                                    Text(
+                                        if (StoragePermissionHelper.isAndroid11OrAbove()) {
+                                            "Buka Pengaturan Izin"
+                                        } else {
+                                            "Izinkan Pemindaian"
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -350,6 +373,9 @@ private fun PdfDocumentListCard(
                     }
                     Text(
                         text = buildString {
+                            if (item.pageCount > 0) {
+                                append("${item.pageCount} hal • ")
+                            }
                             append(formatFileSize(item.sizeBytes))
                             val date = formatDateShort(item.lastModifiedMs)
                             if (date.isNotEmpty()) {

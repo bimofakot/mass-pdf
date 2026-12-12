@@ -1,5 +1,6 @@
 package com.example.pdf
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -45,7 +46,17 @@ class PdfRenderEngine(private val context: Context) {
     private val pageDimensions = ConcurrentHashMap<Int, PdfPageDimension>()
 
     private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024L).toInt()
-    private val cacheSizeKb = minOf(maxMemoryKb / 6, 48 * 1024)
+    private val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    val isLowRamDevice: Boolean =
+        activityManager?.isLowRamDevice == true || maxMemoryKb <= LOW_RAM_HEAP_THRESHOLD_KB
+    val maxAllowedRenderWidthPx: Int =
+        if (isLowRamDevice) LOW_RAM_MAX_RENDER_WIDTH_PX else MAX_RENDER_WIDTH_PX
+
+    private val cacheSizeKb = if (isLowRamDevice) {
+        minOf(maxMemoryKb / 8, 24 * 1024)
+    } else {
+        minOf(maxMemoryKb / 6, 48 * 1024)
+    }
 
     private val bitmapCache = object : LruCache<String, Bitmap>(cacheSizeKb) {
         override fun sizeOf(key: String, bitmap: Bitmap): Int {
@@ -146,7 +157,7 @@ class PdfRenderEngine(private val context: Context) {
         pageIndex: Int,
         targetWidthPx: Int
     ): Bitmap? = withContext(Dispatchers.IO) {
-        val clampedWidth = targetWidthPx.coerceIn(240, MAX_RENDER_WIDTH_PX)
+        val clampedWidth = targetWidthPx.coerceIn(240, maxAllowedRenderWidthPx)
         val cacheKey = "$currentDocKey:$pageIndex:$clampedWidth"
 
         bitmapCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { cached ->
@@ -223,7 +234,41 @@ class PdfRenderEngine(private val context: Context) {
 
     companion object {
         const val MAX_RENDER_WIDTH_PX = 2048
+        const val LOW_RAM_MAX_RENDER_WIDTH_PX = 1440
         const val MAX_RENDER_HEIGHT_PX = 4096
+        const val LOW_RAM_HEAP_THRESHOLD_KB = 256 * 1024
+
+        fun extractPageCount(context: Context, uriString: String, localPath: String?): Int {
+            var pfd: ParcelFileDescriptor? = null
+            var renderer: PdfRenderer? = null
+            return try {
+                val file = localPath?.let { File(it) }?.takeIf { it.exists() && it.isFile }
+                pfd = if (file != null) {
+                    if (PdfValidator.validateFile(file) !is PdfValidationResult.Valid) return -1
+                    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                } else {
+                    val uri = Uri.parse(uriString)
+                    if (PdfValidator.validateUriHeader(context, uri) !is PdfValidationResult.Valid) {
+                        return -1
+                    }
+                    context.contentResolver.openFileDescriptor(uri, "r")
+                } ?: return -1
+
+                renderer = PdfRenderer(pfd)
+                renderer.pageCount.takeIf { it > 0 } ?: -1
+            } catch (_: Exception) {
+                -1
+            } finally {
+                try {
+                    renderer?.close()
+                } catch (_: Exception) {
+                }
+                try {
+                    pfd?.close()
+                } catch (_: Exception) {
+                }
+            }
+        }
 
         /**
          * ColorMatrix inverter mapping #FFFFFF paper -> #121212 deep dark background

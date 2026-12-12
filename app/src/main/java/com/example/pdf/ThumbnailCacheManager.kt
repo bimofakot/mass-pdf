@@ -1,5 +1,6 @@
 package com.example.pdf
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -24,8 +25,10 @@ class ThumbnailCacheManager(private val context: Context) {
 
     private val thumbMutex = Mutex()
     private val thumbDir = File(context.cacheDir, "thumbnails").apply { mkdirs() }
+    private val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    private val isLowRam = activityManager?.isLowRamDevice == true
 
-    private val memoryCache = object : LruCache<String, ImageBitmap>(120) {}
+    private val memoryCache = object : LruCache<String, ImageBitmap>(if (isLowRam) 60 else 120) {}
 
     suspend fun getThumbnail(
         docKey: String,
@@ -35,9 +38,12 @@ class ThumbnailCacheManager(private val context: Context) {
         val hashed = sha256(docKey)
         memoryCache.get(hashed)?.let { return@withContext it }
 
-        val diskFile = File(thumbDir, "thumb_$hashed.png")
+        val diskFile = File(thumbDir, "thumb_$hashed.jpg")
+        val decodeOptions = BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
         if (diskFile.exists() && diskFile.length() > 0L) {
-            BitmapFactory.decodeFile(diskFile.absolutePath)?.asImageBitmap()?.let { img ->
+            BitmapFactory.decodeFile(diskFile.absolutePath, decodeOptions)?.asImageBitmap()?.let { img ->
                 memoryCache.put(hashed, img)
                 return@withContext img
             }
@@ -46,7 +52,7 @@ class ThumbnailCacheManager(private val context: Context) {
         thumbMutex.withLock {
             memoryCache.get(hashed)?.let { return@withLock it }
             if (diskFile.exists() && diskFile.length() > 0L) {
-                BitmapFactory.decodeFile(diskFile.absolutePath)?.asImageBitmap()?.let { img ->
+                BitmapFactory.decodeFile(diskFile.absolutePath, decodeOptions)?.asImageBitmap()?.let { img ->
                     memoryCache.put(hashed, img)
                     return@withLock img
                 }
@@ -55,7 +61,7 @@ class ThumbnailCacheManager(private val context: Context) {
             val bitmap = renderFirstPageThumbnail(uriString, localPath) ?: return@withLock null
             try {
                 FileOutputStream(diskFile).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
                 }
             } catch (_: Exception) {
             }
@@ -88,7 +94,7 @@ class ThumbnailCacheManager(private val context: Context) {
             if (renderer.pageCount <= 0) return null
 
             page = renderer.openPage(0)
-            val bitmap = Bitmap.createBitmap(THUMB_WIDTH, THUMB_HEIGHT, Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap(THUMB_WIDTH, THUMB_HEIGHT, Bitmap.Config.RGB_565)
             val canvas = Canvas(bitmap)
             canvas.drawColor(Color.WHITE)
 
@@ -110,6 +116,7 @@ class ThumbnailCacheManager(private val context: Context) {
         } catch (_: Exception) {
             null
         } catch (_: OutOfMemoryError) {
+            memoryCache.evictAll()
             null
         } finally {
             try {
@@ -125,6 +132,13 @@ class ThumbnailCacheManager(private val context: Context) {
             } catch (_: Exception) {
             }
         }
+    }
+
+    fun removeThumbnail(docKey: String) {
+        val hashed = sha256(docKey)
+        memoryCache.remove(hashed)
+        File(thumbDir, "thumb_$hashed.jpg").delete()
+        File(thumbDir, "thumb_$hashed.png").delete()
     }
 
     fun getCacheSizeBytes(): Long {
