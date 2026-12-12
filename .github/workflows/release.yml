@@ -8,14 +8,14 @@ on:
 
 jobs:
   build-and-release:
-    name: Bangun & Terbitkan APK Release
+    name: Build & Release APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
       - name: Ambil kode sumber beserta seluruh tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -42,14 +42,14 @@ jobs:
 
       - name: Siapkan JDK 17
         if: steps.version_check.outputs.should_release == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "17"
 
       - name: Siapkan Gradle cache
         if: steps.version_check.outputs.should_release == 'true'
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Pastikan gradlew dapat dieksekusi
         if: steps.version_check.outputs.should_release == 'true'
@@ -100,7 +100,7 @@ jobs:
 
       - name: Terbitkan ke GitHub Releases
         if: steps.version_check.outputs.should_release == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version_check.outputs.tag }}
           name: Mass PDF ${{ steps.version_check.outputs.tag }}
