@@ -1,35 +1,54 @@
 <div align="center">
 
-  <a href="https://github.com/bimofakot/mass-pdf/releases/latest">
-    <img src=".github/assets/banner.svg" width="100%" alt="Mass PDF - Pembaca PDF Android Native" />
-  </a>
-
-  <br /><br />
+  <a href="https://github.com/bimofakot/mass-pdf/releases/latest"><img src=".github/assets/banner.svg" width="100%" alt="Mass PDF - Pembaca PDF Android Native" /></a>
 
   <p>
-    <a href="https://github.com/bimofakot/mass-pdf/releases/latest/download/Mass-PDF-Terbaru.apk">
-      <strong>⬇️ UNDUH APK RILIS TERBARU (Mass-PDF-Terbaru.apk)</strong>
-    </a>
-    &nbsp;&nbsp;•&nbsp;&nbsp;
-    <a href="https://github.com/bimofakot/mass-pdf/releases">📦 Semua Rilis</a>
-    &nbsp;&nbsp;•&nbsp;&nbsp;
-    <a href="https://github.com/bimofakot/mass-pdf/issues/new/choose">🐛 Lapor Bug / Ide Fitur</a>
-    &nbsp;&nbsp;•&nbsp;&nbsp;
-    <a href="https://massbim.my.id">🌐 Massbim Dev</a>
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=18&duration=2800&pause=1100&color=38BDF8&center=true&vCenter=true&width=760&height=34&lines=%E2%9A%A1+Buka+PDF+WhatsApp+dalam+1+ketukan+%E2%80%A2+Tanpa+iklan;%F0%9F%8C%99+Mode+Baca+Malam+%23121212+%E2%80%A2+Nyaman+di+mata;%F0%9F%94%92+100%25+Offline+%26+Open+Source+%E2%80%A2+Ukuran+%7E3+MB" alt="Mass PDF Highlights" />
+  </p>
+
+  <p>
+    <strong>Pembaca PDF Android native yang ringan (~3 MB), cepat, bebas iklan, dan 100% offline — nyaman untuk dokumen WhatsApp, materi kuliah, dan berkas kerja.</strong>
+  </p>
+
+  <p>
+    <a href="https://github.com/bimofakot/mass-pdf/releases/latest/download/Mass-PDF-Terbaru.apk"><img src="https://img.shields.io/badge/Unduh_APK_Terbaru-v1.0.0-2563EB?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK Terbaru (v1.0.0)" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/releases"><img src="https://img.shields.io/badge/Semua_Rilis-Releases-1E293B?style=for-the-badge&logo=github&logoColor=white" alt="Semua Rilis" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/issues/new/choose"><img src="https://img.shields.io/badge/Lapor_Bug_%2F_Fitur-Issues-334155?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Lapor Bug atau Ide Fitur" /></a>
+    <a href="https://massbim.my.id"><img src="https://img.shields.io/badge/Massbim_Dev-Website-0284C7?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website Massbim Dev" /></a>
+  </p>
+
+  <p>
+    <a href="https://github.com/bimofakot/mass-pdf/releases/latest"><img src="https://img.shields.io/github/v/release/bimofakot/mass-pdf?label=Rilis&color=0F172A&style=for-the-badge" alt="Rilis Terbaru" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/releases"><img src="https://img.shields.io/github/downloads/bimofakot/mass-pdf/total?label=Unduhan&color=1D4ED8&style=for-the-badge" alt="Total Unduhan" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/stargazers"><img src="https://img.shields.io/github/stars/bimofakot/mass-pdf?label=Stars&color=F59E0B&style=for-the-badge" alt="GitHub Stars" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/bimofakot/mass-pdf/release.yml?branch=main&label=Build&style=for-the-badge" alt="Status Build" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/Lisensi-GPLv3-15803D?style=for-the-badge" alt="Lisensi GNU GPLv3" /></a>
+  </p>
+
+  <p>
+    <a href="#-demo--pratinjau-antarmuka">🎬 Demo</a> •
+    <a href="#-fitur-lengkap-mass-pdf">✨ Fitur</a> •
+    <a href="#-cara-pemasangan-di-android">📥 Pasang APK</a> •
+    <a href="#-arsitektur--teknologi">🏛️ Arsitektur</a> •
+    <a href="#-pertanyaan-umum-faq">❓ FAQ</a> •
+    <a href="#-kontribusi-aksesibilitas--keamanan">🤝 Kontribusi</a>
   </p>
 
 </div>
 
 > [!TIP]
-> **Siap Pakai & Bebas Ribet:** Pasang berkas **`Mass-PDF-Terbaru.apk`** di ponsel Android Anda (minimal Android 8.0 Oreo) untuk membuka dokumen WhatsApp, materi kuliah, dan berkas kerja tanpa iklan maupun koneksi internet.
+> **Siap Pakai Tanpa Ribet:** Pasang **`Mass-PDF-Terbaru.apk`** di perangkat Android Anda (minimal Android 8.0 Oreo / API 26) untuk pengalaman membaca PDF yang cepat, bersih, dan ramah satu ibu jari.
 
 ---
 
-## 📱 Pratinjau Antarmuka
+## 🎬 Demo & Pratinjau Antarmuka
 
 <div align="center">
+  <img src=".github/assets/demo.gif" width="100%" alt="Demo Alur Penggunaan Mass PDF" />
+  <p><em>Alur penggunaan: Beranda &amp; WhatsApp PDF → Layar Baca Toolbar Ibu Jari → Mode Baca Malam (#121212) → Cek Update GitHub.</em></p>
+  <br />
   <img src=".github/assets/showcase.svg" width="100%" alt="Pratinjau 4 Layar Antarmuka Mass PDF" />
-  <p><em>Dari kiri ke kanan: Beranda Daftar PDF, Layar Baca Penuh, Mode Baca Malam (#121212), dan Pengaturan Update.</em></p>
+  <p><em>Tampilan 4 layar utama: Beranda Daftar PDF, Layar Baca Penuh, Mode Baca Malam (#121212), dan Pengaturan Update.</em></p>
 </div>
 
 ---
@@ -75,7 +94,7 @@
 
 | Aspek | Mass PDF | Aplikasi PDF Umum |
 | :--- | :---: | :---: |
-| **Ukuran Aplikasi** | **Sangat Ringan (Tanpa NDK)** | 50 MB – 120+ MB |
+| **Ukuran Aplikasi** | **~3 MB (Tanpa NDK & R8)** | 50 MB – 120+ MB |
 | **Iklan & Pop-up** | **0% (Bebas Iklan)** | Sering muncul iklan layar penuh |
 | **Privasi & Koneksi** | **100% Offline Tanpa Pelacak** | Mengirim analitik & telemetri |
 | **Buka PDF WhatsApp** | **Instan + Pratinjau Halaman 1** | Lambat memuat daftar berkas |
@@ -97,19 +116,48 @@
 
 ## 🏛️ Arsitektur & Teknologi
 
-* **Package ID:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`)
+<div align="center">
+  <p>
+    <img src="https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
+    <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
+    <img src="https://img.shields.io/badge/Android-API_26%E2%80%9335-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Android API 26 to 35" />
+    <img src="https://img.shields.io/badge/Room_%26_DataStore-Lokal-0F172A?style=for-the-badge&logo=sqlite&logoColor=white" alt="Room & DataStore" />
+    <img src="https://img.shields.io/badge/Retrofit_%26_Moshi-Update_API-1E293B?style=for-the-badge" alt="Retrofit & Moshi" />
+    <img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" />
+  </p>
+  <img src=".github/assets/architecture.svg" width="100%" alt="Diagram Alur Data dan Arsitektur Mass PDF" />
+</div>
+
+* **Package ID:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`)
 * **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, Single-Activity, Edge-to-Edge
-* **Mesin PDF:** Native `android.graphics.pdf.PdfRenderer` + Coroutine `Mutex` + `LruCache`
-* **Penyimpanan & Jaringan:** Room Database, Preferences DataStore, Retrofit + Moshi
+* **Mesin PDF:** Native `android.graphics.pdf.PdfRenderer` + Kotlin Coroutine `Mutex` + `LruCache`
+* **Penyimpanan & Jaringan:** Room Database, Preferences DataStore, Retrofit, OkHttp, & Moshi
 * **Otomatisasi Build:** GitHub Actions (JDK 17, optimasi R8/ProGuard, penandatanganan rilis, & verifikasi `SHA-256`)
+
+<details>
+<summary><strong>🗂️ Peta Struktur Paket Kode Sumber</strong></summary>
+<br />
+<pre><code>app/src/main/java/com/example/
+├── MainActivity.kt        # Entry point Single-Activity &amp; penanganan ACTION_VIEW
+├── pdf/                   # PdfRenderEngine (Mutex/LruCache), PdfValidator, ThumbnailCacheManager
+├── data/
+│   ├── files/             # MediaStore scanner, WhatsApp/web importer, FileProvider, DefaultPdfHelper
+│   ├── local/             # Room Database, Entity &amp; DAO (riwayat halaman terakhir &amp; bookmark)
+│   └── prefs/             # DataStore Preferences (tema, ETag, status pembaruan)
+├── ui/                    # Layar Compose (Semua, Terakhir, Bookmark, Pengaturan, Reader) &amp; ViewModel
+└── update/                # GitHubUpdateApi (@Keep), AppUpdateManager, validasi SHA-256 &amp; APK</code></pre>
+</details>
 
 <details>
 <summary><strong>🛠️ Kompilasi Manual &amp; Alur Rilis Otomatis</strong></summary>
 <br />
-<p><strong>Prasyarat:</strong> JDK 17 dan Android SDK 35 (<code>minSdk = 26</code>, <code>targetSdk = 35</code>).</p>
+<p><strong>Prasyarat:</strong> JDK 17 dan Android SDK 35 (<code>minSdk = 26</code>, <code>targetSdk = 35</code>, <code>compileSdk = 35</code>).</p>
 <pre><code>git clone https://github.com/bimofakot/mass-pdf.git
 cd mass-pdf
-./gradlew assembleDebug</code></pre>
+./gradlew assembleDebug
+./gradlew :app:testDebugUnitTest</code></pre>
+<p>Perintah <code>./gradlew assembleDebug</code> langsung berjalan tanpa memerlukan keystore rilis. Untuk membangun rilis bertanda tangan secara lokal (<code>./gradlew assembleRelease</code>), atur 4 <em>environment variable</em>: <code>KEYSTORE_FILE</code>, <code>SIGNING_STORE_PASSWORD</code>, <code>SIGNING_KEY_ALIAS</code>, dan <code>SIGNING_KEY_PASSWORD</code>.</p>
+<p>Ingin ikut berkontribusi? Baca panduan lengkap di <a href="CONTRIBUTING.md"><strong>CONTRIBUTING.md</strong></a> sebelum membuka Pull Request.</p>
 <p><em>Otomatisasi Rilis:</em> Setiap kali <code>versionName</code> di <code>app/build.gradle.kts</code> dinaikkan dan di-push ke branch <code>main</code>, GitHub Actions otomatis membuat tag <code>v&lt;versionName&gt;</code>, membangun APK rilis bertanda tangan, dan menerbitkan <code>Mass-PDF-Terbaru.apk</code> beserta <code>Mass-PDF-Terbaru.apk.sha256</code> ke GitHub Releases.</p>
 </details>
 
@@ -135,13 +183,23 @@ Ketuk berkas PDF di WhatsApp lalu pilih <strong>Mass PDF</strong>. Agar tidak pe
 Saat aplikasi dibuka, Mass PDF memeriksa rilis terbaru di GitHub secara senyap maksimal setiap 12 jam sekali (hemat kuota memakai header <code>ETag</code>), atau Anda bisa menekan tombol <strong>Cek Pembaruan</strong> di tab <strong>Pengaturan</strong> kapan saja. Sebelum memasang pembaruan, aplikasi memvalidasi kecocokan nama paket <code>com.massbim.masspdf</code> serta checksum <code>SHA-256</code> secara otomatis.
 </details>
 
+<details>
+<summary><strong>Apakah salinan PDF dari WhatsApp menumpuk di memori HP?</strong></summary>
+<br />
+Tidak. Salinan sementara dari aplikasi luar atau tautan web disimpan di folder privat aplikasi dan otomatis dibersihkan apabila berumur lebih dari 7 hari. Anda juga dapat memantau ukuran cache thumbnail maupun file sementara serta membersihkannya kapan saja lewat tab <strong>Pengaturan → Bersihkan Cache</strong>.
+</details>
+
 ---
 
-## 🔒 Kebijakan Keamanan
+## 🤝 Kontribusi, Aksesibilitas & Keamanan
 
-Menemukan potensi celah keamanan pada aplikasi? **Jangan** melaporkannya secara terbuka di GitHub Issues. Silakan baca panduan lengkap pada [**SECURITY.md**](SECURITY.md) dan kirimkan laporan secara privat ke **`bimo@massbim.my.id`** (respons awal 2–3 hari kerja).
+- **Panduan Kontribusi:** Baca [**CONTRIBUTING.md**](CONTRIBUTING.md) untuk tata cara fork, branch, uji build, dan pengajuan Pull Request.
+- **Kode Etik Komunitas:** Seluruh interaksi di repositori ini mengikuti [**CODE_OF_CONDUCT.md**](CODE_OF_CONDUCT.md) (*Contributor Covenant v2.1*).
+- **Aksesibilitas:** Detail dukungan kontras Material 3, mode malam `#121212`, ergonomi satu ibu jari, dan TalkBack tersedia di [**ACCESSIBILITY.md**](ACCESSIBILITY.md).
+- **Kebijakan Keamanan:** Menemukan celah keamanan? **Jangan** laporkan di GitHub Issues publik—lihat [**SECURITY.md**](SECURITY.md) dan kirimkan secara privat ke **`bimo@massbim.my.id`** (respons awal 2–3 hari kerja).
 
 <div align="center">
   <br />
   <p>Dirilis di bawah lisensi <a href="LICENSE"><strong>GNU General Public License v3.0 (GPLv3)</strong></a> • Dikembangkan oleh <a href="https://massbim.my.id"><strong>Massbim Dev</strong></a></p>
+  <a href="https://github.com/bimofakot/mass-pdf"><img src=".github/assets/footer-wave.svg" width="100%" alt="Mass PDF Footer" /></a>
 </div>
