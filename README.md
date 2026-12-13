@@ -140,8 +140,8 @@
 ├── MainActivity.kt        # Entry point Single-Activity &amp; penanganan ACTION_VIEW
 ├── pdf/                   # PdfRenderEngine (Mutex/LruCache), PdfValidator, ThumbnailCacheManager
 ├── data/
-│   ├── files/             # MediaStore scanner, WhatsApp/web importer, FileProvider, DefaultPdfHelper
-│   ├── local/             # Room Database, Entity &amp; DAO (riwayat halaman terakhir &amp; bookmark)
+│   ├── files/             # Pemindai internal/SD Card, importer saved_pdfs, FileProvider, DefaultPdfHelper
+│   ├── local/             # Room Database, Entity &amp; DAO (riwayat, bookmark, indeks cached_pdfs)
 │   └── prefs/             # DataStore Preferences (tema, ETag, status pembaruan)
 ├── ui/                    # Layar Compose (Semua, Terakhir, Bookmark, Pengaturan, Reader) &amp; ViewModel
 └── update/                # GitHubUpdateApi (@Keep), AppUpdateManager, validasi SHA-256 &amp; APK</code></pre>
@@ -183,16 +183,16 @@ Saat aplikasi dibuka, Mass PDF memeriksa rilis terbaru di GitHub secara senyap m
 </details>
 
 <details>
-<summary><strong>Apakah salinan PDF dari WhatsApp menumpuk di memori HP?</strong></summary>
+<summary><strong>Apakah salinan PDF dari WhatsApp menumpuk atau terhapus saat Bersihkan Cache?</strong></summary>
 <br />
-Tidak. Salinan sementara dari aplikasi luar atau tautan web disimpan di folder privat aplikasi dan otomatis dibersihkan apabila berumur lebih dari 7 hari. Anda juga dapat memantau ukuran cache thumbnail maupun file sementara serta membersihkannya kapan saja lewat tab <strong>Pengaturan → Bersihkan Cache</strong>.
+Tidak. PDF yang dibuka dari aplikasi luar atau tautan web disimpan aman secara terpisah di folder dokumen permanen (<code>saved_pdfs</code>) sehingga tidak pernah ikut terhapus saat Anda menekan <strong>Pengaturan → Bersihkan Cache</strong>. Fitur Bersihkan Cache hanya menghapus pratinjau sampul, salinan sementara berbagi, dan sisa unduhan pembaruan.
 </details>
 
 ---
 
 ## 🤝 Dokumentasi, Kontribusi & Keamanan
 
-- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk rencana pembaruan bertahap (`v1.0.1` hingga `v1.3.0`).
+- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk rencana pembaruan bertahap (`v1.1.0` hingga `v1.3.0`).
 - **Catatan Perubahan:** Daftar rilis resmi dan perbaikan tiap versi tersedia di [**CHANGELOG.md**](CHANGELOG.md).
 - **Panduan Kontribusi:** Baca [**CONTRIBUTING.md**](CONTRIBUTING.md) untuk tata cara fork, branch, uji build, dan pengajuan Pull Request.
 - **Kode Etik Komunitas:** Seluruh interaksi di repositori ini mengikuti [**CODE_OF_CONDUCT.md**](CODE_OF_CONDUCT.md) (*Contributor Covenant v2.1*).

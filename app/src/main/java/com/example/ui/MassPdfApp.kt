@@ -254,8 +254,8 @@ fun MassPdfApp(
         }
     }
 
-    // Loading Overlay for external / http PDF import
-    if (isImportingExternal) {
+    // Loading Overlay for external / http PDF import or APK update download
+    if (isImportingExternal || isDownloadingUpdate) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -273,7 +273,11 @@ fun MassPdfApp(
                 ) {
                     CircularProgressIndicator()
                     Text(
-                        text = importingLabel,
+                        text = if (isDownloadingUpdate) {
+                            "Mengunduh & memverifikasi pembaruan APK..."
+                        } else {
+                            importingLabel
+                        },
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

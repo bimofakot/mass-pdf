@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.example.BuildConfig
 import com.example.data.files.IntentPdfImporter
+import com.example.data.prefs.CachedUpdateData
 import com.example.data.prefs.PendingUpdateData
 import com.example.data.prefs.UserPreferencesRepository
 import com.squareup.moshi.Moshi
@@ -89,47 +90,71 @@ class AppUpdateManager(
             }
         }
 
-        val savedEtag = prefs.getGithubEtag()
-        return@withContext try {
+        var cachedUpdate = prefs.getCachedUpdate()
+        if (cachedUpdate != null && !isVersionNewer(cachedUpdate.versionTag, BuildConfig.VERSION_NAME)) {
+            prefs.clearCachedUpdate()
+            cachedUpdate = null
+        }
+
+        // Only send ETag when we actually have a cached release payload to restore on HTTP 304
+        val savedEtag = if (cachedUpdate != null) prefs.getGithubEtag() else null
+        var apiStatusCode: Int? = null
+
+        try {
             val response = api.getLatestRelease(ifNoneMatch = savedEtag)
+            apiStatusCode = response.code()
             val newEtag = response.headers()["ETag"]
-            prefs.saveUpdateCheckMetadata(newEtag ?: savedEtag, now)
 
             if (response.code() == 304) {
+                prefs.saveUpdateCheckMetadata(newEtag ?: savedEtag, now)
+                val cachedInfo = cachedUpdate?.takeIf {
+                    isVersionNewer(it.versionTag, BuildConfig.VERSION_NAME)
+                }?.toAvailableUpdateInfo()
+                if (cachedInfo != null) {
+                    return@withContext UpdateCheckResult.UpdateAvailable(cachedInfo)
+                }
                 return@withContext UpdateCheckResult.UpToDate
             }
 
-            if (!response.isSuccessful) {
-                return@withContext UpdateCheckResult.Error(
-                    "Belum bisa memeriksa pembaruan sekarang (kode ${response.code()})."
-                )
-            }
+            if (response.isSuccessful) {
+                val release = response.body()
+                if (release == null) {
+                    prefs.saveUpdateCheckMetadata(newEtag, now)
+                    return@withContext UpdateCheckResult.UpToDate
+                }
 
-            val release = response.body() ?: return@withContext UpdateCheckResult.UpToDate
-            val remoteVersion = release.tagName.trim()
-            if (!isVersionNewer(remoteVersion, BuildConfig.VERSION_NAME)) {
-                return@withContext UpdateCheckResult.UpToDate
-            }
+                val remoteVersion = release.tagName.trim()
+                if (!isVersionNewer(remoteVersion, BuildConfig.VERSION_NAME)) {
+                    prefs.clearCachedUpdate()
+                    prefs.saveUpdateCheckMetadata(newEtag, now)
+                    return@withContext UpdateCheckResult.UpToDate
+                }
 
-            val apkAsset = pickUniversalApkAsset(release.assets)
-                ?: return@withContext UpdateCheckResult.Error(
-                    "Versi baru ($remoteVersion) tersedia, namun file APK belum diunggah di rilis ini."
-                )
+                val apkAsset = pickUniversalApkAsset(release.assets)
+                    ?: return@withContext UpdateCheckResult.Error(
+                        "Versi baru ($remoteVersion) tersedia, namun file APK belum diunggah di rilis ini."
+                    )
 
-            if (!isTrustedGithubApkUrl(apkAsset.browserDownloadUrl)) {
-                return@withContext UpdateCheckResult.Error(
-                    "Tautan unduhan pembaruan tidak berasal dari domain GitHub resmi."
-                )
-            }
+                if (!isTrustedGithubApkUrl(apkAsset.browserDownloadUrl)) {
+                    return@withContext UpdateCheckResult.Error(
+                        "Tautan unduhan pembaruan tidak berasal dari domain GitHub resmi."
+                    )
+                }
 
-            val sha256 = normalizeSha256(apkAsset.digest)
-                ?: fetchCompanionSha256(release.assets, apkAsset.name)
-                ?: return@withContext UpdateCheckResult.Error(
-                    "Rilis $remoteVersion tidak menyertakan checksum keamanan SHA-256."
-                )
+                val sha256 = normalizeSha256(apkAsset.digest)
+                    ?: fetchSha256FromUrl(
+                        release.assets.firstOrNull {
+                            it.name.equals("${apkAsset.name}.sha256", ignoreCase = true)
+                        }?.browserDownloadUrl
+                            ?: release.assets.firstOrNull {
+                                it.name.endsWith(".sha256", ignoreCase = true)
+                            }?.browserDownloadUrl
+                    )
+                    ?: return@withContext UpdateCheckResult.Error(
+                        "Rilis $remoteVersion tidak menyertakan checksum keamanan SHA-256."
+                    )
 
-            UpdateCheckResult.UpdateAvailable(
-                AvailableUpdateInfo(
+                val info = AvailableUpdateInfo(
                     versionTag = remoteVersion,
                     releaseTitle = release.name?.takeIf { it.isNotBlank() } ?: "Mass PDF $remoteVersion",
                     releaseNotes = formatReleaseNotes(release.body),
@@ -138,28 +163,121 @@ class AppUpdateManager(
                     apkSizeBytes = apkAsset.size,
                     sha256Digest = sha256
                 )
-            )
+                prefs.saveUpdateCheckMetadata(newEtag, now, info.toCachedUpdateData())
+                return@withContext UpdateCheckResult.UpdateAvailable(info)
+            }
         } catch (_: Exception) {
-            UpdateCheckResult.Error(
+            // Fall through to GitHub web release fallback below
+        }
+
+        // Fallback when api.github.com returns 403/429 (unauthenticated IP rate limit) or fails
+        val webFallback = checkViaGithubWebFallback(cachedUpdate, now)
+        if (webFallback != null) {
+            return@withContext webFallback
+        }
+
+        // Last resort: return already-discovered newer update if cached locally
+        val cachedFallback = cachedUpdate?.takeIf {
+            isVersionNewer(it.versionTag, BuildConfig.VERSION_NAME)
+        }?.toAvailableUpdateInfo()
+        if (cachedFallback != null) {
+            return@withContext UpdateCheckResult.UpdateAvailable(cachedFallback)
+        }
+
+        return@withContext when (apiStatusCode) {
+            403, 429 -> UpdateCheckResult.Error(
+                "Batas permintaan GitHub tercapai (kode $apiStatusCode). Coba lagi beberapa menit lagi."
+            )
+            null -> UpdateCheckResult.Error(
                 "Tidak dapat terhubung ke GitHub. Pastikan internet aktif lalu coba lagi."
+            )
+            else -> UpdateCheckResult.Error(
+                "Belum bisa memeriksa pembaruan sekarang (kode $apiStatusCode)."
             )
         }
     }
 
-    private fun fetchCompanionSha256(
-        assets: List<GitHubReleaseAsset>,
-        apkName: String
-    ): String? {
-        val shaAsset = assets.firstOrNull {
-            it.name.equals("$apkName.sha256", ignoreCase = true)
-        } ?: assets.firstOrNull {
-            it.name.endsWith(".sha256", ignoreCase = true)
-        } ?: return null
-
-        if (!isTrustedGithubApkUrl(shaAsset.browserDownloadUrl)) return null
-
+    private suspend fun checkViaGithubWebFallback(
+        cachedUpdate: CachedUpdateData?,
+        now: Long
+    ): UpdateCheckResult? {
         return try {
-            val req = Request.Builder().url(shaAsset.browserDownloadUrl).build()
+            val noRedirectClient = okHttp.newBuilder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build()
+            val req = Request.Builder()
+                .url(GITHUB_LATEST_WEB_URL)
+                .header("User-Agent", USER_AGENT)
+                .build()
+
+            val remoteTag = noRedirectClient.newCall(req).execute().use { res ->
+                val location = res.header("Location")
+                if (res.isRedirect && !location.isNullOrBlank()) {
+                    extractTagFromReleaseUrl(location)
+                } else {
+                    null
+                }
+            } ?: return null
+
+            if (!isVersionNewer(remoteTag, BuildConfig.VERSION_NAME)) {
+                prefs.clearCachedUpdate()
+                prefs.saveUpdateCheckMetadata(null, now)
+                return UpdateCheckResult.UpToDate
+            }
+
+            if (cachedUpdate != null && cachedUpdate.versionTag.equals(remoteTag, ignoreCase = true)) {
+                prefs.saveUpdateCheckMetadata(null, now)
+                return UpdateCheckResult.UpdateAvailable(cachedUpdate.toAvailableUpdateInfo())
+            }
+
+            val apkName = DEFAULT_RELEASE_APK_NAME
+            val apkUrl = "$GITHUB_RELEASE_DOWNLOAD_BASE/$remoteTag/$apkName"
+            val shaUrl = "$apkUrl.sha256"
+            val sha256 = fetchSha256FromUrl(shaUrl) ?: return null
+            val apkSize = fetchRemoteContentLength(apkUrl)
+
+            val info = AvailableUpdateInfo(
+                versionTag = remoteTag,
+                releaseTitle = "Mass PDF $remoteTag",
+                releaseNotes = "Pembaruan Mass PDF $remoteTag siap diunduh dan diverifikasi SHA-256.",
+                apkUrl = apkUrl,
+                apkName = apkName,
+                apkSizeBytes = apkSize,
+                sha256Digest = sha256
+            )
+            prefs.saveUpdateCheckMetadata(null, now, info.toCachedUpdateData())
+            UpdateCheckResult.UpdateAvailable(info)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchRemoteContentLength(url: String): Long {
+        if (!isTrustedGithubApkUrl(url)) return 0L
+        return try {
+            val req = Request.Builder()
+                .head()
+                .url(url)
+                .header("User-Agent", USER_AGENT)
+                .build()
+            okHttp.newCall(req).execute().use { res ->
+                if (!res.isSuccessful || !res.request.url.isHttps) return 0L
+                val len = res.header("Content-Length")?.toLongOrNull() ?: 0L
+                len.coerceAtLeast(0L)
+            }
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
+    private fun fetchSha256FromUrl(rawUrl: String?): String? {
+        if (rawUrl.isNullOrBlank() || !isTrustedGithubApkUrl(rawUrl)) return null
+        return try {
+            val req = Request.Builder()
+                .url(rawUrl)
+                .header("User-Agent", USER_AGENT)
+                .build()
             okHttp.newCall(req).execute().use { res ->
                 if (!res.isSuccessful || !res.request.url.isHttps) return null
                 val body = res.body ?: return null
@@ -172,6 +290,8 @@ class AppUpdateManager(
             null
         }
     }
+
+
 
     fun canRequestPackageInstalls(): Boolean {
         return context.packageManager.canRequestPackageInstalls()
@@ -439,11 +559,46 @@ class AppUpdateManager(
         }
     }
 
+    private fun AvailableUpdateInfo.toCachedUpdateData(): CachedUpdateData = CachedUpdateData(
+        versionTag = versionTag,
+        releaseTitle = releaseTitle,
+        releaseNotes = releaseNotes,
+        apkUrl = apkUrl,
+        apkName = apkName,
+        apkSizeBytes = apkSizeBytes,
+        sha256Digest = sha256Digest
+    )
+
+    private fun CachedUpdateData.toAvailableUpdateInfo(): AvailableUpdateInfo = AvailableUpdateInfo(
+        versionTag = versionTag,
+        releaseTitle = releaseTitle,
+        releaseNotes = releaseNotes,
+        apkUrl = apkUrl,
+        apkName = apkName,
+        apkSizeBytes = apkSizeBytes,
+        sha256Digest = sha256Digest
+    )
+
     companion object {
         const val EXPECTED_PACKAGE_NAME = "com.massbim.masspdf"
         const val MAX_APK_SIZE_BYTES = 50L * 1024L * 1024L
         private const val TWELVE_HOURS_MS = 12L * 60L * 60L * 1000L
+        private const val USER_AGENT = "MassPDF-Android"
+        private const val DEFAULT_RELEASE_APK_NAME = "Mass-PDF-Terbaru.apk"
+        private const val GITHUB_LATEST_WEB_URL = "https://github.com/bimofakot/mass-pdf/releases/latest"
+        private const val GITHUB_RELEASE_DOWNLOAD_BASE = "https://github.com/bimofakot/mass-pdf/releases/download"
         private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
+
+        fun extractTagFromReleaseUrl(locationOrUrl: String): String? {
+            val marker = "/releases/tag/"
+            val idx = locationOrUrl.indexOf(marker)
+            if (idx < 0) return null
+            val tail = locationOrUrl.substring(idx + marker.length)
+                .substringBefore('?')
+                .substringBefore('#')
+                .trim('/')
+            return tail.takeIf { it.isNotBlank() }
+        }
 
         fun normalizeSha256(rawDigest: String?): String? {
             val trimmed = rawDigest?.trim()?.takeIf { it.isNotBlank() } ?: return null

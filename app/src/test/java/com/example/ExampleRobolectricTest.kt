@@ -234,4 +234,39 @@ class ExampleRobolectricTest {
                 engine.maxAllowedRenderWidthPx == PdfRenderEngine.LOW_RAM_MAX_RENDER_WIDTH_PX
         )
     }
+
+    @Test
+    fun `update manager parses release tag from redirect url and caches update metadata`() {
+        assertEquals(
+            "v1.0.1",
+            AppUpdateManager.extractTagFromReleaseUrl(
+                "https://github.com/bimofakot/mass-pdf/releases/tag/v1.0.1"
+            )
+        )
+        assertNull(
+            AppUpdateManager.extractTagFromReleaseUrl(
+                "https://github.com/bimofakot/mass-pdf/releases"
+            )
+        )
+
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val prefs = UserPreferencesRepository(context)
+            val sample = com.example.data.prefs.CachedUpdateData(
+                versionTag = "v1.0.1",
+                releaseTitle = "Mass PDF v1.0.1",
+                releaseNotes = "Perbaikan fondasi",
+                apkUrl = "https://github.com/bimofakot/mass-pdf/releases/download/v1.0.1/Mass-PDF-Terbaru.apk",
+                apkName = "Mass-PDF-Terbaru.apk",
+                apkSizeBytes = 3_000_000L,
+                sha256Digest = "a".repeat(64)
+            )
+            prefs.saveUpdateCheckMetadata("W/\"etag123\"", 12345L, sample)
+            val loaded = prefs.getCachedUpdate()
+            assertEquals("v1.0.1", loaded?.versionTag)
+            assertEquals("a".repeat(64), loaded?.sha256Digest)
+            prefs.clearCachedUpdate()
+            assertNull(prefs.getCachedUpdate())
+        }
+    }
 }

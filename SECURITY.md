@@ -20,7 +20,7 @@ Pembaruan dan perbaikan keamanan hanya diberikan untuk rilis stabil terbaru di h
 Kami sangat menghargai laporan kerentanan yang berkaitan dengan komponen berikut:
 
 1. **Penanganan Berkas & URI Eksternal (`ACTION_VIEW`):**
-   - Potensi *path traversal* atau penulisan berkas di luar direktori sementara `imported_pdfs` saat menerima dokumen dari aplikasi eksternal (seperti WhatsApp) atau tautan `http`/`https`.
+   - Potensi *path traversal* atau penulisan berkas di luar direktori `saved_pdfs` saat menerima dokumen dari aplikasi eksternal (seperti WhatsApp) atau tautan `http`/`https`.
    - Bypass validasi berkas (`%PDF-` dan batas ukuran) atau celah pada `FileProvider`.
 2. **Mekanisme Pembaruan Mandiri (Auto-Update):**
    - Celah pada validasi nama paket (`PackageManager.getPackageArchiveInfo`), pengecekan integritas `SHA-256`, atau pengalihan sumber unduhan APK.

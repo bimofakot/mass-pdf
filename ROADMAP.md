@@ -21,23 +21,12 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Riwayat Basis Saat Ini
 
-### [x] v1.0.0 — Rilis Awal & Penguatan Keamanan Dasar *(Selesai)*
-- [x] Pembaca PDF native berbasis `PdfRenderer` dengan sinkronisasi `Mutex` dan `LruCache`.
-- [x] Riwayat baca halaman terakhir dan bookmark halaman tersimpan lokal di Room Database.
-- [x] Mode Baca Malam (`#121212`) dengan kanvas dasar putih solid agar PDF transparan tetap terbaca.
-- [x] Pengaturan tema aplikasi (Sistem / Terang / Gelap), deteksi pembuka PDF default, dan pembaruan mandiri dari GitHub Releases.
-- [x] Penguatan keamanan hasil audit awal:
-  - [x] Penghapusan dependensi tidak terpakai (`logging-interceptor`, `moshi-kotlin`) dan izin `POST_NOTIFICATIONS` yang tidak diperlukan.
-  - [x] Penolakan tautan `http://` tidak terenkripsi dan pengalihan HTTP, batas impor maksimal 100 MB, serta sanitasi *path traversal* pada nama file.
-  - [x] Pemisahan direktori berbagi sementara (`shared_pdfs`) agar tidak menduplikasi daftar PDF luar.
-  - [x] Pengunduhan pembaruan APK lewat `OkHttp` privat ke `cacheDir/updates` dengan validasi domain GitHub, verifikasi **SHA-256 wajib**, serta kecocokan nama paket dan sertifikat tanda tangan digital APK.
-  - [x] Perbaikan bug muat ulang halaman saat rotasi layar, perbaikan distorsi rasio aspek saat *pinch-to-zoom*, pengecualian database/preferensi dari cloud backup, dan tes Robolectric keamanan dasar.
+### [x] v1.0.2 [Patch] — Perbaikan Pembaruan Otomatis GitHub Releases *(Selesai)*
+- [x] Menyimpan metadata rilis terbaru di lokal agar status `304 Not Modified` tidak menganggap aplikasi sudah terbaru sebelum diperbarui.
+- [x] Fallback otomatis ke `github.com/.../releases/latest` ketika `api.github.com` mengembalikan `403` / `429` akibat batas permintaan per IP.
+- [x] Indikator loading yang jelas saat mengunduh dan memverifikasi APK pembaruan.
 
----
-
-## Rencana Pengembangan Bertahap
-
-### [x] v1.0.1 [Patch] — Fondasi Pemindaian Penuh, Isolasi Cache, & Optimasi RAM Kecil *(Selesai — siap naik versi saat rilis)*
+### [x] v1.0.1 [Patch] — Fondasi Pemindaian Penuh, Isolasi Cache, & Optimasi RAM Kecil *(Selesai)*
 *Fokus: Menyempurnakan lapisan penyimpanan, keandalan pindai seluruh HP/SD Card, pemisahan mutlak antara cache sampah dengan file PDF, serta perlindungan memori untuk HP berspesifikasi rendah.*
 
 - [x] **Izin Akses Semua File (Android 8.0–16):**
@@ -58,7 +47,21 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
   - [x] Deteksi `ActivityManager.isLowRamDevice` untuk membatasi lebar render maksimal ke `1440px` (dari `2048px`) dan memperketat ukuran cache bitmap agar bebas *OutOfMemoryError*.
   - [x] Ubah pembuatan thumbnail sampul di `ThumbnailCacheManager` menggunakan `Bitmap.Config.RGB_565` dan kompresi efisien (hemat ~50% RAM dan penyimpanan disk).
 
+### [x] v1.0.0 — Rilis Awal & Penguatan Keamanan Dasar *(Selesai)*
+- [x] Pembaca PDF native berbasis `PdfRenderer` dengan sinkronisasi `Mutex` dan `LruCache`.
+- [x] Riwayat baca halaman terakhir dan bookmark halaman tersimpan lokal di Room Database.
+- [x] Mode Baca Malam (`#121212`) dengan kanvas dasar putih solid agar PDF transparan tetap terbaca.
+- [x] Pengaturan tema aplikasi (Sistem / Terang / Gelap), deteksi pembuka PDF default, dan pembaruan mandiri dari GitHub Releases.
+- [x] Penguatan keamanan hasil audit awal:
+  - [x] Penghapusan dependensi tidak terpakai (`logging-interceptor`, `moshi-kotlin`) dan izin `POST_NOTIFICATIONS` yang tidak diperlukan.
+  - [x] Penolakan tautan `http://` tidak terenkripsi dan pengalihan HTTP, batas impor maksimal 100 MB, serta sanitasi *path traversal* pada nama file.
+  - [x] Pemisahan direktori berbagi sementara (`shared_pdfs`) agar tidak menduplikasi daftar PDF luar.
+  - [x] Pengunduhan pembaruan APK lewat `OkHttp` privat ke `cacheDir/updates` dengan validasi domain GitHub, verifikasi **SHA-256 wajib**, serta kecocokan nama paket dan sertifikat tanda tangan digital APK.
+  - [x] Perbaikan bug muat ulang halaman saat rotasi layar, perbaikan distorsi rasio aspek saat *pinch-to-zoom*, pengecualian database/preferensi dari cloud backup, dan tes Robolectric keamanan dasar.
+
 ---
+
+## Rencana Pengembangan Bertahap
 
 ### [ ] v1.1.0 [Minor] — Navigasi 3 Tab, Pencarian Auto-Keyboard, Pustaka Pro, & Changelog APK
 *Fokus: Merombak tata letak utama menjadi jauh lebih rapi, modern, responsif di semua ukuran layar, dan mudah digunakan satu tangan.*

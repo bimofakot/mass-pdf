@@ -8,13 +8,6 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ## [Rencana Berikutnya] — Lihat [ROADMAP.md](ROADMAP.md)
 
-### Rencana `v1.0.1` *(Patch — Fondasi Penyimpanan & Performa)*
-- Akses pindai menyeluruh penyimpanan internal dan kartu SD untuk Android 8.0–16 (`MANAGE_EXTERNAL_STORAGE` di Android 11–16 + penyimpanan standar di Android 8–10), mencakup `WhatsApp Documents`, `Telegram`, `Download`, dan `Documents`.
-- Pemisahan tegas antara pembersihan cache sementara di Pengaturan dengan penyimpanan file PDF agar dokumen pengguna tidak pernah ikut terhapus.
-- Indeks metadata PDF inkremental di Room Database untuk mempercepat pemuatan daftar file.
-- Optimasi memori (*Low-RAM Guard*) untuk ponsel berspesifikasi RAM 2–3 GB serta thumbnail `RGB_565`.
-- Fondasi penghapusan file fisik PDF yang tersinkronisasi dengan `MediaStore` dan database aplikasi.
-
 ### Rencana `v1.1.0` *(Minor — Navigasi 3 Tab, Cari Auto-Keyboard & Pustaka Pro)*
 - Menghapus tombol manual *"Buka File / Pilih File"* karena seluruh PDF sudah terpindai otomatis.
 - Navigasi baru **3 Tab** (`Pustaka` • `Cari` • `Bookmark`) pada ponsel, otomatis menjadi `NavigationRail` pada tablet/layar lebar, dan pemindahan menu `Pengaturan` ke header atas.
@@ -29,6 +22,30 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 ### Rencana `v1.3.0` *(Minor — Fitur Lanjutan Native & Lintas Semua Versi Android)*
 - **Pencarian teks di dalam isi PDF** yang berfungsi di seluruh versi **Android 8.0 hingga Android 16** (kombinasi native `PdfRenderer` dan parser *pure-JVM/Kotlin* tanpa pustaka `.so` sehingga tetap ringan dan kompatibel 16 KB *page size*).
 - Dukungan membuka PDF berpassword, fitur **Cetak PDF** lewat `PrintManager`, sentralisasi penuh `strings.xml`, dan panduan khusus merek ponsel populer di Indonesia.
+
+---
+
+## [1.0.2] — Perbaikan Pembaruan Otomatis GitHub Releases
+
+### Diperbaiki & Ditingkatkan
+- Menyimpan metadata rilis terbaru (`CachedUpdateData`) di DataStore sehingga respons `304 Not Modified` tetap memunculkan notifikasi pembaruan selama aplikasi belum diperbarui.
+- Menambahkan jalur cadangan (*fallback*) otomatis ke halaman web `github.com/.../releases/latest` saat `api.github.com` terkena batas permintaan (`403` / `429`).
+- Menambahkan overlay loading yang jelas saat APK pembaruan sedang diunduh dan diverifikasi SHA-256.
+
+---
+
+## [1.0.1] — Fondasi Pemindaian Penuh, Isolasi Cache, & Optimasi RAM Kecil
+
+### Ditambahkan
+- Deklarasi izin akses penuh `MANAGE_EXTERNAL_STORAGE` (Android 11–16) dengan tombol langsung ke halaman izin Mass PDF serta dukungan izin penyimpanan Android 8.0–10 (`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `requestLegacyExternalStorage`).
+- Pemindai menyeluruh penyimpanan internal dan SD Card melalui `StorageManager.storageVolumes`, mencakup `WhatsApp Documents` (lokasi lama & `Android/media/com.whatsapp/...`), `Telegram`, `Download`, `Documents`, dan folder lain berisi `.pdf`.
+- Tabel indeks cepat `cached_pdfs` di Room Database (`MIGRATION_1_2`) beserta ekstraksi jumlah halaman bertahap dan sinkronisasi otomatis bila file dihapus dari luar aplikasi.
+- Fondasi penghapusan file fisik PDF yang membersihkan file asli, indeks `MediaStore`, entri Room, dan thumbnail terkait.
+- *Low-RAM Guard* pada `PdfRenderEngine` (`1440px` pada perangkat RAM kecil) serta thumbnail `Bitmap.Config.RGB_565` dengan kompresi JPEG 85 untuk menghemat RAM dan ruang disk.
+
+### Diperbaiki & Diamankan
+- Pemisahan tegas penyimpanan dokumen PDF eksternal ke `filesDir/saved_pdfs` beserta migrasi otomatis dari `cacheDir/imported_pdfs` dan penghapusan batas kedaluwarsa 7 hari.
+- Tombol **Bersihkan Cache** di Pengaturan kini hanya menghitung dan menghapus sampah sementara (*Pratinjau Sampul*, *Salinan Sementara Berbagi*, *Sisa File Pembaruan*) tanpa pernah menyentuh file PDF pengguna.
 
 ---
 
