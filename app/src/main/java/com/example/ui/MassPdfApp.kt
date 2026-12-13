@@ -284,7 +284,7 @@ fun MassPdfApp(
                                     onSourceFilterChange = mainViewModel::updateSourceFilter,
                                     onSortChange = mainViewModel::updateSortOption,
                                     onToggleViewMode = mainViewModel::toggleLibraryViewMode,
-                                    onRefresh = mainViewModel::refreshScannedPdfs,
+                                    onRefresh = { mainViewModel.refreshScannedPdfs(force = true) },
                                     onOpenDocument = { mainViewModel.openDocument(it) },
                                     onOpenHistory = mainViewModel::openHistoryItem,
                                     onSeeAllRecent = { showRecentScreen = true },

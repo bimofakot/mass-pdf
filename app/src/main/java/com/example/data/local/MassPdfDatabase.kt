@@ -240,6 +240,48 @@ class PdfRepository(private val dao: MassPdfDao) {
         }
 
         val scannedKeys = entities.map { it.docKey }.toSet()
+        val scannedByPath = entities.mapNotNull { entity ->
+            val raw = entity.localPath?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val canonical = runCatching { File(raw).canonicalPath.lowercase() }.getOrDefault(raw.lowercase())
+            canonical to entity
+        }.toMap()
+
+        // Reconcile history & bookmarks when MediaStore re-indexes a file (e.g. file_<hash> -> media_<id>)
+        dao.getAllHistoryOnce().forEach { history ->
+            if (history.docKey !in scannedKeys && !history.localPath.isNullOrBlank()) {
+                val canonical = runCatching { File(history.localPath).canonicalPath.lowercase() }
+                    .getOrDefault(history.localPath.lowercase())
+                val matched = scannedByPath[canonical]
+                if (matched != null) {
+                    dao.deleteHistoryByKey(history.docKey)
+                    dao.upsertHistory(
+                        history.copy(
+                            docKey = matched.docKey,
+                            title = matched.title,
+                            uriString = matched.uriString,
+                            localPath = matched.localPath
+                        )
+                    )
+                }
+            }
+        }
+        dao.getAllBookmarksOnce().forEach { bookmark ->
+            if (bookmark.docKey !in scannedKeys && !bookmark.localPath.isNullOrBlank()) {
+                val canonical = runCatching { File(bookmark.localPath).canonicalPath.lowercase() }
+                    .getOrDefault(bookmark.localPath.lowercase())
+                val matched = scannedByPath[canonical]
+                if (matched != null) {
+                    dao.updateBookmarksDocMetadata(
+                        oldDocKey = bookmark.docKey,
+                        newDocKey = matched.docKey,
+                        newTitle = matched.title,
+                        newUriString = matched.uriString,
+                        newLocalPath = matched.localPath
+                    )
+                }
+            }
+        }
+
         val staleKeys = existingByKey.keys.filter { it !in scannedKeys }
         if (staleKeys.isNotEmpty()) {
             staleKeys.chunked(200).forEach { chunk ->

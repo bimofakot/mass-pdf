@@ -47,12 +47,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -122,6 +125,17 @@ fun LibraryScreen(
     var renameTarget by remember { mutableStateOf<PdfDocumentItem?>(null) }
     var infoTarget by remember { mutableStateOf<PdfDocumentItem?>(null) }
     var deleteTarget by remember { mutableStateOf<PdfDocumentItem?>(null) }
+    var isPullRefreshing by remember { mutableStateOf(false) }
+    val pullToRefreshState = rememberPullToRefreshState()
+
+    LaunchedEffect(isPullRefreshing, isScanning) {
+        if (isPullRefreshing && !isScanning) {
+            delay(350L)
+            if (!isScanning) {
+                isPullRefreshing = false
+            }
+        }
+    }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -286,8 +300,12 @@ fun LibraryScreen(
             }
 
             PullToRefreshBox(
-                isRefreshing = isScanning,
-                onRefresh = onRefresh,
+                isRefreshing = isPullRefreshing,
+                onRefresh = {
+                    isPullRefreshing = true
+                    onRefresh()
+                },
+                state = pullToRefreshState,
                 modifier = Modifier.fillMaxSize()
             ) {
                 LazyVerticalGrid(

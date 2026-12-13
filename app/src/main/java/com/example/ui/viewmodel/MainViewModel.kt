@@ -34,8 +34,11 @@ import com.example.update.ApkValidationResult
 import com.example.update.AppUpdateManager
 import com.example.update.AvailableUpdateInfo
 import com.example.update.UpdateCheckResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -173,7 +176,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _errorDialogMessage = MutableStateFlow<String?>(null)
     val errorDialogMessage: StateFlow<String?> = _errorDialogMessage.asStateFlow()
 
+    private var scanJob: Job? = null
+    private var activeScanToken: Any? = null
+    private var lastScanCompletedAtMs: Long = 0L
     private var pageCountJob: Job? = null
+    private var importJob: Job? = null
 
     init {
         onAppLaunched()
@@ -181,47 +188,72 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun onAppLaunched() {
         viewModelScope.launch {
-            intentImporter.migrateAndCleanTemporaryCaches()
-            updateManager.cleanupOldApkCaches()
-            val cached = withContext(Dispatchers.IO) {
-                pdfRepository.getCachedPdfsOnce().map { it.toDocumentItem() }
-            }
+            runCatching { intentImporter.migrateAndCleanTemporaryCaches() }
+            runCatching { updateManager.cleanupOldApkCaches() }
+            val cached = runCatching {
+                withContext(Dispatchers.IO) {
+                    pdfRepository.getCachedPdfsOnce().map { it.toDocumentItem() }
+                }
+            }.getOrDefault(emptyList())
             if (cached.isNotEmpty() && _scannedPdfs.value.isEmpty()) {
                 _scannedPdfs.value = cached
             }
-            refreshAll()
-            checkUpdatesSilently()
+            refreshAll(forceScan = false)
+            runCatching { checkUpdatesSilently() }
         }
     }
 
     fun onAppResumed() {
         refreshDefaultPdfStatus()
         refreshCacheStats()
-        refreshScannedPdfs()
+        refreshScannedPdfs(force = false)
         resumePendingUpdateIfAllowed()
     }
 
-    fun refreshAll() {
-        refreshScannedPdfs()
+    fun refreshAll(forceScan: Boolean = true) {
+        refreshScannedPdfs(force = forceScan)
         refreshDefaultPdfStatus()
         refreshCacheStats()
     }
 
-    fun refreshScannedPdfs() {
-        viewModelScope.launch {
-            _isScanning.value = true
-            val scanned = fileScanner.scanDevicePdfs()
-            val hasFullAccess = StoragePermissionHelper.hasAllFilesAccess(appContext)
-            val synced = withContext(Dispatchers.IO) {
-                pdfRepository.syncScannedPdfs(
-                    scanned = scanned,
-                    pruneExternallyDeleted = hasFullAccess
-                )
+    fun refreshScannedPdfs(force: Boolean = true) {
+        if (!force) {
+            if (scanJob?.isActive == true) return
+            val elapsed = System.currentTimeMillis() - lastScanCompletedAtMs
+            if (lastScanCompletedAtMs > 0L && elapsed in 0 until RESUME_SCAN_COOLDOWN_MS) {
+                return
             }
-            _scannedPdfs.value = synced
-            _isScanning.value = false
-            refreshCacheStats()
-            extractMissingPageCounts(synced)
+        } else {
+            scanJob?.cancel()
+        }
+
+        val token = Any()
+        activeScanToken = token
+        _isScanning.value = true
+
+        scanJob = viewModelScope.launch {
+            try {
+                val scanned = fileScanner.scanDevicePdfs()
+                val hasFullAccess = StoragePermissionHelper.hasAllFilesAccess(appContext)
+                val synced = withContext(Dispatchers.IO) {
+                    pdfRepository.syncScannedPdfs(
+                        scanned = scanned,
+                        pruneExternallyDeleted = hasFullAccess
+                    )
+                }
+                _scannedPdfs.value = synced
+                lastScanCompletedAtMs = System.currentTimeMillis()
+                refreshCacheStats()
+                extractMissingPageCounts(synced)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                // Keep existing cached list intact and stop loading state safely
+            } finally {
+                if (activeScanToken === token) {
+                    _isScanning.value = false
+                }
+            }
         }
     }
 
@@ -233,6 +265,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         pageCountJob = viewModelScope.launch(Dispatchers.IO) {
             val updates = HashMap<String, Int>()
             pending.forEachIndexed { index, item ->
+                currentCoroutineContext().ensureActive()
                 val count = PdfRenderEngine.extractPageCount(
                     context = appContext,
                     uriString = item.uriString,
@@ -381,7 +414,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        viewModelScope.launch {
+        importJob?.cancel()
+        importJob = viewModelScope.launch {
             val isWeb = dataUri.scheme.equals("http", ignoreCase = true) ||
                 dataUri.scheme.equals("https", ignoreCase = true)
             _importingLabel.value = if (isWeb) {
@@ -391,16 +425,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             _isImportingExternal.value = true
 
-            when (val result = intentImporter.importFromIntentUri(dataUri)) {
-                is ImportedPdfResult.Success -> {
-                    _isImportingExternal.value = false
-                    refreshScannedPdfs()
-                    openDocument(result.item)
+            try {
+                when (val result = intentImporter.importFromIntentUri(dataUri)) {
+                    is ImportedPdfResult.Success -> {
+                        _isImportingExternal.value = false
+                        refreshScannedPdfs(force = true)
+                        openDocument(result.item)
+                    }
+                    is ImportedPdfResult.Error -> {
+                        _isImportingExternal.value = false
+                        _errorDialogMessage.value = result.message
+                    }
                 }
-                is ImportedPdfResult.Error -> {
-                    _isImportingExternal.value = false
-                    _errorDialogMessage.value = result.message
-                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                _errorDialogMessage.value = "Terjadi kendala saat menyiapkan dokumen PDF."
+            } finally {
+                _isImportingExternal.value = false
             }
         }
     }
@@ -450,20 +492,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openBookmarkItem(bookmark: BookmarkEntity) {
-        val (resolvedPath, resolvedUri) = resolveMigratedPath(bookmark.localPath)
-        openDocument(
-            PdfDocumentItem(
-                docKey = bookmark.docKey,
-                title = bookmark.docTitle,
-                uriString = resolvedUri ?: bookmark.uriString,
-                localPath = resolvedPath,
-                sizeBytes = 0L,
-                lastModifiedMs = bookmark.createdAt,
-                folderLabel = "Bookmark",
-                pageCount = bookmark.totalPages
-            ),
-            initialPage = bookmark.pageIndex
-        )
+        viewModelScope.launch {
+            val matchedScanned = _scannedPdfs.value.firstOrNull { it.docKey == bookmark.docKey }
+            val matchedHistory = if (matchedScanned == null) {
+                runCatching { pdfRepository.getHistoryByKey(bookmark.docKey) }.getOrNull()
+            } else null
+            val (resolvedPath, resolvedUri) = resolveMigratedPath(
+                matchedScanned?.localPath ?: matchedHistory?.localPath ?: bookmark.localPath
+            )
+            openDocument(
+                PdfDocumentItem(
+                    docKey = bookmark.docKey,
+                    title = matchedScanned?.title ?: matchedHistory?.title ?: bookmark.docTitle,
+                    uriString = resolvedUri ?: matchedScanned?.uriString ?: bookmark.uriString,
+                    localPath = resolvedPath,
+                    sizeBytes = matchedScanned?.sizeBytes ?: matchedHistory?.fileSizeBytes ?: 0L,
+                    lastModifiedMs = matchedScanned?.lastModifiedMs ?: matchedHistory?.lastOpenedAt ?: bookmark.createdAt,
+                    folderLabel = matchedScanned?.folderLabel ?: matchedHistory?.sourceLabel ?: "Bookmark",
+                    pageCount = maxOf(
+                        bookmark.totalPages,
+                        matchedScanned?.pageCount ?: 0,
+                        matchedHistory?.totalPages ?: 0
+                    )
+                ),
+                initialPage = bookmark.pageIndex
+            )
+        }
     }
 
     fun removeHistoryItem(docKey: String) {
@@ -600,19 +654,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_isCheckingUpdate.value) return
         viewModelScope.launch {
             _isCheckingUpdate.value = true
-            when (val res = updateManager.checkForUpdates(forceManual = true)) {
-                is UpdateCheckResult.UpdateAvailable -> {
-                    _updateSheetInfo.value = res.info
+            try {
+                when (val res = updateManager.checkForUpdates(forceManual = true)) {
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        _updateSheetInfo.value = res.info
+                    }
+                    is UpdateCheckResult.UpToDate -> {
+                        _snackbarMessage.value = "Mass PDF Anda sudah menggunakan versi terbaru."
+                    }
+                    is UpdateCheckResult.Error -> {
+                        _snackbarMessage.value = res.message
+                    }
+                    is UpdateCheckResult.Throttled -> Unit
                 }
-                is UpdateCheckResult.UpToDate -> {
-                    _snackbarMessage.value = "Mass PDF Anda sudah menggunakan versi terbaru."
-                }
-                is UpdateCheckResult.Error -> {
-                    _snackbarMessage.value = res.message
-                }
-                is UpdateCheckResult.Throttled -> Unit
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                _snackbarMessage.value = "Gagal memeriksa pembaruan. Coba lagi nanti."
+            } finally {
+                _isCheckingUpdate.value = false
             }
-            _isCheckingUpdate.value = false
         }
     }
 
@@ -679,23 +740,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _snackbarMessage.value = "Mengunduh pembaruan ${info.versionTag}..."
 
         viewModelScope.launch {
-            val validation = updateManager.downloadAndValidateApk(
-                apkUrl = info.apkUrl,
-                apkName = info.apkName,
-                expectedSha256 = info.sha256Digest
-            )
-            _isDownloadingUpdate.value = false
-            when (validation) {
-                is ApkValidationResult.Valid -> {
-                    val launched = updateManager.launchApkInstaller(validation.file)
-                    if (!launched) {
-                        _errorDialogMessage.value =
-                            "File pembaruan siap, tetapi gagal membuka pemasang aplikasi Android."
+            try {
+                val validation = updateManager.downloadAndValidateApk(
+                    apkUrl = info.apkUrl,
+                    apkName = info.apkName,
+                    expectedSha256 = info.sha256Digest
+                )
+                _isDownloadingUpdate.value = false
+                when (validation) {
+                    is ApkValidationResult.Valid -> {
+                        val launched = updateManager.launchApkInstaller(validation.file)
+                        if (!launched) {
+                            _errorDialogMessage.value =
+                                "File pembaruan siap, tetapi gagal membuka pemasang aplikasi Android."
+                        }
+                    }
+                    is ApkValidationResult.Invalid -> {
+                        _errorDialogMessage.value = validation.message
                     }
                 }
-                is ApkValidationResult.Invalid -> {
-                    _errorDialogMessage.value = validation.message
-                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                _errorDialogMessage.value = "Terjadi kendala saat mengunduh pembaruan APK."
+            } finally {
+                _isDownloadingUpdate.value = false
             }
         }
     }
@@ -710,6 +779,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val FIVE_MB_BYTES = 5L * 1024L * 1024L
+        private const val RESUME_SCAN_COOLDOWN_MS = 5_000L
 
         fun matchesSourceFilter(item: PdfDocumentItem, filter: PdfSourceFilter): Boolean {
             return when (filter) {

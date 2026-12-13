@@ -18,6 +18,17 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.1.1] — Perbaikan Bug Loading Tidak Berhenti & Stabilitas Pemindai
+
+### Diperbaiki & Ditingkatkan
+- Mengatasi bug indikator *loading* (`Pull-to-Refresh` / *shimmer* Pustaka serta `"Memuat halaman..."` di ruang baca) yang pada kondisi tertentu terus berputar tanpa berhenti akibat pemindaian ganda di awal buka, ketiadaan blok `finally`, serta kondisi balapan `closeDocument()` vs `openDocument()`.
+- Mempercepat pemindaian `PdfFileScanner` secara drastis dengan memeriksa akhiran `.pdf` sebelum panggilan metadata file, melewati folder khusus media non-PDF (`DCIM`, `Pictures`, `Movies`, `Music`, `WhatsApp Stickers/Images/Voice Notes`), menyaring baris `MediaStore` hantu/cache internal, dan mendukung pembatalan korutin kooperatif.
+- Menambahkan *fallback* pembacaan `content://` URI pada `PdfRenderEngine` dan `ThumbnailCacheManager` saat `localPath` belum memiliki izin baca langsung, serta tombol **Coba Lagi** jika satu halaman gagal dirender.
+- Melindungi seluruh flag *loading* (`_isScanning`, `_isImportingExternal`, `_isCheckingUpdate`, `_isDownloadingUpdate`, dan `ReaderUiState.Loading`) dengan blok `try / finally` dan penanganan `Throwable`/`OutOfMemoryError`.
+- Memperbaiki metadata `openBookmarkItem` agar membuka dari tab Bookmark tidak menimpa ukuran berkas riwayat baca menjadi `0 KB`, serta menyelaraskan ulang kunci riwayat & bookmark ketika file terindeks ulang oleh `MediaStore`.
+
+---
+
 ## [1.1.0] — Navigasi 3 Tab, Pencarian Auto-Keyboard, Pustaka Pro, & Changelog APK
 
 ### Ditambahkan

@@ -70,6 +70,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -522,15 +523,21 @@ private fun PdfPageItem(
 ) {
     var dimension by remember(pageIndex) { mutableStateOf(PdfPageDimension(595, 842)) }
     var bitmap by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
+    var renderFailed by remember(pageIndex) { mutableStateOf(false) }
+    var retryTrigger by remember(pageIndex) { mutableIntStateOf(0) }
 
     LaunchedEffect(pageIndex) {
         dimension = viewModel.getPageDimension(pageIndex)
     }
 
-    LaunchedEffect(pageIndex, targetRenderWidthPx) {
+    LaunchedEffect(pageIndex, targetRenderWidthPx, retryTrigger) {
+        renderFailed = false
         val rendered = viewModel.renderPage(pageIndex, targetRenderWidthPx)
         if (rendered != null) {
             bitmap = rendered
+            renderFailed = false
+        } else if (bitmap == null || bitmap?.isRecycled == true) {
+            renderFailed = true
         }
     }
 
@@ -559,11 +566,27 @@ private fun PdfPageItem(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "Memuat halaman ${pageIndex + 1}...",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (nightMode) Color(0xFF94A3B8) else Color(0xFF64748B)
-                )
+                if (renderFailed) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Gagal memuat halaman ${pageIndex + 1}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (nightMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+                        )
+                        TextButton(onClick = { retryTrigger++ }) {
+                            Text("Coba Lagi")
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "Memuat halaman ${pageIndex + 1}...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (nightMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+                    )
+                }
             }
         }
     }

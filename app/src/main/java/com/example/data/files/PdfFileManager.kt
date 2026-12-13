@@ -12,6 +12,8 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -21,6 +23,8 @@ class PdfFileScanner(private val context: Context) {
         val results = LinkedHashMap<String, PdfDocumentItem>()
         val seenPaths = HashSet<String>()
         val volumeRoots = discoverStorageVolumeRoots()
+        val appCacheCanonical = runCatching { context.cacheDir.canonicalPath.lowercase() }.getOrNull()
+        val extCacheCanonical = runCatching { context.externalCacheDir?.canonicalPath?.lowercase() }.getOrNull()
 
         // 1. Scan MediaStore.Files for all accessible PDF files (no folder exclusion)
         try {
@@ -61,6 +65,7 @@ class PdfFileScanner(private val context: Context) {
                 } else -1
 
                 while (cursor.moveToNext()) {
+                    currentCoroutineContext().ensureActive()
                     val id = cursor.getLong(idCol)
                     val name = cursor.getString(nameCol) ?: continue
                     val size = cursor.getLong(sizeCol)
@@ -69,10 +74,17 @@ class PdfFileScanner(private val context: Context) {
 
                     val relPath = if (relPathCol >= 0) cursor.getString(relPathCol).orEmpty() else ""
                     val rawPath = if (dataCol >= 0) cursor.getString(dataCol) else null
-                    val validLocalPath = rawPath?.takeIf { path ->
-                        val f = File(path)
-                        f.exists() && f.isFile
+                    val lowerRawPath = rawPath?.replace('\\', '/')?.lowercase()
+                    if (lowerRawPath != null && isExcludedInternalOrRestrictedPath(lowerRawPath, appCacheCanonical, extCacheCanonical)) {
+                        continue
                     }
+
+                    val rawFile = rawPath?.let { File(it) }
+                    if (rawFile != null && !rawFile.exists() && rawFile.parentFile?.canRead() == true) {
+                        // Stale ghost entry in MediaStore for an already-deleted file
+                        continue
+                    }
+                    val validLocalPath = rawFile?.takeIf { f -> f.exists() && f.isFile }?.absolutePath
 
                     val pathForLabel = validLocalPath ?: "$relPath$name"
                     val isRemovable = validLocalPath?.let { p ->
@@ -154,7 +166,7 @@ class PdfFileScanner(private val context: Context) {
         results.values.sortedByDescending { it.lastModifiedMs }
     }
 
-    private fun walkVolumeForPdfs(
+    private suspend fun walkVolumeForPdfs(
         dir: File,
         isRemovableVolume: Boolean,
         depth: Int,
@@ -162,6 +174,7 @@ class PdfFileScanner(private val context: Context) {
         seenPaths: MutableSet<String>,
         results: MutableMap<String, PdfDocumentItem>
     ) {
+        currentCoroutineContext().ensureActive()
         if (depth > MAX_WALK_DEPTH) return
         val canonicalDir = try {
             dir.canonicalPath
@@ -172,9 +185,31 @@ class PdfFileScanner(private val context: Context) {
 
         val children = dir.listFiles() ?: return
         for (child in children) {
+            currentCoroutineContext().ensureActive()
             val childName = child.name
-            if (child.isDirectory) {
-                if (shouldSkipDirectory(childName, child.absolutePath)) continue
+            if (childName.endsWith(".pdf", ignoreCase = true)) {
+                if (child.isFile && child.length() > 0L) {
+                    val canonicalFile = try {
+                        child.canonicalPath
+                    } catch (_: Exception) {
+                        child.absolutePath
+                    }
+                    val pathKey = normalizePathKey(canonicalFile)
+                    if (!seenPaths.add(pathKey)) continue
+
+                    val docKey = "file_${IntentPdfImporter.shortSha256(pathKey)}"
+                    results[docKey] = PdfDocumentItem(
+                        docKey = docKey,
+                        title = childName,
+                        uriString = Uri.fromFile(child).toString(),
+                        localPath = canonicalFile,
+                        sizeBytes = child.length(),
+                        lastModifiedMs = child.lastModified(),
+                        folderLabel = classifyFolderLabel(canonicalFile, isRemovableVolume)
+                    )
+                }
+            } else if (child.isDirectory) {
+                if (shouldSkipDirectory(childName, child.absolutePath, depth)) continue
                 walkVolumeForPdfs(
                     dir = child,
                     isRemovableVolume = isRemovableVolume,
@@ -183,38 +218,20 @@ class PdfFileScanner(private val context: Context) {
                     seenPaths = seenPaths,
                     results = results
                 )
-            } else if (child.isFile && child.length() > 0L && childName.endsWith(".pdf", ignoreCase = true)) {
-                val canonicalFile = try {
-                    child.canonicalPath
-                } catch (_: Exception) {
-                    child.absolutePath
-                }
-                val pathKey = normalizePathKey(canonicalFile)
-                if (!seenPaths.add(pathKey)) continue
-
-                val docKey = "file_${IntentPdfImporter.shortSha256(pathKey)}"
-                results[docKey] = PdfDocumentItem(
-                    docKey = docKey,
-                    title = childName,
-                    uriString = Uri.fromFile(child).toString(),
-                    localPath = canonicalFile,
-                    sizeBytes = child.length(),
-                    lastModifiedMs = child.lastModified(),
-                    folderLabel = classifyFolderLabel(canonicalFile, isRemovableVolume)
-                )
             }
         }
     }
 
-    private fun shouldSkipDirectory(dirName: String, fullPath: String): Boolean {
-        if (dirName.startsWith(".")) return true
-        val lowerName = dirName.lowercase()
-        if (lowerName == "lost.dir" || lowerName == "trash") return true
-        val normalized = fullPath.replace('\\', '/').lowercase()
-        // Android/data and Android/obb are restricted by OS & contain app caches; keep Android/media (WhatsApp/Telegram)
-        if (normalized.endsWith("/android/data") || normalized.endsWith("/android/obb")) {
+    private fun isExcludedInternalOrRestrictedPath(
+        normalizedLowerPath: String,
+        appCacheCanonical: String?,
+        extCacheCanonical: String?
+    ): Boolean {
+        if (normalizedLowerPath.contains("/android/data/") || normalizedLowerPath.contains("/android/obb/")) {
             return true
         }
+        if (appCacheCanonical != null && normalizedLowerPath.startsWith(appCacheCanonical)) return true
+        if (extCacheCanonical != null && normalizedLowerPath.startsWith(extCacheCanonical)) return true
         return false
     }
 
@@ -325,6 +342,62 @@ class PdfFileScanner(private val context: Context) {
 
     companion object {
         private const val MAX_WALK_DEPTH = 12
+
+        private val TOP_LEVEL_NON_PDF_DIRS = setOf(
+            "dcim",
+            "pictures",
+            "movies",
+            "music",
+            "alarms",
+            "notifications",
+            "ringtones",
+            "podcasts",
+            "audiobooks",
+            "recordings"
+        )
+
+        private val MESSENGER_MEDIA_ONLY_DIRS = setOf(
+            "whatsapp images",
+            "whatsapp video",
+            "whatsapp audio",
+            "whatsapp voice notes",
+            "whatsapp animated gifs",
+            "whatsapp stickers",
+            "whatsapp profile photos",
+            "whatsapp statuses",
+            "whatsapp backups",
+            "whatsapp business images",
+            "whatsapp business video",
+            "whatsapp business audio",
+            "whatsapp business voice notes",
+            "whatsapp business animated gifs",
+            "whatsapp business stickers",
+            "telegram images",
+            "telegram video",
+            "telegram audio",
+            "telegram stories",
+            "thumbnails"
+        )
+
+        fun shouldSkipDirectory(dirName: String, fullPath: String, depth: Int = 0): Boolean {
+            if (dirName.startsWith(".")) return true
+            val lowerName = dirName.lowercase()
+            if (lowerName == "lost.dir" || lowerName == "trash" || lowerName == "\$recycle.bin") {
+                return true
+            }
+            if (depth == 0 && lowerName in TOP_LEVEL_NON_PDF_DIRS) {
+                return true
+            }
+            if (lowerName in MESSENGER_MEDIA_ONLY_DIRS) {
+                return true
+            }
+            val normalized = fullPath.replace('\\', '/').lowercase()
+            // Android/data and Android/obb are restricted by OS & contain app caches; keep Android/media (WhatsApp/Telegram)
+            if (normalized.endsWith("/android/data") || normalized.endsWith("/android/obb")) {
+                return true
+            }
+            return false
+        }
 
         fun classifyFolderLabel(path: String, isRemovableVolume: Boolean = false): String {
             val normalized = path.replace('\\', '/')

@@ -42,6 +42,16 @@ data class ChangelogReleaseEntry(
 object AppChangelogCatalog {
     val entries: List<ChangelogReleaseEntry> = listOf(
         ChangelogReleaseEntry(
+            version = "1.1.1",
+            title = "Perbaikan Bug Loading Terjebak & Pindai Lebih Cepat",
+            highlights = listOf(
+                "Memperbaiki bug indikator loading di Pustaka maupun ruang baca yang kadang terus berputar dan tidak berhenti.",
+                "Mencegah pemindaian ganda saat membuka aplikasi serta mempercepat pindai folder dengan melewati folder foto/video/stiker yang tidak berisi PDF.",
+                "Menjamin seluruh overlay unduhan, impor tautan, dan pembukaan PDF selalu berhenti rapi bila terjadi kendala memori atau jaringan.",
+                "Menjaga nama PDF dan data ukuran file pada Riwayat Terakhir Dibaca tidak tertimpa 0 KB saat dibuka lewat Bookmark."
+            )
+        ),
+        ChangelogReleaseEntry(
             version = "1.1.0",
             title = "Navigasi 3 Tab, Pencarian Instan, & Pustaka Pro",
             highlights = listOf(

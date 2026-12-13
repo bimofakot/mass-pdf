@@ -72,64 +72,98 @@ class PdfRenderEngine(private val context: Context) {
         renderMutex.withLock {
             closeInternal()
 
-            val validation = when {
-                localFile != null -> PdfValidator.validateFile(localFile)
-                uri != null -> PdfValidator.validateUriHeader(context, uri)
-                else -> PdfValidationResult.Invalid("Sumber dokumen PDF tidak ditemukan.")
-            }
-            if (validation is PdfValidationResult.Invalid) {
-                return@withLock PdfOpenResult.Error(validation.message)
+            val readableLocal = localFile?.takeIf { it.exists() && it.isFile && it.canRead() }
+            val fallbackUri = uri?.takeIf {
+                it.toString().isNotBlank() && !it.scheme.equals("file", ignoreCase = true)
             }
 
-            try {
-                val pfd = when {
-                    localFile != null -> ParcelFileDescriptor.open(
-                        localFile,
-                        ParcelFileDescriptor.MODE_READ_ONLY
-                    )
-                    uri != null -> context.contentResolver.openFileDescriptor(uri, "r")
-                    else -> null
-                } ?: return@withLock PdfOpenResult.Error(
-                    "Tidak dapat mengakses file PDF. Pastikan file masih tersedia."
-                )
-
-                val renderer = PdfRenderer(pfd)
-                if (renderer.pageCount <= 0) {
-                    renderer.close()
-                    pfd.close()
-                    return@withLock PdfOpenResult.Error("Dokumen PDF ini tidak memiliki halaman.")
-                }
-
-                parcelFileDescriptor = pfd
-                pdfRenderer = renderer
-                currentDocKey = docKey
-                pageDimensions.clear()
-
-                // Pre-measure first page synchronously so initial viewport ratio is exact
-                renderer.openPage(0).use { firstPage ->
-                    pageDimensions[0] = PdfPageDimension(firstPage.width, firstPage.height)
-                }
-
-                PdfOpenResult.Success(
+            if (readableLocal != null) {
+                val localAttempt = openValidatedDescriptor(
                     docKey = docKey,
-                    pageCount = renderer.pageCount
+                    validate = { PdfValidator.validateFile(readableLocal) },
+                    openPfd = {
+                        ParcelFileDescriptor.open(
+                            readableLocal,
+                            ParcelFileDescriptor.MODE_READ_ONLY
+                        )
+                    }
                 )
-            } catch (e: SecurityException) {
-                closeInternal()
-                PdfOpenResult.Error(
-                    "PDF ini dikunci kata sandi atau terenkripsi. Mass PDF belum bisa membuka PDF berpassword."
-                )
-            } catch (e: IOException) {
-                closeInternal()
-                PdfOpenResult.Error(
-                    "File PDF tidak dapat dibuka karena rusak atau formatnya tidak didukung."
-                )
-            } catch (e: Exception) {
-                closeInternal()
-                PdfOpenResult.Error(
-                    "Terjadi kendala saat membuka dokumen PDF ini."
-                )
+                if (localAttempt is PdfOpenResult.Success || fallbackUri == null) {
+                    return@withLock localAttempt
+                }
             }
+
+            val targetUri = uri?.takeIf { it.toString().isNotBlank() }
+                ?: return@withLock PdfOpenResult.Error("Sumber dokumen PDF tidak ditemukan.")
+
+            openValidatedDescriptor(
+                docKey = docKey,
+                validate = { PdfValidator.validateUriHeader(context, targetUri) },
+                openPfd = { context.contentResolver.openFileDescriptor(targetUri, "r") }
+            )
+        }
+    }
+
+    private fun openValidatedDescriptor(
+        docKey: String,
+        validate: () -> PdfValidationResult,
+        openPfd: () -> ParcelFileDescriptor?
+    ): PdfOpenResult {
+        val validation = try {
+            validate()
+        } catch (_: Throwable) {
+            PdfValidationResult.Invalid("Gagal membaca dokumen PDF.")
+        }
+        if (validation is PdfValidationResult.Invalid) {
+            return PdfOpenResult.Error(validation.message)
+        }
+
+        return try {
+            val pfd = openPfd() ?: return PdfOpenResult.Error(
+                "Tidak dapat mengakses file PDF. Pastikan file masih tersedia."
+            )
+
+            val renderer = PdfRenderer(pfd)
+            if (renderer.pageCount <= 0) {
+                renderer.close()
+                pfd.close()
+                return PdfOpenResult.Error("Dokumen PDF ini tidak memiliki halaman.")
+            }
+
+            parcelFileDescriptor = pfd
+            pdfRenderer = renderer
+            currentDocKey = docKey
+            pageDimensions.clear()
+
+            // Pre-measure first page synchronously so initial viewport ratio is exact
+            renderer.openPage(0).use { firstPage ->
+                pageDimensions[0] = PdfPageDimension(firstPage.width, firstPage.height)
+            }
+
+            PdfOpenResult.Success(
+                docKey = docKey,
+                pageCount = renderer.pageCount
+            )
+        } catch (e: SecurityException) {
+            closeInternal()
+            PdfOpenResult.Error(
+                "PDF ini dikunci kata sandi atau terenkripsi. Mass PDF belum bisa membuka PDF berpassword."
+            )
+        } catch (e: IOException) {
+            closeInternal()
+            PdfOpenResult.Error(
+                "File PDF tidak dapat dibuka karena rusak atau formatnya tidak didukung."
+            )
+        } catch (_: OutOfMemoryError) {
+            closeInternal()
+            PdfOpenResult.Error(
+                "Memori perangkat tidak cukup untuk membuka dokumen PDF ini."
+            )
+        } catch (_: Throwable) {
+            closeInternal()
+            PdfOpenResult.Error(
+                "Terjadi kendala saat membuka dokumen PDF ini."
+            )
         }
     }
 
@@ -195,7 +229,7 @@ class PdfRenderEngine(private val context: Context) {
             } catch (_: OutOfMemoryError) {
                 bitmapCache.evictAll()
                 null
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 null
             } finally {
                 try {
@@ -242,9 +276,8 @@ class PdfRenderEngine(private val context: Context) {
             var pfd: ParcelFileDescriptor? = null
             var renderer: PdfRenderer? = null
             return try {
-                val file = localPath?.let { File(it) }?.takeIf { it.exists() && it.isFile }
-                pfd = if (file != null) {
-                    if (PdfValidator.validateFile(file) !is PdfValidationResult.Valid) return -1
+                val file = localPath?.let { File(it) }?.takeIf { it.exists() && it.isFile && it.canRead() }
+                pfd = if (file != null && PdfValidator.validateFile(file) is PdfValidationResult.Valid) {
                     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 } else {
                     val uri = Uri.parse(uriString)
@@ -256,7 +289,7 @@ class PdfRenderEngine(private val context: Context) {
 
                 renderer = PdfRenderer(pfd)
                 renderer.pageCount.takeIf { it > 0 } ?: -1
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 -1
             } finally {
                 try {

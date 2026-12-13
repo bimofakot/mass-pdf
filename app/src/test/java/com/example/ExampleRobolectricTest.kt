@@ -473,13 +473,93 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `version bump and offline changelog catalog reflect 1_1_0`() {
-        assertEquals("1.1.0", BuildConfig.VERSION_NAME)
-        assertEquals(6, BuildConfig.VERSION_CODE)
+    fun `scanner skips non-PDF media folders while preserving WhatsApp Documents and Telegram`() {
+        assertTrue(PdfFileScanner.shouldSkipDirectory("WhatsApp Stickers", "/storage/emulated/0/WhatsApp/Media/WhatsApp Stickers", depth = 3))
+        assertTrue(PdfFileScanner.shouldSkipDirectory("WhatsApp Images", "/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images", depth = 5))
+        assertTrue(PdfFileScanner.shouldSkipDirectory("DCIM", "/storage/emulated/0/DCIM", depth = 0))
+        assertTrue(PdfFileScanner.shouldSkipDirectory("data", "/storage/emulated/0/Android/data", depth = 1))
+
+        assertFalse(PdfFileScanner.shouldSkipDirectory("WhatsApp Documents", "/storage/emulated/0/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents", depth = 5))
+        assertFalse(PdfFileScanner.shouldSkipDirectory("Telegram Documents", "/storage/emulated/0/Telegram/Telegram Documents", depth = 1))
+        assertFalse(PdfFileScanner.shouldSkipDirectory("Download", "/storage/emulated/0/Download", depth = 0))
+        assertFalse(PdfFileScanner.shouldSkipDirectory("Documents", "/storage/emulated/0/Documents", depth = 0))
+        assertFalse(PdfFileScanner.shouldSkipDirectory("media", "/storage/emulated/0/Android/media", depth = 1))
+    }
+
+    @Test
+    fun `syncScannedPdfs reconciles history and bookmarks when docKey transitions to media index`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = MassPdfDatabase.getInstance(context)
+            val repo = PdfRepository(db.massPdfDao())
+
+            val pdfFile = File(context.filesDir, "Reindex_Check.pdf").apply { writeText("%PDF-1.4\n...") }
+            val oldKey = "file_old_hash_123"
+            val newMediaKey = "media_9991"
+
+            repo.saveReadingProgress(
+                docKey = oldKey,
+                title = pdfFile.name,
+                uriString = Uri.fromFile(pdfFile).toString(),
+                localPath = pdfFile.absolutePath,
+                lastPage = 7,
+                totalPages = 20,
+                fileSizeBytes = pdfFile.length(),
+                sourceLabel = "Dokumen"
+            )
+            repo.toggleBookmark(
+                docKey = oldKey,
+                docTitle = pdfFile.name,
+                uriString = Uri.fromFile(pdfFile).toString(),
+                localPath = pdfFile.absolutePath,
+                pageIndex = 7,
+                totalPages = 20
+            )
+
+            val scannedAsMedia = PdfDocumentItem(
+                docKey = newMediaKey,
+                title = pdfFile.name,
+                uriString = "content://media/external/file/9991",
+                localPath = pdfFile.absolutePath,
+                sizeBytes = pdfFile.length(),
+                lastModifiedMs = pdfFile.lastModified(),
+                folderLabel = "Dokumen"
+            )
+            repo.syncScannedPdfs(listOf(scannedAsMedia), pruneExternallyDeleted = true)
+
+            val migratedHistory = repo.getHistoryByKey(newMediaKey)
+            assertEquals(7, migratedHistory?.lastPage)
+            assertNull(repo.getHistoryByKey(oldKey))
+
+            val migratedBookmarks = repo.bookmarksForDocument(newMediaKey).first()
+            assertEquals(1, migratedBookmarks.size)
+            assertEquals(7, migratedBookmarks.first().pageIndex)
+
+            repo.deleteDocumentEntries(newMediaKey)
+            pdfFile.delete()
+        }
+    }
+
+    @Test
+    fun `render engine returns Error cleanly instead of hanging when source file is missing or invalid`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val engine = PdfRenderEngine(context)
+            val missing = File(context.cacheDir, "does_not_exist.pdf")
+            val result = engine.openDocument("missing_doc", missing, null)
+            assertTrue(result is com.example.pdf.PdfOpenResult.Error)
+            engine.close()
+        }
+    }
+
+    @Test
+    fun `version bump and offline changelog catalog reflect 1_1_1`() {
+        assertEquals("1.1.1", BuildConfig.VERSION_NAME)
+        assertEquals(7, BuildConfig.VERSION_CODE)
 
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.1.0", entries.first().version)
+        assertEquals("1.1.1", entries.first().version)
         assertTrue(entries.all { it.highlights.isNotEmpty() })
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
     }

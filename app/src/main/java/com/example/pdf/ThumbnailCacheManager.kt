@@ -77,9 +77,8 @@ class ThumbnailCacheManager(private val context: Context) {
         var renderer: PdfRenderer? = null
         var page: PdfRenderer.Page? = null
         return try {
-            val file = localPath?.let { File(it) }?.takeIf { it.exists() }
-            if (file != null) {
-                if (PdfValidator.validateFile(file) !is PdfValidationResult.Valid) return null
+            val file = localPath?.let { File(it) }?.takeIf { it.exists() && it.isFile && it.canRead() }
+            if (file != null && PdfValidator.validateFile(file) is PdfValidationResult.Valid) {
                 pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             } else {
                 val uri = Uri.parse(uriString)
@@ -113,10 +112,10 @@ class ThumbnailCacheManager(private val context: Context) {
 
             page.render(bitmap, renderRect, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bitmap
-        } catch (_: Exception) {
-            null
         } catch (_: OutOfMemoryError) {
             memoryCache.evictAll()
+            null
+        } catch (_: Throwable) {
             null
         } finally {
             try {

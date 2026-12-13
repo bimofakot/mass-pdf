@@ -21,6 +21,12 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Riwayat Basis Saat Ini
 
+### [x] v1.1.1 [Patch] — Perbaikan Bug Loading Tidak Berhenti & Stabilitas Pemindai *(Selesai)*
+- [x] Mengatasi pemindaian ganda saat app dibuka (`onAppLaunched` vs `onAppResumed`), membungkus seluruh status *loading* dalam `try/finally`, serta memisahkan state gestur *Pull-to-Refresh* di `LibraryScreen`.
+- [x] Mempercepat `PdfFileScanner` (cek ekstensi `.pdf` lebih dulu, lewati folder media murni seperti *WhatsApp Stickers/Images* dan `DCIM`, saring entri `MediaStore` hantu/cache, dan dukungan `ensureActive()`).
+- [x] Mengatasi *race condition* `closeDocument()` vs `openDocument()` di `ReaderViewModel`, menambah *fallback* `content://` URI, perlindungan `Throwable`/`OutOfMemoryError`, serta tombol *Coba Lagi* pada halaman gagal render.
+- [x] Memperbaiki `openBookmarkItem` agar tidak menimpa ukuran file/sumber pada `reading_history`, dan menyelaraskan ulang `docKey` riwayat/bookmark saat indeks `MediaStore` berubah.
+
 ### [x] v1.0.4 [Patch] — Pemasang Native & Gradle Terbaru *(Selesai)*
 - [x] Mengalihkan pemasangan APK pembaruan ke `PackageInstaller.Session` dengan fallback `FileProvider` serta `UpdateInstallReceiver`.
 - [x] Menyaring sisa tag HTML, tautan markdown, dan teks teknis pada catatan rilis aplikasi.

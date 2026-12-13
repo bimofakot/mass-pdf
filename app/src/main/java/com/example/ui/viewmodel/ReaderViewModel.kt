@@ -13,6 +13,7 @@ import com.example.data.prefs.UserPreferencesRepository
 import com.example.pdf.PdfOpenResult
 import com.example.pdf.PdfPageDimension
 import com.example.pdf.PdfRenderEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -69,6 +70,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private var activeInitialPageOverride: Int? = null
     private var totalPagesCount: Int = 0
     private var openJob: Job? = null
+    private var closeJob: Job? = null
     private var bookmarkObserverJob: Job? = null
     private var saveProgressJob: Job? = null
 
@@ -81,39 +83,53 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         openJob?.cancel()
+        val pendingClose = closeJob
+        _uiState.value = ReaderUiState.Loading(item.title)
+        _controlsVisible.value = true
+        activeInitialPageOverride = initialPageOverride
+
         openJob = viewModelScope.launch {
-            _uiState.value = ReaderUiState.Loading(item.title)
-            _controlsVisible.value = true
-            activeInitialPageOverride = initialPageOverride
+            try {
+                pendingClose?.join()
 
-            val localFile = item.localPath?.let { File(it) }?.takeIf { it.exists() }
-            val uri = Uri.parse(item.uriString)
-
-            when (val result = renderEngine.openDocument(item.docKey, localFile, uri)) {
-                is PdfOpenResult.Error -> {
-                    activeDocument = null
-                    _uiState.value = ReaderUiState.Error(result.message)
+                val localFile = item.localPath?.let { File(it) }?.takeIf {
+                    it.exists() && it.isFile && it.canRead()
                 }
-                is PdfOpenResult.Success -> {
-                    activeDocument = item
-                    totalPagesCount = result.pageCount
-
-                    val savedPage = initialPageOverride
-                        ?: pdfRepository.getHistoryByKey(item.docKey)?.lastPage
-                        ?: 0
-
-                    val startPage = savedPage.coerceIn(0, (result.pageCount - 1).coerceAtLeast(0))
-                    _currentPage.value = startPage
-
-                    observeBookmarks(item.docKey)
-                    persistProgress(item, startPage, result.pageCount)
-
-                    _uiState.value = ReaderUiState.Ready(
-                        document = item,
-                        totalPages = result.pageCount,
-                        initialScrollPage = startPage
-                    )
+                val uri = item.uriString.takeIf { it.isNotBlank() }?.let {
+                    runCatching { Uri.parse(it) }.getOrNull()
                 }
+
+                when (val result = renderEngine.openDocument(item.docKey, localFile, uri)) {
+                    is PdfOpenResult.Error -> {
+                        activeDocument = null
+                        _uiState.value = ReaderUiState.Error(result.message)
+                    }
+                    is PdfOpenResult.Success -> {
+                        activeDocument = item
+                        totalPagesCount = result.pageCount
+
+                        val savedPage = initialPageOverride
+                            ?: runCatching { pdfRepository.getHistoryByKey(item.docKey)?.lastPage }.getOrNull()
+                            ?: 0
+
+                        val startPage = savedPage.coerceIn(0, (result.pageCount - 1).coerceAtLeast(0))
+                        _currentPage.value = startPage
+
+                        observeBookmarks(item.docKey)
+                        persistProgress(item, startPage, result.pageCount)
+
+                        _uiState.value = ReaderUiState.Ready(
+                            document = item,
+                            totalPages = result.pageCount,
+                            initialScrollPage = startPage
+                        )
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                activeDocument = null
+                _uiState.value = ReaderUiState.Error("Terjadi kendala saat membuka dokumen PDF ini.")
             }
         }
     }
@@ -229,12 +245,19 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun closeDocument() {
-        openJob?.cancel()
+        val pendingOpen = openJob
+        pendingOpen?.cancel()
+        openJob = null
         bookmarkObserverJob?.cancel()
+        saveProgressJob?.cancel()
         activeDocument = null
         activeInitialPageOverride = null
+        totalPagesCount = 0
         _uiState.value = ReaderUiState.Idle
-        viewModelScope.launch {
+        val previousClose = closeJob
+        closeJob = viewModelScope.launch {
+            previousClose?.join()
+            pendingOpen?.join()
             renderEngine.close()
         }
     }
