@@ -553,13 +553,13 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `version bump and offline changelog catalog reflect 1_2_0`() {
-        assertEquals("1.2.0", BuildConfig.VERSION_NAME)
-        assertEquals(8, BuildConfig.VERSION_CODE)
+    fun `version bump and offline changelog catalog reflect 1_2_1`() {
+        assertEquals("1.2.1", BuildConfig.VERSION_NAME)
+        assertEquals(9, BuildConfig.VERSION_CODE)
 
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.2.0", entries.first().version)
+        assertEquals("1.2.1", entries.first().version)
         assertTrue(entries.all { it.highlights.isNotEmpty() })
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
     }
@@ -640,5 +640,58 @@ class ExampleRobolectricTest {
         assertTrue(rect.right in 315..345)
         assertTrue(rect.bottom in 475..505)
         withContent.recycle()
+    }
+
+    @Test
+    fun `reader zoom math keeps focal point anchored and clamps pan cleanly`() {
+        // Horizontal: double-tap on right edge (x = 1000 on 1000px viewport) at 2x zoom
+        val hZoomRight = com.example.ui.components.ReaderZoomMath.computeHorizontalZoomAndPan(
+            oldScale = 1f,
+            newScale = 2f,
+            oldPanX = 0f,
+            oldPanY = 0f,
+            focalX = 1000f,
+            focalY = 1000f,
+            panDeltaX = 0f,
+            panDeltaY = 0f,
+            viewportWidthPx = 1000f,
+            viewportHeightPx = 2000f,
+            contentWidthPx = 1000f,
+            contentHeightPx = 1400f
+        )
+        assertEquals(-500f, hZoomRight.panX, 0.01f)
+        assertEquals(0f, hZoomRight.panY, 0.01f)
+
+        // Vertical: pinch at y = 400 from 1x to 2x scrolls forward by 200px so y=400 stays under finger
+        val vZoom = com.example.ui.components.ReaderZoomMath.computeVerticalZoomAndScroll(
+            oldScale = 1f,
+            newScale = 2f,
+            oldPanX = 0f,
+            focalX = 750f,
+            focalY = 400f,
+            panDeltaX = 0f,
+            panDeltaY = 0f,
+            viewportWidthPx = 1000f
+        )
+        assertEquals(-250f, vZoom.panX, 0.01f)
+        assertEquals(200f, vZoom.scrollDeltaPx, 0.01f)
+
+        // Reset to 1x zeroes pan offsets
+        val hReset = com.example.ui.components.ReaderZoomMath.computeHorizontalZoomAndPan(
+            oldScale = 2f,
+            newScale = 1f,
+            oldPanX = -300f,
+            oldPanY = 200f,
+            focalX = 500f,
+            focalY = 1000f,
+            panDeltaX = 0f,
+            panDeltaY = 0f,
+            viewportWidthPx = 1000f,
+            viewportHeightPx = 2000f,
+            contentWidthPx = 1000f,
+            contentHeightPx = 1400f
+        )
+        assertEquals(0f, hReset.panX, 0.01f)
+        assertEquals(0f, hReset.panY, 0.01f)
     }
 }

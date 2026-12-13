@@ -12,7 +12,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -29,8 +32,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -61,11 +64,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -76,7 +83,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.files.PdfDocumentItem
 import com.example.data.prefs.ReaderColorTheme
 import com.example.data.prefs.ReaderScrollMode
-import com.example.data.prefs.UserPreferencesRepository
 import com.example.pdf.PdfPageDimension
 import com.example.pdf.PdfRenderEngine
 import com.example.ui.components.BookmarkNoteDialog
@@ -85,6 +91,7 @@ import com.example.ui.components.PdfDetailInfoDialog
 import com.example.ui.components.ReaderBottomThumbBar
 import com.example.ui.components.ReaderBrightnessDialog
 import com.example.ui.components.ReaderTopBar
+import com.example.ui.components.ReaderZoomMath
 import com.example.ui.viewmodel.ReaderUiState
 import com.example.ui.viewmodel.ReaderViewModel
 import kotlinx.coroutines.launch
@@ -267,9 +274,17 @@ fun ReaderScreen(
 
                 var panOffsetX by remember { mutableFloatStateOf(0f) }
                 var panOffsetY by remember { mutableFloatStateOf(0f) }
+                var viewportWidthPxState by remember { mutableFloatStateOf(1080f) }
+                var viewportHeightPxState by remember { mutableFloatStateOf(1920f) }
+                var activePageAspectRatio by remember { mutableFloatStateOf(0.707f) }
 
                 val latestZoomScale by rememberUpdatedState(zoomScale)
                 val latestScrollMode by rememberUpdatedState(scrollMode)
+
+                LaunchedEffect(currentPage, autoCropMargins) {
+                    val dim = viewModel.getPageDimension(currentPage)
+                    activePageAspectRatio = dim.aspectRatio.coerceIn(0.35f, 3f)
+                }
 
                 LaunchedEffect(zoomScale) {
                     if (zoomScale <= 1.01f) {
@@ -315,64 +330,139 @@ fun ReaderScreen(
                     }
                 }
 
+                fun applyZoomAndPan(
+                    targetScale: Float,
+                    focalPoint: Offset,
+                    panDelta: Offset
+                ) {
+                    val oldScale = latestZoomScale
+                    val newScale = targetScale.coerceIn(
+                        ReaderViewModel.MIN_ZOOM_SCALE,
+                        ReaderViewModel.MAX_ZOOM_SCALE
+                    )
+                    val vw = viewportWidthPxState.coerceAtLeast(1f)
+                    val vh = viewportHeightPxState.coerceAtLeast(1f)
+
+                    if (latestScrollMode == ReaderScrollMode.VERTICAL) {
+                        val res = ReaderZoomMath.computeVerticalZoomAndScroll(
+                            oldScale = oldScale,
+                            newScale = newScale,
+                            oldPanX = panOffsetX,
+                            focalX = focalPoint.x,
+                            focalY = focalPoint.y,
+                            panDeltaX = panDelta.x,
+                            panDeltaY = panDelta.y,
+                            viewportWidthPx = vw
+                        )
+                        panOffsetX = res.panX
+                        panOffsetY = 0f
+                        viewModel.setZoomScale(newScale)
+                        if (abs(res.scrollDeltaPx) > 0.05f) {
+                            listState.dispatchRawDelta(res.scrollDeltaPx)
+                        }
+                    } else {
+                        val maxPageH = (vh - 48f).coerceAtLeast(240f)
+                        val fitW = minOf((vw - 24f).coerceAtLeast(200f), maxPageH * activePageAspectRatio)
+                        val fitH = fitW / activePageAspectRatio
+                        val res = ReaderZoomMath.computeHorizontalZoomAndPan(
+                            oldScale = oldScale,
+                            newScale = newScale,
+                            oldPanX = panOffsetX,
+                            oldPanY = panOffsetY,
+                            focalX = focalPoint.x,
+                            focalY = focalPoint.y,
+                            panDeltaX = panDelta.x,
+                            panDeltaY = panDelta.y,
+                            viewportWidthPx = vw,
+                            viewportHeightPx = vh,
+                            contentWidthPx = fitW,
+                            contentHeightPx = fitH
+                        )
+                        panOffsetX = res.panX
+                        panOffsetY = res.panY
+                        viewModel.setZoomScale(newScale)
+                    }
+                }
+
+                val latestApplyZoom by rememberUpdatedState(::applyZoomAndPan)
+
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                        .clipToBounds()
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onTap = { viewModel.toggleControls() },
-                                onDoubleTap = {
-                                    if (latestZoomScale > 1.1f) {
-                                        viewModel.resetZoom()
-                                        panOffsetX = 0f
-                                        panOffsetY = 0f
+                                onDoubleTap = { tapOffset ->
+                                    val target = if (latestZoomScale > 1.1f) {
+                                        ReaderViewModel.MIN_ZOOM_SCALE
                                     } else {
-                                        viewModel.setZoomScale(2f)
+                                        2f
                                     }
+                                    latestApplyZoom(target, tapOffset, Offset.Zero)
                                 }
                             )
                         }
                         .pointerInput(Unit) {
+                            val touchSlop = viewConfiguration.touchSlop
                             awaitEachGesture {
-                                var gestureActive = true
-                                while (gestureActive) {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                var pastTouchSlop = false
+                                var totalPan = Offset.Zero
+                                var isMultiTouch = false
+                                val velocityTracker = VelocityTracker()
+
+                                while (true) {
                                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    val pressedCount = event.changes.count { it.pressed }
-                                    if (pressedCount == 0) {
-                                        gestureActive = false
-                                    } else if (pressedCount >= 2) {
+                                    val pressed = event.changes.filter { it.pressed }
+                                    if (pressed.isEmpty()) {
+                                        if (pastTouchSlop && !isMultiTouch &&
+                                            latestScrollMode == ReaderScrollMode.VERTICAL &&
+                                            latestZoomScale > 1.02f
+                                        ) {
+                                            val vel = velocityTracker.calculateVelocity()
+                                            if (abs(vel.y) > 80f) {
+                                                scope.launch {
+                                                    listState.animateScrollBy(-vel.y / latestZoomScale * 0.25f)
+                                                }
+                                            }
+                                        }
+                                        break
+                                    }
+
+                                    if (pressed.size >= 2) {
+                                        isMultiTouch = true
+                                        pastTouchSlop = true
                                         val zoomChange = event.calculateZoom()
                                         val panChange = event.calculatePan()
-                                        val nextScale = (latestZoomScale * zoomChange).coerceIn(
-                                            ReaderViewModel.MIN_ZOOM_SCALE,
-                                            ReaderViewModel.MAX_ZOOM_SCALE
-                                        )
-                                        viewModel.setZoomScale(nextScale)
-                                        val maxPanX = (size.width * (nextScale - 1f)) / 2f
-                                        val maxPanY = (size.height * (nextScale - 1f)) / 2f
-                                        if (nextScale <= 1.01f) {
-                                            panOffsetX = 0f
-                                            panOffsetY = 0f
-                                        } else {
-                                            panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
-                                            if (latestScrollMode == ReaderScrollMode.HORIZONTAL) {
-                                                panOffsetY = (panOffsetY + panChange.y).coerceIn(-maxPanY, maxPanY)
-                                            }
+                                        val centroid = event.calculateCentroid(useCurrent = true)
+                                        if (zoomChange != 1f || panChange != Offset.Zero) {
+                                            latestApplyZoom(
+                                                (latestZoomScale * zoomChange).coerceIn(
+                                                    ReaderViewModel.MIN_ZOOM_SCALE,
+                                                    ReaderViewModel.MAX_ZOOM_SCALE
+                                                ),
+                                                centroid,
+                                                panChange
+                                            )
                                         }
                                         event.changes.forEach { it.consume() }
                                     } else if (latestZoomScale > 1.02f) {
+                                        val change = pressed.first()
                                         val panChange = event.calculatePan()
-                                        val maxPanX = (size.width * (latestZoomScale - 1f)) / 2f
-                                        val maxPanY = (size.height * (latestZoomScale - 1f)) / 2f
-                                        if (latestScrollMode == ReaderScrollMode.HORIZONTAL) {
-                                            if (abs(panChange.x) > 0.5f || abs(panChange.y) > 0.5f) {
-                                                panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
-                                                panOffsetY = (panOffsetY + panChange.y).coerceIn(-maxPanY, maxPanY)
+                                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                        if (!pastTouchSlop) {
+                                            totalPan += panChange
+                                            if (totalPan.getDistance() > touchSlop) {
+                                                pastTouchSlop = true
+                                                latestApplyZoom(latestZoomScale, change.position, totalPan)
                                                 event.changes.forEach { it.consume() }
                                             }
-                                        } else if (abs(panChange.x) > abs(panChange.y) * 1.1f && abs(panChange.x) > 0.5f) {
-                                            panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
+                                        } else {
+                                            if (panChange != Offset.Zero) {
+                                                latestApplyZoom(latestZoomScale, change.position, panChange)
+                                            }
                                             event.changes.forEach { it.consume() }
                                         }
                                     }
@@ -381,8 +471,16 @@ fun ReaderScreen(
                         }
                 ) {
                     val density = LocalDensity.current
-                    val viewportWidthPx = with(density) { maxWidth.toPx() }.roundToInt().coerceAtLeast(360)
                     val containerMaxWidth = maxWidth
+                    val containerMaxHeight = maxHeight
+                    val viewportWidthPx = with(density) { containerMaxWidth.toPx() }.coerceAtLeast(360f)
+                    val viewportHeightPx = with(density) { containerMaxHeight.toPx() }.coerceAtLeast(360f)
+
+                    LaunchedEffect(viewportWidthPx, viewportHeightPx) {
+                        viewportWidthPxState = viewportWidthPx
+                        viewportHeightPxState = viewportHeightPx
+                    }
+
                     val renderBucketScale = when {
                         zoomScale >= 2.2f -> 2.5f
                         zoomScale >= 1.4f -> 1.75f
@@ -393,16 +491,25 @@ fun ReaderScreen(
                         .coerceIn(360, PdfRenderEngine.MAX_RENDER_WIDTH_PX)
 
                     if (scrollMode == ReaderScrollMode.VERTICAL) {
+                        val extraBottomPadDp = if (zoomScale > 1.01f) {
+                            containerMaxHeight * (1f - 1f / zoomScale)
+                        } else {
+                            0.dp
+                        }
                         LazyColumn(
                             state = listState,
+                            userScrollEnabled = zoomScale <= 1.02f,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
+                                    transformOrigin = TransformOrigin(0.5f, 0f)
+                                    scaleX = zoomScale
+                                    scaleY = zoomScale
                                     translationX = panOffsetX
                                 },
                             contentPadding = PaddingValues(
                                 top = 16.dp,
-                                bottom = 148.dp
+                                bottom = 148.dp + extraBottomPadDp
                             ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -413,7 +520,8 @@ fun ReaderScreen(
                             ) { pageIdx ->
                                 PdfPageItem(
                                     pageIndex = pageIdx,
-                                    baseWidthDp = containerMaxWidth * zoomScale,
+                                    maxWidthDp = (containerMaxWidth - 12.dp).coerceAtLeast(160.dp),
+                                    maxHeightDp = null,
                                     targetRenderWidthPx = targetRenderWidthPx,
                                     readerColorTheme = readerColorTheme,
                                     autoCropMargins = autoCropMargins,
@@ -422,6 +530,8 @@ fun ReaderScreen(
                             }
                         }
                     } else {
+                        val maxPageWidthDp = (containerMaxWidth - 12.dp).coerceAtLeast(160.dp)
+                        val maxPageHeightDp = (containerMaxHeight - 24.dp).coerceAtLeast(180.dp)
                         HorizontalPager(
                             state = pagerState,
                             userScrollEnabled = zoomScale <= 1.02f,
@@ -431,20 +541,29 @@ fun ReaderScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .clipToBounds()
                                     .graphicsLayer {
+                                        transformOrigin = TransformOrigin.Center
+                                        scaleX = zoomScale
+                                        scaleY = zoomScale
                                         translationX = panOffsetX
                                         translationY = panOffsetY
-                                    }
-                                    .padding(vertical = 12.dp),
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 PdfPageItem(
                                     pageIndex = pageIdx,
-                                    baseWidthDp = containerMaxWidth * zoomScale,
+                                    maxWidthDp = maxPageWidthDp,
+                                    maxHeightDp = maxPageHeightDp,
                                     targetRenderWidthPx = targetRenderWidthPx,
                                     readerColorTheme = readerColorTheme,
                                     autoCropMargins = autoCropMargins,
-                                    viewModel = viewModel
+                                    viewModel = viewModel,
+                                    onAspectRatioResolved = { ratio ->
+                                        if (pageIdx == currentPage) {
+                                            activePageAspectRatio = ratio
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -492,6 +611,7 @@ fun ReaderScreen(
                     exit = fadeOut() + slideOutVertically { it },
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
+                    val viewportCenter = Offset(viewportWidthPxState / 2f, viewportHeightPxState / 2f)
                     ReaderBottomThumbBar(
                         currentPage = currentPage,
                         totalPages = state.totalPages,
@@ -501,13 +621,27 @@ fun ReaderScreen(
                         readerColorTheme = readerColorTheme,
                         scrollMode = scrollMode,
                         onScrubToPage = { target -> jumpToPage(target) },
-                        onZoomOut = viewModel::zoomOut,
-                        onResetZoom = {
-                            viewModel.resetZoom()
-                            panOffsetX = 0f
-                            panOffsetY = 0f
+                        onZoomOut = {
+                            applyZoomAndPan(
+                                targetScale = zoomScale - ReaderViewModel.ZOOM_STEP,
+                                focalPoint = viewportCenter,
+                                panDelta = Offset.Zero
+                            )
                         },
-                        onZoomIn = viewModel::zoomIn,
+                        onResetZoom = {
+                            applyZoomAndPan(
+                                targetScale = ReaderViewModel.MIN_ZOOM_SCALE,
+                                focalPoint = viewportCenter,
+                                panDelta = Offset.Zero
+                            )
+                        },
+                        onZoomIn = {
+                            applyZoomAndPan(
+                                targetScale = zoomScale + ReaderViewModel.ZOOM_STEP,
+                                focalPoint = viewportCenter,
+                                panDelta = Offset.Zero
+                            )
+                        },
                         onSelectColorTheme = viewModel::setReaderColorTheme,
                         onToggleScrollMode = viewModel::toggleScrollMode
                     )
@@ -579,11 +713,13 @@ fun ReaderScreen(
 @Composable
 private fun PdfPageItem(
     pageIndex: Int,
-    baseWidthDp: Dp,
+    maxWidthDp: Dp,
+    maxHeightDp: Dp?,
     targetRenderWidthPx: Int,
     readerColorTheme: ReaderColorTheme,
     autoCropMargins: Boolean,
-    viewModel: ReaderViewModel
+    viewModel: ReaderViewModel,
+    onAspectRatioResolved: ((Float) -> Unit)? = null
 ) {
     var dimension by remember(pageIndex) { mutableStateOf(PdfPageDimension(595, 842)) }
     var bitmap by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
@@ -611,7 +747,21 @@ private fun PdfPageItem(
     } else {
         dimension.aspectRatio.coerceIn(0.35f, 3f)
     }
-    val pageHeightDp = baseWidthDp / activeAspectRatio
+
+    LaunchedEffect(activeAspectRatio) {
+        onAspectRatioResolved?.invoke(activeAspectRatio)
+    }
+
+    val (pageWidthDp, pageHeightDp) = if (maxHeightDp != null) {
+        val candidateHeight = maxWidthDp / activeAspectRatio
+        if (candidateHeight <= maxHeightDp) {
+            maxWidthDp to candidateHeight
+        } else {
+            (maxHeightDp * activeAspectRatio).coerceAtMost(maxWidthDp) to maxHeightDp
+        }
+    } else {
+        maxWidthDp to (maxWidthDp / activeAspectRatio)
+    }
 
     val pageBg = when (readerColorTheme) {
         ReaderColorTheme.LIGHT -> Color.White
@@ -631,9 +781,8 @@ private fun PdfPageItem(
 
     Surface(
         modifier = Modifier
-            .requiredWidth(baseWidthDp)
-            .height(pageHeightDp)
-            .padding(horizontal = 6.dp),
+            .width(pageWidthDp)
+            .height(pageHeightDp),
         color = pageBg,
         shadowElevation = 2.dp
     ) {
@@ -642,7 +791,7 @@ private fun PdfPageItem(
                 bitmap = currentBitmap.asImageBitmap(),
                 contentDescription = "Halaman ${pageIndex + 1}",
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillWidth,
+                contentScale = ContentScale.FillBounds,
                 colorFilter = activeColorFilter
             )
         } else {

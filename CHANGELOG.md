@@ -14,6 +14,15 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.2.1] — Perbaikan Akurasi Zoom & Gestur Ruang Baca
+
+### Diperbaiki & Ditingkatkan
+- Mengganti logika pembesaran halaman di `ReaderScreen` ke transformasi layer berbasis titik fokus (*focal-point*) (`ReaderZoomMath`) sehingga posisi teks di bawah jari tetap terkunci akurat saat mencubit dua jari, mengetuk dua kali, maupun menekan tombol `-` / `100%` / `+`.
+- Menyelaraskan posisi gulir vertikal `LazyColumn` (`TransformOrigin(0.5f, 0f)` + `dispatchRawDelta`) dan batas geser halaman pada mode Geser Horizontal (`HorizontalPager`) agar halaman tidak melompat atau terpotong saat diperbesar.
+- Menambahkan pemisahan *touch slop* pada gestur sentuh agar ketukan kontrol, ketuk dua kali, dan geser satu jari saat zoom terasa responsif dan bebas konflik.
+
+---
+
 ## [1.2.0] — Rombakan Ruang Baca, Mode Sepia, & Catatan Bookmark
 
 ### Ditambahkan

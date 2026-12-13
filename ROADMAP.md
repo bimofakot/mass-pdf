@@ -21,6 +21,11 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Riwayat Basis Saat Ini
 
+### [x] v1.2.1 [Patch] — Perbaikan Akurasi Zoom & Gestur Ruang Baca *(Selesai)*
+- [x] Memperbaiki pembesaran halaman di `ReaderScreen` menggunakan transformasi `graphicsLayer` berbasis titik fokus (*focal-point*) melalui `ReaderZoomMath` untuk mode Vertikal maupun Geser Horizontal.
+- [x] Menyelaraskan posisi gulir vertikal `LazyColumn` dan batas geser halaman `HorizontalPager` saat zoom berubah lewat gestur cubit, ketuk dua kali, maupun tombol `-` / `100%` / `+`.
+- [x] Memisahkan ambang *touch slop* dan momentum gulir satu jari saat diperbesar serta menambahkan unit test `ReaderZoomMath`.
+
 ### [x] v1.1.1 [Patch] — Perbaikan Bug Loading Tidak Berhenti & Stabilitas Pemindai *(Selesai)*
 - [x] Mengatasi pemindaian ganda saat app dibuka (`onAppLaunched` vs `onAppResumed`), membungkus seluruh status *loading* dalam `try/finally`, serta memisahkan state gestur *Pull-to-Refresh* di `LibraryScreen`.
 - [x] Mempercepat `PdfFileScanner` (cek ekstensi `.pdf` lebih dulu, lewati folder media murni seperti *WhatsApp Stickers/Images* dan `DCIM`, saring entri `MediaStore` hantu/cache, dan dukungan `ensureActive()`).

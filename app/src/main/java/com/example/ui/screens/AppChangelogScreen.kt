@@ -42,6 +42,15 @@ data class ChangelogReleaseEntry(
 object AppChangelogCatalog {
     val entries: List<ChangelogReleaseEntry> = listOf(
         ChangelogReleaseEntry(
+            version = "1.2.1",
+            title = "Perbaikan Akurasi Zoom & Gestur Ruang Baca",
+            highlights = listOf(
+                "Memperbaiki bug zoom agar selalu mengunci titik fokus tepat di bawah jari saat mencubit, mengetuk dua kali, maupun memakai tombol - / 100% / +.",
+                "Menghilangkan efek halaman bergeser atau melompat mendadak saat melakukan zoom pada mode gulir Vertikal maupun Geser Horizontal.",
+                "Memperhalus pemisahan antara ketukan, gulir satu jari saat diperbesar, dan penyelarasan ukuran halaman agar proporsi PDF tetap presisi."
+            )
+        ),
+        ChangelogReleaseEntry(
             version = "1.2.0",
             title = "Rombakan Ruang Baca, Mode Sepia, & Catatan Bookmark",
             highlights = listOf(
