@@ -319,5 +319,24 @@ class ExampleRobolectricTest {
             ```
         """.trimIndent()
         assertNull(AppUpdateManager.formatReleaseNotes(boilerplateOnly))
+
+        val htmlAndLinkNoise = """
+            <!-- comment -->
+            ### Diperbaiki & Ditingkatkan
+            - Lihat [peta jalan](https://example.com) untuk detail.
+            ---
+            <details open>
+            <summary>Verifikasi Keamanan (SHA-256)</summary>
+            Mass-PDF-Terbaru.apk:
+            ${"c".repeat(64)}
+            </details>
+        """.trimIndent()
+        val sanitized = AppUpdateManager.formatReleaseNotes(htmlAndLinkNoise)
+        assertTrue(sanitized != null && sanitized.contains("• Lihat peta jalan untuk detail."))
+        assertFalse(sanitized!!.contains("https://example.com"))
+        assertFalse(sanitized.contains("<details"))
+        assertFalse(sanitized.contains("<summary"))
+        assertFalse(sanitized.contains("---"))
+        assertFalse(sanitized.contains("c".repeat(64)))
     }
 }

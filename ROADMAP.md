@@ -21,6 +21,11 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Riwayat Basis Saat Ini
 
+### [x] v1.0.4 [Patch] — Pemasang Native & Gradle Terbaru *(Selesai)*
+- [x] Mengalihkan pemasangan APK pembaruan ke `PackageInstaller.Session` dengan fallback `FileProvider` serta `UpdateInstallReceiver`.
+- [x] Menyaring sisa tag HTML, tautan markdown, dan teks teknis pada catatan rilis aplikasi.
+- [x] Memperbarui Gradle Wrapper ke `9.9.4` untuk menghilangkan notice out-of-date di GitHub Actions.
+
 ### [x] v1.0.3 [Patch] — Catatan Pembaruan Rapi & Informatif *(Selesai)*
 - [x] Menghubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md`.
 - [x] Membersihkan teks teknis pada popup update dan menampilkan perbandingan versi terpasang ke versi terbaru.

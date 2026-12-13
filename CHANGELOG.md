@@ -25,6 +25,15 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.0.4] — Pemasangan Pembaruan Lebih Praktis & Pesan Rilis Bersih
+
+### Diperbaiki & Ditingkatkan
+- Pemasangan pembaruan di dalam aplikasi kini memakai pemasang bawaan Android langsung tanpa membungkus ulang lewat pemasang eksternal.
+- Catatan pembaruan disaring lebih ketat agar tidak lagi menampilkan kode, tautan, atau teks teknis yang membingungkan.
+- Penjelasan singkat mengenai pemindaian keamanan bawaan sistem Android saat memperbarui aplikasi.
+
+---
+
 ## [1.0.3] — Catatan Pembaruan Rapi & Informatif
 
 ### Diperbaiki & Ditingkatkan

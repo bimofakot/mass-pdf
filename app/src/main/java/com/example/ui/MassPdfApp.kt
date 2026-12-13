@@ -425,7 +425,7 @@ fun MassPdfApp(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Pengguna Samsung: jika pemasangan ditolak, matikan sebentar opsi Pemblokir Otomatis.",
+                        text = "Pemindaian keamanan oleh Android/Play Protect saat memasang pembaruan APK adalah wajar. Pengguna Samsung: nonaktifkan sebentar Pemblokir Otomatis jika pemasangan ditolak.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

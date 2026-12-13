@@ -89,6 +89,9 @@
             </intent-filter>
 
         </activity>
+        <receiver
+            android:name="com.example.update.UpdateInstallReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

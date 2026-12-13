@@ -1,7 +1,9 @@
 package com.example.update
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -154,7 +156,12 @@ class AppUpdateManager(
                         "Rilis $remoteVersion tidak menyertakan checksum keamanan SHA-256."
                     )
 
-                val isLegacyAutoNotes = release.body?.contains("What's Changed", ignoreCase = true) == true
+                val isLegacyAutoNotes = release.body?.lineSequence()?.any { raw ->
+                    val trimmed = raw.trim()
+                    trimmed.startsWith("## What's Changed", ignoreCase = true) ||
+                        trimmed.startsWith("### What's Changed", ignoreCase = true) ||
+                        trimmed.equals("What's Changed", ignoreCase = true)
+                } == true
                 val rawNotes = if (isLegacyAutoNotes) null else formatReleaseNotes(release.body)
                 val finalNotes = rawNotes
                     ?: fetchChangelogNotesForTag(remoteVersion)
@@ -540,6 +547,54 @@ class AppUpdateManager(
     }
 
     fun launchApkInstaller(apkFile: File): Boolean {
+        val sessionLaunched = runCatching {
+            val packageInstaller = context.packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL
+            ).apply {
+                setAppPackageName(EXPECTED_PACKAGE_NAME)
+                setSize(apkFile.length())
+                setInstallReason(PackageManager.INSTALL_REASON_USER)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    setRequestUpdateOwnership(true)
+                }
+            }
+            val sessionId = packageInstaller.createSession(params)
+            packageInstaller.openSession(sessionId).use { session ->
+                session.openWrite("mass_pdf_update", 0, apkFile.length()).use { out ->
+                    apkFile.inputStream().use { input ->
+                        input.copyTo(out)
+                    }
+                    session.fsync(out)
+                }
+                val callbackIntent = Intent(context, UpdateInstallReceiver::class.java).apply {
+                    action = UpdateInstallReceiver.ACTION_INSTALL_RESULT
+                    putExtra(UpdateInstallReceiver.EXTRA_APK_PATH, apkFile.absolutePath)
+                }
+                val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                } else {
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                }
+                val statusIntent = PendingIntent.getBroadcast(
+                    context,
+                    sessionId,
+                    callbackIntent,
+                    pendingFlags
+                )
+                session.commit(statusIntent.intentSender)
+            }
+            true
+        }.getOrDefault(false)
+
+        if (sessionLaunched) return true
+        return launchLegacyViewInstaller(apkFile)
+    }
+
+    private fun launchLegacyViewInstaller(apkFile: File): Boolean {
         return try {
             val apkUri = FileProvider.getUriForFile(
                 context,
@@ -618,9 +673,14 @@ class AppUpdateManager(
         private const val GITHUB_LATEST_WEB_URL = "https://github.com/bimofakot/mass-pdf/releases/latest"
         private const val GITHUB_RELEASE_DOWNLOAD_BASE = "https://github.com/bimofakot/mass-pdf/releases/download"
         private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
-        private val DETAILS_BLOCK_REGEX = Regex("<details>[\\s\\S]*?</details>", RegexOption.IGNORE_CASE)
+        private val DETAILS_BLOCK_REGEX = Regex("<details\\b[^>]*>[\\s\\S]*?</details>", RegexOption.IGNORE_CASE)
+        private val HTML_COMMENT_REGEX = Regex("<!--[\\s\\S]*?-->")
+        private val HTML_TAG_REGEX = Regex("<[^>]+>")
         private val FENCED_CODE_REGEX = Regex("```[\\s\\S]*?```")
+        private val MARKDOWN_LINK_REGEX = Regex("\\[([^\\]]+)\\]\\([^)]+\\)")
+        private val HR_REGEX = Regex("^[-*_]{3,}$")
         private val TRAILING_PR_REF_REGEX = Regex("\\s+by\\s+@\\S+\\s+in\\s+https?://\\S+$", RegexOption.IGNORE_CASE)
+        private val TRAILING_URL_REGEX = Regex("\\s+https?://\\S+$", RegexOption.IGNORE_CASE)
 
         fun extractChangelogSection(changelogMarkdown: String, versionTag: String): String? {
             val cleanVersion = versionTag.trim().removePrefix("v").removePrefix("V")
@@ -648,38 +708,53 @@ class AppUpdateManager(
         fun formatReleaseNotes(rawBody: String?): String? {
             val source = rawBody?.trim()?.takeIf { it.isNotBlank() } ?: return null
             val withoutBoilerplateBlocks = source
+                .replace(HTML_COMMENT_REGEX, "")
                 .replace(DETAILS_BLOCK_REGEX, "")
                 .replace(FENCED_CODE_REGEX, "")
+                .replace(HTML_TAG_REGEX, "")
 
             val cleanedLines = mutableListOf<String>()
             for (rawLine in withoutBoilerplateBlocks.lines()) {
                 var line = rawLine.trim()
-                if (line.isBlank()) {
+                if (line.isBlank() || HR_REGEX.matches(line)) {
                     if (cleanedLines.isNotEmpty() && cleanedLines.last().isNotEmpty()) {
                         cleanedLines.add("")
                     }
                     continue
                 }
+                if (line.startsWith(">")) {
+                    line = line.removePrefix(">").trim()
+                    if (line.isBlank()) continue
+                }
+                val isBullet = line.startsWith("- ") || line.startsWith("* ")
                 if (line.startsWith("Rilis resmi", ignoreCase = true) ||
                     line.contains("Verifikasi Keamanan", ignoreCase = true) ||
-                    line.contains("SHA-256", ignoreCase = true) && line.length < 45 && !line.startsWith("-") && !line.startsWith("*") ||
+                    (!isBullet && (line.contains("SHA-256", ignoreCase = true) || line.contains("Checksum", ignoreCase = true))) ||
                     line.equals("Mass-PDF-Terbaru.apk:", ignoreCase = true) ||
                     line.equals("`Mass-PDF-Terbaru.apk`:", ignoreCase = true) ||
+                    line.equals("Mass-PDF-Terbaru.apk", ignoreCase = true) ||
                     SHA256_REGEX.matches(line) ||
                     line.startsWith("**Full Changelog**", ignoreCase = true) ||
                     line.startsWith("Full Changelog:", ignoreCase = true) ||
-                    line.contains("What's Changed", ignoreCase = true)
+                    line.contains("What's Changed", ignoreCase = true) ||
+                    line.contains("New Contributors", ignoreCase = true) ||
+                    line.startsWith("https://", ignoreCase = true) ||
+                    line.startsWith("http://", ignoreCase = true)
                 ) {
                     continue
                 }
 
-                // Clean inline markdown formatting
+                // Clean inline markdown formatting & links
                 line = line
+                    .replace(MARKDOWN_LINK_REGEX, "$1")
                     .replace("**", "")
                     .replace("__", "")
                     .replace("`", "")
                     .replace(TRAILING_PR_REF_REGEX, "")
+                    .replace(TRAILING_URL_REGEX, "")
                     .trim()
+
+                if (line.isBlank()) continue
 
                 if (line.startsWith("### ") || line.startsWith("## ")) {
                     val heading = line.removePrefix("### ").removePrefix("## ").trim().trimEnd(':')
