@@ -189,10 +189,11 @@ class PdfRenderEngine(private val context: Context) {
 
     suspend fun renderPage(
         pageIndex: Int,
-        targetWidthPx: Int
+        targetWidthPx: Int,
+        autoCropMargins: Boolean = false
     ): Bitmap? = withContext(Dispatchers.IO) {
         val clampedWidth = targetWidthPx.coerceIn(240, maxAllowedRenderWidthPx)
-        val cacheKey = "$currentDocKey:$pageIndex:$clampedWidth"
+        val cacheKey = "$currentDocKey:$pageIndex:$clampedWidth:${if (autoCropMargins) 1 else 0}"
 
         bitmapCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { cached ->
             return@withContext cached
@@ -207,6 +208,7 @@ class PdfRenderEngine(private val context: Context) {
             if (pageIndex !in 0 until renderer.pageCount) return@withLock null
 
             var page: PdfRenderer.Page? = null
+            var rawBitmap: Bitmap? = null
             try {
                 page = renderer.openPage(pageIndex)
                 val pWidth = page.width.coerceAtLeast(1)
@@ -218,18 +220,35 @@ class PdfRenderEngine(private val context: Context) {
                     .roundToInt()
                     .coerceIn(1, MAX_RENDER_HEIGHT_PX)
 
-                val bitmap = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(bitmap)
+                val rendered = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+                rawBitmap = rendered
+                val canvas = Canvas(rendered)
                 // Always fill solid white before rendering so transparent PDFs remain readable in dark mode
                 canvas.drawColor(Color.WHITE)
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                page.render(rendered, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
 
-                bitmapCache.put(cacheKey, bitmap)
-                bitmap
+                val finalBitmap = if (autoCropMargins) {
+                    cropWhiteMargins(rendered)
+                } else {
+                    rendered
+                }
+                if (finalBitmap !== rendered && !rendered.isRecycled) {
+                    rendered.recycle()
+                }
+                rawBitmap = null
+
+                bitmapCache.put(cacheKey, finalBitmap)
+                finalBitmap
             } catch (_: OutOfMemoryError) {
+                if (rawBitmap != null && !rawBitmap.isRecycled) {
+                    rawBitmap.recycle()
+                }
                 bitmapCache.evictAll()
                 null
             } catch (_: Throwable) {
+                if (rawBitmap != null && !rawBitmap.isRecycled) {
+                    rawBitmap.recycle()
+                }
                 null
             } finally {
                 try {
@@ -319,6 +338,85 @@ class PdfRenderEngine(private val context: Context) {
                 )
             )
             ColorFilter.colorMatrix(matrix)
+        }
+
+        /**
+         * Warm Sepia ColorMatrix mapping #FFFFFF paper -> #FBF0D9 cream book page
+         * and #000000 ink -> #451A03 rich espresso brown for comfortable long reading.
+         */
+        val SepiaModeColorFilter: ColorFilter by lazy {
+            val matrix = ColorMatrix(
+                floatArrayOf(
+                    182f / 255f, 0f, 0f, 0f, 69f,
+                    0f, 214f / 255f, 0f, 0f, 26f,
+                    0f, 0f, 214f / 255f, 0f, 3f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+            ColorFilter.colorMatrix(matrix)
+        }
+
+        internal fun computeContentCropRect(bitmap: Bitmap): android.graphics.Rect? {
+            val w = bitmap.width
+            val h = bitmap.height
+            if (w < 64 || h < 64) return null
+
+            val stepX = (w / 320).coerceIn(1, 4)
+            val stepY = (h / 420).coerceIn(1, 4)
+            val rowBuffer = IntArray(w)
+
+            var minX = w
+            var minY = h
+            var maxX = -1
+            var maxY = -1
+
+            var y = 0
+            while (y < h) {
+                bitmap.getPixels(rowBuffer, 0, w, 0, y, w, 1)
+                var x = 0
+                while (x < w) {
+                    val pixel = rowBuffer[x]
+                    val r = (pixel shr 16) and 0xFF
+                    val g = (pixel shr 8) and 0xFF
+                    val b = pixel and 0xFF
+                    // Non-near-white content pixel
+                    if (r < 244 || g < 244 || b < 244) {
+                        if (x < minX) minX = x
+                        if (x > maxX) maxX = x
+                        if (y < minY) minY = y
+                        if (y > maxY) maxY = y
+                    }
+                    x += stepX
+                }
+                y += stepY
+            }
+
+            if (maxX < minX || maxY < minY) return null
+
+            val padX = (w * 0.025f).roundToInt().coerceAtLeast(8)
+            val padY = (h * 0.025f).roundToInt().coerceAtLeast(8)
+            val left = (minX - padX).coerceAtLeast(0)
+            val top = (minY - padY).coerceAtLeast(0)
+            val right = (maxX + padX + 1).coerceAtMost(w)
+            val bottom = (maxY + padY + 1).coerceAtMost(h)
+
+            val cropW = right - left
+            val cropH = bottom - top
+            if (cropW < (w * 0.25f) || cropH < (h * 0.20f)) return null
+            if (cropW >= (w * 0.96f) && cropH >= (h * 0.96f)) return null
+
+            return android.graphics.Rect(left, top, right, bottom)
+        }
+
+        internal fun cropWhiteMargins(source: Bitmap): Bitmap {
+            val rect = computeContentCropRect(source) ?: return source
+            return try {
+                Bitmap.createBitmap(source, rect.left, rect.top, rect.width(), rect.height())
+            } catch (_: OutOfMemoryError) {
+                source
+            } catch (_: Throwable) {
+                source
+            }
         }
     }
 }

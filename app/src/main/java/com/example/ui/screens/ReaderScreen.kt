@@ -12,7 +12,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
@@ -22,48 +21,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.ScreenLockRotation
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.FindInPage
-import androidx.compose.material.icons.outlined.ScreenRotation
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -74,31 +57,34 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.files.PdfDocumentItem
+import com.example.data.prefs.ReaderColorTheme
+import com.example.data.prefs.ReaderScrollMode
+import com.example.data.prefs.UserPreferencesRepository
 import com.example.pdf.PdfPageDimension
 import com.example.pdf.PdfRenderEngine
+import com.example.ui.components.BookmarkNoteDialog
+import com.example.ui.components.JumpToPageDialog
+import com.example.ui.components.PdfDetailInfoDialog
+import com.example.ui.components.ReaderBottomThumbBar
+import com.example.ui.components.ReaderBrightnessDialog
+import com.example.ui.components.ReaderTopBar
 import com.example.ui.viewmodel.ReaderUiState
 import com.example.ui.viewmodel.ReaderViewModel
 import kotlinx.coroutines.launch
@@ -118,14 +104,22 @@ fun ReaderScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentPage by viewModel.currentPage.collectAsStateWithLifecycle()
     val controlsVisible by viewModel.controlsVisible.collectAsStateWithLifecycle()
-    val nightMode by viewModel.nightMode.collectAsStateWithLifecycle()
+    val readerColorTheme by viewModel.readerColorTheme.collectAsStateWithLifecycle()
+    val scrollMode by viewModel.scrollMode.collectAsStateWithLifecycle()
+    val autoCropMargins by viewModel.autoCropMargins.collectAsStateWithLifecycle()
+    val readerBrightness by viewModel.readerBrightness.collectAsStateWithLifecycle()
+    val zoomScale by viewModel.zoomScale.collectAsStateWithLifecycle()
     val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
     val orientationLocked by viewModel.orientationLocked.collectAsStateWithLifecycle()
     val bookmarkedPages by viewModel.bookmarkedPages.collectAsStateWithLifecycle()
+    val bookmarkedNotes by viewModel.bookmarkedNotes.collectAsStateWithLifecycle()
     val feedback by viewModel.readerFeedback.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var showJumpDialog by remember { mutableStateOf(false) }
+    var showBrightnessDialog by remember { mutableStateOf(false) }
+    var showBookmarkNoteDialog by remember { mutableStateOf(false) }
+    var showDocumentInfoDialog by remember { mutableStateOf(false) }
 
     BackHandler {
         viewModel.closeDocument()
@@ -168,7 +162,40 @@ fun ReaderScreen(
         }
     }
 
-    val canvasBackground = if (nightMode) Color(0xFF121212) else Color(0xFFE2E8F0)
+    DisposableEffect(readerBrightness, activity) {
+        if (activity != null) {
+            val attrs = activity.window.attributes
+            attrs.screenBrightness = if (readerBrightness < 0f) {
+                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            } else {
+                readerBrightness.coerceIn(0.05f, 1f)
+            }
+            activity.window.attributes = attrs
+        }
+        onDispose {
+            if (activity != null) {
+                val attrs = activity.window.attributes
+                attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                activity.window.attributes = attrs
+            }
+        }
+    }
+
+    val canvasBackground = when (readerColorTheme) {
+        ReaderColorTheme.LIGHT -> Color(0xFFE2E8F0)
+        ReaderColorTheme.SEPIA -> Color(0xFFEADBC0)
+        ReaderColorTheme.NIGHT -> Color(0xFF121212)
+    }
+    val statusTextColor = when (readerColorTheme) {
+        ReaderColorTheme.LIGHT -> Color(0xFF0F172A)
+        ReaderColorTheme.SEPIA -> Color(0xFF451A03)
+        ReaderColorTheme.NIGHT -> Color(0xFFE2E8F0)
+    }
+    val statusMutedColor = when (readerColorTheme) {
+        ReaderColorTheme.LIGHT -> Color(0xFF475569)
+        ReaderColorTheme.SEPIA -> Color(0xFF78350F)
+        ReaderColorTheme.NIGHT -> Color(0xFF94A3B8)
+    }
 
     Box(
         modifier = Modifier
@@ -187,7 +214,7 @@ fun ReaderScreen(
                     Text(
                         text = "Membuka ${document.title}...",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (nightMode) Color(0xFFE2E8F0) else Color(0xFF0F172A)
+                        color = statusTextColor
                     )
                 }
             }
@@ -209,13 +236,13 @@ fun ReaderScreen(
                     Text(
                         text = "Dokumen Tidak Dapat Dibuka",
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (nightMode) Color(0xFFE2E8F0) else Color(0xFF0F172A)
+                        color = statusTextColor
                     )
                     Text(
                         text = state.message,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
-                        color = if (nightMode) Color(0xFF94A3B8) else Color(0xFF475569)
+                        color = statusMutedColor
                     )
                     Button(
                         onClick = {
@@ -232,30 +259,76 @@ fun ReaderScreen(
                 val listState = rememberLazyListState(
                     initialFirstVisibleItemIndex = state.initialScrollPage
                 )
+                val pagerState = rememberPagerState(
+                    initialPage = state.initialScrollPage,
+                    pageCount = { state.totalPages }
+                )
                 val scope = rememberCoroutineScope()
 
-                var zoomScale by remember { mutableFloatStateOf(1f) }
                 var panOffsetX by remember { mutableFloatStateOf(0f) }
+                var panOffsetY by remember { mutableFloatStateOf(0f) }
+
+                val latestZoomScale by rememberUpdatedState(zoomScale)
+                val latestScrollMode by rememberUpdatedState(scrollMode)
+
+                LaunchedEffect(zoomScale) {
+                    if (zoomScale <= 1.01f) {
+                        panOffsetX = 0f
+                        panOffsetY = 0f
+                    }
+                }
 
                 val firstVisiblePage by remember {
                     derivedStateOf { listState.firstVisibleItemIndex }
                 }
-                LaunchedEffect(firstVisiblePage) {
-                    viewModel.onPageVisible(firstVisiblePage)
+                LaunchedEffect(firstVisiblePage, scrollMode) {
+                    if (scrollMode == ReaderScrollMode.VERTICAL) {
+                        viewModel.onPageVisible(firstVisiblePage)
+                    }
+                }
+
+                LaunchedEffect(pagerState.currentPage, scrollMode) {
+                    if (scrollMode == ReaderScrollMode.HORIZONTAL) {
+                        viewModel.onPageVisible(pagerState.currentPage)
+                    }
+                }
+
+                LaunchedEffect(scrollMode) {
+                    panOffsetX = 0f
+                    panOffsetY = 0f
+                    if (scrollMode == ReaderScrollMode.VERTICAL) {
+                        listState.scrollToItem(currentPage)
+                    } else {
+                        pagerState.scrollToPage(currentPage)
+                    }
+                }
+
+                fun jumpToPage(targetZeroBased: Int) {
+                    val target = targetZeroBased.coerceIn(0, (state.totalPages - 1).coerceAtLeast(0))
+                    scope.launch {
+                        if (scrollMode == ReaderScrollMode.VERTICAL) {
+                            listState.scrollToItem(target)
+                        } else {
+                            pagerState.scrollToPage(target)
+                        }
+                        viewModel.onPageVisible(target)
+                    }
                 }
 
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onTap = { viewModel.toggleControls() },
                                 onDoubleTap = {
-                                    if (zoomScale > 1.1f) {
-                                        zoomScale = 1f
+                                    if (latestZoomScale > 1.1f) {
+                                        viewModel.resetZoom()
                                         panOffsetX = 0f
+                                        panOffsetY = 0f
                                     } else {
-                                        zoomScale = 2f
+                                        viewModel.setZoomScale(2f)
                                     }
                                 }
                             )
@@ -271,20 +344,34 @@ fun ReaderScreen(
                                     } else if (pressedCount >= 2) {
                                         val zoomChange = event.calculateZoom()
                                         val panChange = event.calculatePan()
-                                        val nextScale = (zoomScale * zoomChange).coerceIn(1f, 3.5f)
-                                        zoomScale = nextScale
+                                        val nextScale = (latestZoomScale * zoomChange).coerceIn(
+                                            ReaderViewModel.MIN_ZOOM_SCALE,
+                                            ReaderViewModel.MAX_ZOOM_SCALE
+                                        )
+                                        viewModel.setZoomScale(nextScale)
                                         val maxPanX = (size.width * (nextScale - 1f)) / 2f
-                                        panOffsetX = if (nextScale <= 1.01f) {
-                                            0f
+                                        val maxPanY = (size.height * (nextScale - 1f)) / 2f
+                                        if (nextScale <= 1.01f) {
+                                            panOffsetX = 0f
+                                            panOffsetY = 0f
                                         } else {
-                                            (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
+                                            panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
+                                            if (latestScrollMode == ReaderScrollMode.HORIZONTAL) {
+                                                panOffsetY = (panOffsetY + panChange.y).coerceIn(-maxPanY, maxPanY)
+                                            }
                                         }
                                         event.changes.forEach { it.consume() }
-                                    } else if (zoomScale > 1.02f) {
+                                    } else if (latestZoomScale > 1.02f) {
                                         val panChange = event.calculatePan()
-                                        // Only consume dominant horizontal pan so vertical scroll stays fluid
-                                        if (abs(panChange.x) > abs(panChange.y) * 1.1f && abs(panChange.x) > 0.5f) {
-                                            val maxPanX = (size.width * (zoomScale - 1f)) / 2f
+                                        val maxPanX = (size.width * (latestZoomScale - 1f)) / 2f
+                                        val maxPanY = (size.height * (latestZoomScale - 1f)) / 2f
+                                        if (latestScrollMode == ReaderScrollMode.HORIZONTAL) {
+                                            if (abs(panChange.x) > 0.5f || abs(panChange.y) > 0.5f) {
+                                                panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
+                                                panOffsetY = (panOffsetY + panChange.y).coerceIn(-maxPanY, maxPanY)
+                                                event.changes.forEach { it.consume() }
+                                            }
+                                        } else if (abs(panChange.x) > abs(panChange.y) * 1.1f && abs(panChange.x) > 0.5f) {
                                             panOffsetX = (panOffsetX + panChange.x).coerceIn(-maxPanX, maxPanX)
                                             event.changes.forEach { it.consume() }
                                         }
@@ -295,6 +382,7 @@ fun ReaderScreen(
                 ) {
                     val density = LocalDensity.current
                     val viewportWidthPx = with(density) { maxWidth.toPx() }.roundToInt().coerceAtLeast(360)
+                    val containerMaxWidth = maxWidth
                     val renderBucketScale = when {
                         zoomScale >= 2.2f -> 2.5f
                         zoomScale >= 1.4f -> 1.75f
@@ -304,31 +392,61 @@ fun ReaderScreen(
                         .roundToInt()
                         .coerceIn(360, PdfRenderEngine.MAX_RENDER_WIDTH_PX)
 
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                translationX = panOffsetX
-                            },
-                        contentPadding = PaddingValues(
-                            top = 12.dp,
-                            bottom = 96.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        items(
-                            count = state.totalPages,
-                            key = { pageIdx -> "${state.document.docKey}_$pageIdx" }
+                    if (scrollMode == ReaderScrollMode.VERTICAL) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    translationX = panOffsetX
+                                },
+                            contentPadding = PaddingValues(
+                                top = 16.dp,
+                                bottom = 148.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            items(
+                                count = state.totalPages,
+                                key = { pageIdx -> "${state.document.docKey}_$pageIdx" }
+                            ) { pageIdx ->
+                                PdfPageItem(
+                                    pageIndex = pageIdx,
+                                    baseWidthDp = containerMaxWidth * zoomScale,
+                                    targetRenderWidthPx = targetRenderWidthPx,
+                                    readerColorTheme = readerColorTheme,
+                                    autoCropMargins = autoCropMargins,
+                                    viewModel = viewModel
+                                )
+                            }
+                        }
+                    } else {
+                        HorizontalPager(
+                            state = pagerState,
+                            userScrollEnabled = zoomScale <= 1.02f,
+                            beyondViewportPageCount = 1,
+                            modifier = Modifier.fillMaxSize()
                         ) { pageIdx ->
-                            PdfPageItem(
-                                pageIndex = pageIdx,
-                                baseWidthDp = maxWidth * zoomScale,
-                                targetRenderWidthPx = targetRenderWidthPx,
-                                nightMode = nightMode,
-                                viewModel = viewModel
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        translationX = panOffsetX
+                                        translationY = panOffsetY
+                                    }
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                PdfPageItem(
+                                    pageIndex = pageIdx,
+                                    baseWidthDp = containerMaxWidth * zoomScale,
+                                    targetRenderWidthPx = targetRenderWidthPx,
+                                    readerColorTheme = readerColorTheme,
+                                    autoCropMargins = autoCropMargins,
+                                    viewModel = viewModel
+                                )
+                            }
                         }
                     }
                 }
@@ -340,153 +458,61 @@ fun ReaderScreen(
                     exit = fadeOut() + slideOutVertically { -it },
                     modifier = Modifier.align(Alignment.TopCenter)
                 ) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                        tonalElevation = 4.dp,
-                        shadowElevation = 4.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    viewModel.closeDocument()
-                                    onClose()
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_back_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Tutup pembaca PDF"
-                                )
-                            }
-
-                            Text(
-                                text = state.document.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = 6.dp)
-                            )
-
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .clickable { showJumpDialog = true }
-                                    .testTag("page_indicator_pill")
-                            ) {
-                                Text(
-                                    text = "Hal ${currentPage + 1} / ${state.totalPages}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                                )
-                            }
-
-                            val isBookmarked = bookmarkedPages.contains(currentPage)
-                            IconButton(
-                                onClick = { viewModel.toggleBookmarkCurrentPage() },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_bookmark_button")
-                            ) {
-                                Icon(
-                                    imageVector = if (isBookmarked) {
-                                        Icons.Filled.Bookmark
-                                    } else {
-                                        Icons.Outlined.BookmarkBorder
-                                    },
-                                    contentDescription = if (isBookmarked) "Hapus bookmark" else "Tandai bookmark",
-                                    tint = if (isBookmarked) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    val isBookmarked = bookmarkedPages.contains(currentPage)
+                    val currentNote = bookmarkedNotes[currentPage].orEmpty()
+                    ReaderTopBar(
+                        documentTitle = state.document.title,
+                        currentPage = currentPage,
+                        totalPages = state.totalPages,
+                        isBookmarked = isBookmarked,
+                        hasBookmarkNote = currentNote.isNotBlank(),
+                        keepScreenOn = keepScreenOn,
+                        orientationLocked = orientationLocked,
+                        autoCropMargins = autoCropMargins,
+                        hasCustomBrightness = readerBrightness >= 0f,
+                        onBack = {
+                            viewModel.closeDocument()
+                            onClose()
+                        },
+                        onOpenJumpDialog = { showJumpDialog = true },
+                        onOpenBookmarkNoteDialog = { showBookmarkNoteDialog = true },
+                        onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+                        onToggleOrientationLock = viewModel::toggleOrientationLock,
+                        onToggleAutoCropMargins = viewModel::toggleAutoCropMargins,
+                        onOpenBrightnessDialog = { showBrightnessDialog = true },
+                        onShareDocument = viewModel::shareCurrentDocument,
+                        onShowDocumentInfo = { showDocumentInfoDialog = true }
+                    )
                 }
 
-                // Floating Thumb-Friendly Bottom Toolbar
+                // Floating Thumb-Friendly Bottom Bar
                 AnimatedVisibility(
                     visible = controlsVisible,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                        tonalElevation = 8.dp,
-                        shadowElevation = 8.dp,
-                        modifier = Modifier.testTag("reader_bottom_toolbar")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ToolbarActionButton(
-                                icon = if (nightMode) Icons.Filled.DarkMode else Icons.Outlined.DarkMode,
-                                label = "Malam",
-                                active = nightMode,
-                                testTag = "btn_night_mode",
-                                onClick = { viewModel.toggleNightMode() }
-                            )
-                            ToolbarActionButton(
-                                icon = Icons.Outlined.FindInPage,
-                                label = "Lompat",
-                                active = false,
-                                testTag = "btn_jump_page",
-                                onClick = { showJumpDialog = true }
-                            )
-                            ToolbarActionButton(
-                                icon = if (keepScreenOn) Icons.Filled.WbSunny else Icons.Outlined.WbSunny,
-                                label = "Nyala",
-                                active = keepScreenOn,
-                                testTag = "btn_keep_screen_on",
-                                onClick = { viewModel.toggleKeepScreenOn() }
-                            )
-                            ToolbarActionButton(
-                                icon = if (orientationLocked) {
-                                    Icons.Filled.ScreenLockRotation
-                                } else {
-                                    Icons.Outlined.ScreenRotation
-                                },
-                                label = "Rotasi",
-                                active = orientationLocked,
-                                testTag = "btn_lock_rotation",
-                                onClick = { viewModel.toggleOrientationLock() }
-                            )
-                            ToolbarActionButton(
-                                icon = Icons.Outlined.Share,
-                                label = "Bagikan",
-                                active = false,
-                                testTag = "btn_share_pdf",
-                                onClick = { viewModel.shareCurrentDocument() }
-                            )
-                        }
-                    }
+                    ReaderBottomThumbBar(
+                        currentPage = currentPage,
+                        totalPages = state.totalPages,
+                        zoomScale = zoomScale,
+                        minZoom = ReaderViewModel.MIN_ZOOM_SCALE,
+                        maxZoom = ReaderViewModel.MAX_ZOOM_SCALE,
+                        readerColorTheme = readerColorTheme,
+                        scrollMode = scrollMode,
+                        onScrubToPage = { target -> jumpToPage(target) },
+                        onZoomOut = viewModel::zoomOut,
+                        onResetZoom = {
+                            viewModel.resetZoom()
+                            panOffsetX = 0f
+                            panOffsetY = 0f
+                        },
+                        onZoomIn = viewModel::zoomIn,
+                        onSelectColorTheme = viewModel::setReaderColorTheme,
+                        onToggleScrollMode = viewModel::toggleScrollMode
+                    )
                 }
 
-                // Jump to Page Dialog
                 if (showJumpDialog) {
                     JumpToPageDialog(
                         currentPageOneBased = currentPage + 1,
@@ -494,10 +520,47 @@ fun ReaderScreen(
                         onDismiss = { showJumpDialog = false },
                         onJump = { targetZeroBased ->
                             showJumpDialog = false
-                            scope.launch {
-                                listState.scrollToItem(targetZeroBased)
-                            }
+                            jumpToPage(targetZeroBased)
                         }
+                    )
+                }
+
+                if (showBrightnessDialog) {
+                    ReaderBrightnessDialog(
+                        currentBrightness = readerBrightness,
+                        onBrightnessChange = viewModel::setReaderBrightness,
+                        onResetToSystem = viewModel::resetReaderBrightness,
+                        onDismiss = { showBrightnessDialog = false }
+                    )
+                }
+
+                if (showBookmarkNoteDialog) {
+                    val isExisting = bookmarkedPages.contains(currentPage)
+                    BookmarkNoteDialog(
+                        docTitle = state.document.title,
+                        pageOneBased = currentPage + 1,
+                        totalPages = state.totalPages,
+                        initialNote = bookmarkedNotes[currentPage].orEmpty(),
+                        isExistingBookmark = isExisting,
+                        onDismiss = { showBookmarkNoteDialog = false },
+                        onSave = { note ->
+                            showBookmarkNoteDialog = false
+                            viewModel.saveBookmarkWithNote(currentPage, note)
+                        },
+                        onDeleteBookmark = {
+                            showBookmarkNoteDialog = false
+                            viewModel.removeBookmark(currentPage)
+                        }
+                    )
+                }
+
+                if (showDocumentInfoDialog) {
+                    PdfDetailInfoDialog(
+                        document = state.document.copy(
+                            pageCount = maxOf(state.document.pageCount, state.totalPages)
+                        ),
+                        historyEntry = null,
+                        onDismiss = { showDocumentInfoDialog = false }
                     )
                 }
             }
@@ -508,7 +571,7 @@ fun ReaderScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 86.dp)
+                .padding(bottom = if (controlsVisible) 152.dp else 20.dp)
         )
     }
 }
@@ -516,9 +579,10 @@ fun ReaderScreen(
 @Composable
 private fun PdfPageItem(
     pageIndex: Int,
-    baseWidthDp: androidx.compose.ui.unit.Dp,
+    baseWidthDp: Dp,
     targetRenderWidthPx: Int,
-    nightMode: Boolean,
+    readerColorTheme: ReaderColorTheme,
+    autoCropMargins: Boolean,
     viewModel: ReaderViewModel
 ) {
     var dimension by remember(pageIndex) { mutableStateOf(PdfPageDimension(595, 842)) }
@@ -530,9 +594,9 @@ private fun PdfPageItem(
         dimension = viewModel.getPageDimension(pageIndex)
     }
 
-    LaunchedEffect(pageIndex, targetRenderWidthPx, retryTrigger) {
+    LaunchedEffect(pageIndex, targetRenderWidthPx, autoCropMargins, retryTrigger) {
         renderFailed = false
-        val rendered = viewModel.renderPage(pageIndex, targetRenderWidthPx)
+        val rendered = viewModel.renderPage(pageIndex, targetRenderWidthPx, autoCropMargins)
         if (rendered != null) {
             bitmap = rendered
             renderFailed = false
@@ -541,8 +605,29 @@ private fun PdfPageItem(
         }
     }
 
-    val pageHeightDp = baseWidthDp / dimension.aspectRatio.coerceIn(0.35f, 3f)
-    val pageBg = if (nightMode) Color(0xFF121212) else Color.White
+    val currentBitmap = bitmap
+    val activeAspectRatio = if (currentBitmap != null && !currentBitmap.isRecycled && currentBitmap.height > 0) {
+        (currentBitmap.width.toFloat() / currentBitmap.height.toFloat()).coerceIn(0.35f, 3f)
+    } else {
+        dimension.aspectRatio.coerceIn(0.35f, 3f)
+    }
+    val pageHeightDp = baseWidthDp / activeAspectRatio
+
+    val pageBg = when (readerColorTheme) {
+        ReaderColorTheme.LIGHT -> Color.White
+        ReaderColorTheme.SEPIA -> Color(0xFFFBF0D9)
+        ReaderColorTheme.NIGHT -> Color(0xFF121212)
+    }
+    val activeColorFilter = when (readerColorTheme) {
+        ReaderColorTheme.LIGHT -> null
+        ReaderColorTheme.SEPIA -> PdfRenderEngine.SepiaModeColorFilter
+        ReaderColorTheme.NIGHT -> PdfRenderEngine.NightModeColorFilter
+    }
+    val placeholderTextColor = when (readerColorTheme) {
+        ReaderColorTheme.LIGHT -> Color(0xFF64748B)
+        ReaderColorTheme.SEPIA -> Color(0xFF78350F)
+        ReaderColorTheme.NIGHT -> Color(0xFF94A3B8)
+    }
 
     Surface(
         modifier = Modifier
@@ -552,14 +637,13 @@ private fun PdfPageItem(
         color = pageBg,
         shadowElevation = 2.dp
     ) {
-        val currentBitmap = bitmap
         if (currentBitmap != null && !currentBitmap.isRecycled) {
             Image(
                 bitmap = currentBitmap.asImageBitmap(),
                 contentDescription = "Halaman ${pageIndex + 1}",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.FillWidth,
-                colorFilter = if (nightMode) PdfRenderEngine.NightModeColorFilter else null
+                colorFilter = activeColorFilter
             )
         } else {
             Box(
@@ -574,7 +658,7 @@ private fun PdfPageItem(
                         Text(
                             text = "Gagal memuat halaman ${pageIndex + 1}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (nightMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+                            color = placeholderTextColor
                         )
                         TextButton(onClick = { retryTrigger++ }) {
                             Text("Coba Lagi")
@@ -584,118 +668,10 @@ private fun PdfPageItem(
                     Text(
                         text = "Memuat halaman ${pageIndex + 1}...",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (nightMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+                        color = placeholderTextColor
                     )
                 }
             }
         }
     }
-}
-
-@Composable
-private fun ToolbarActionButton(
-    icon: ImageVector,
-    label: String,
-    active: Boolean,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    val bgColor = if (active) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        Color.Transparent
-    }
-    val contentColor = if (active) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(bgColor)
-            .clickable(onClick = onClick)
-            .minimumInteractiveComponentSize()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .testTag(testTag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = contentColor,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
-        )
-    }
-}
-
-@Composable
-private fun JumpToPageDialog(
-    currentPageOneBased: Int,
-    totalPages: Int,
-    onDismiss: () -> Unit,
-    onJump: (Int) -> Unit
-) {
-    var inputText by remember { mutableStateOf(currentPageOneBased.toString()) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    fun submit() {
-        val parsed = inputText.trim().toIntOrNull()
-        if (parsed == null || parsed !in 1..totalPages) {
-            errorMsg = "Masukkan angka antara 1 sampai $totalPages"
-        } else {
-            onJump(parsed - 1)
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Lompat ke Halaman") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Total dokumen ini $totalPages halaman.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = inputText,
-                    onValueChange = { value ->
-                        inputText = value.filter { it.isDigit() }
-                        errorMsg = null
-                    },
-                    label = { Text("Nomor halaman") },
-                    singleLine = true,
-                    isError = errorMsg != null,
-                    supportingText = errorMsg?.let { msg -> { Text(msg) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("jump_page_input")
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { submit() },
-                modifier = Modifier.testTag("confirm_jump_button")
-            ) {
-                Text("Buka")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Batal")
-            }
-        }
-    )
 }

@@ -539,6 +539,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateBookmarkNote(id: Long, note: String) {
+        viewModelScope.launch {
+            pdfRepository.updateBookmarkNoteById(id, note)
+            _snackbarMessage.value = if (note.isNotBlank()) {
+                "Catatan bookmark diperbarui."
+            } else {
+                "Catatan bookmark dihapus."
+            }
+        }
+    }
+
     fun renameDocument(
         doc: PdfDocumentItem,
         newName: String,

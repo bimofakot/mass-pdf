@@ -553,14 +553,92 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `version bump and offline changelog catalog reflect 1_1_1`() {
-        assertEquals("1.1.1", BuildConfig.VERSION_NAME)
-        assertEquals(7, BuildConfig.VERSION_CODE)
+    fun `version bump and offline changelog catalog reflect 1_2_0`() {
+        assertEquals("1.2.0", BuildConfig.VERSION_NAME)
+        assertEquals(8, BuildConfig.VERSION_CODE)
 
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.1.1", entries.first().version)
+        assertEquals("1.2.0", entries.first().version)
         assertTrue(entries.all { it.highlights.isNotEmpty() })
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
+    }
+
+    @Test
+    fun `reader preferences store color theme, scroll mode, auto crop, and brightness`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val prefs = UserPreferencesRepository(context)
+
+            prefs.setReaderColorTheme(com.example.data.prefs.ReaderColorTheme.SEPIA)
+            assertEquals(com.example.data.prefs.ReaderColorTheme.SEPIA, prefs.readerColorTheme.first())
+            assertFalse(prefs.nightReadingMode.first())
+
+            prefs.setReaderColorTheme(com.example.data.prefs.ReaderColorTheme.NIGHT)
+            assertTrue(prefs.nightReadingMode.first())
+
+            prefs.setReaderScrollMode(com.example.data.prefs.ReaderScrollMode.HORIZONTAL)
+            assertEquals(com.example.data.prefs.ReaderScrollMode.HORIZONTAL, prefs.readerScrollMode.first())
+
+            prefs.setReaderAutoCropMargins(true)
+            assertTrue(prefs.readerAutoCropMargins.first())
+
+            prefs.setReaderBrightness(0.65f)
+            assertEquals(0.65f, prefs.readerBrightness.first(), 0.001f)
+
+            prefs.setReaderBrightness(UserPreferencesRepository.SYSTEM_BRIGHTNESS)
+            assertEquals(UserPreferencesRepository.SYSTEM_BRIGHTNESS, prefs.readerBrightness.first(), 0.001f)
+        }
+    }
+
+    @Test
+    fun `bookmark repository upserts and updates bookmark notes`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = MassPdfDatabase.getInstance(context)
+            val repo = PdfRepository(db.massPdfDao())
+
+            val key = "note_test_doc"
+            repo.upsertBookmarkWithNote(
+                docKey = key,
+                docTitle = "Catatan_Ujian.pdf",
+                uriString = "file:///Catatan_Ujian.pdf",
+                localPath = null,
+                pageIndex = 3,
+                totalPages = 20,
+                note = "  Rumus integral bab 3  "
+            )
+
+            val saved = repo.getBookmark(key, 3)
+            assertEquals("Rumus integral bab 3", saved?.note)
+
+            repo.updateBookmarkNoteById(saved!!.id, "Revisi catatan")
+            val updated = repo.getBookmark(key, 3)
+            assertEquals("Revisi catatan", updated?.note)
+
+            repo.deleteDocumentEntries(key)
+        }
+    }
+
+    @Test
+    fun `auto crop computes content bounds and ignores blank white pages`() {
+        val blank = android.graphics.Bitmap.createBitmap(200, 300, android.graphics.Bitmap.Config.ARGB_8888)
+        blank.eraseColor(android.graphics.Color.WHITE)
+        assertNull(PdfRenderEngine.computeContentCropRect(blank))
+        blank.recycle()
+
+        val withContent = android.graphics.Bitmap.createBitmap(400, 600, android.graphics.Bitmap.Config.ARGB_8888)
+        withContent.eraseColor(android.graphics.Color.WHITE)
+        val canvas = android.graphics.Canvas(withContent)
+        val paint = android.graphics.Paint().apply { color = android.graphics.Color.BLACK }
+        canvas.drawRect(80f, 120f, 320f, 480f, paint)
+
+        val rect = PdfRenderEngine.computeContentCropRect(withContent)
+        assertTrue(rect != null)
+        assertTrue(rect!!.left in 60..85)
+        assertTrue(rect.top in 95..125)
+        assertTrue(rect.right in 315..345)
+        assertTrue(rect.bottom in 475..505)
+        withContent.recycle()
     }
 }

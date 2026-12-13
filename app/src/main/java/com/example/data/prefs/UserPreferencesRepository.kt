@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -22,6 +23,17 @@ enum class AppThemeMode(val label: String) {
     SYSTEM("Ikuti Sistem"),
     LIGHT("Terang"),
     DARK("Gelap")
+}
+
+enum class ReaderColorTheme(val label: String) {
+    LIGHT("Terang"),
+    SEPIA("Sepia Hangat"),
+    NIGHT("Mode Malam")
+}
+
+enum class ReaderScrollMode(val label: String) {
+    VERTICAL("Gulir Vertikal"),
+    HORIZONTAL("Geser Horizontal")
 }
 
 data class PendingUpdateData(
@@ -51,8 +63,30 @@ class UserPreferencesRepository(private val context: Context) {
         runCatching { AppThemeMode.valueOf(raw) }.getOrDefault(AppThemeMode.SYSTEM)
     }
 
-    val nightReadingMode: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_NIGHT_READING] ?: false
+    val readerColorTheme: Flow<ReaderColorTheme> = dataStore.data.map { prefs ->
+        val raw = prefs[KEY_READER_COLOR_THEME]
+        if (raw != null) {
+            runCatching { ReaderColorTheme.valueOf(raw) }.getOrDefault(ReaderColorTheme.LIGHT)
+        } else if (prefs[KEY_NIGHT_READING] == true) {
+            ReaderColorTheme.NIGHT
+        } else {
+            ReaderColorTheme.LIGHT
+        }
+    }
+
+    val nightReadingMode: Flow<Boolean> = readerColorTheme.map { it == ReaderColorTheme.NIGHT }
+
+    val readerScrollMode: Flow<ReaderScrollMode> = dataStore.data.map { prefs ->
+        val raw = prefs[KEY_READER_SCROLL_MODE] ?: ReaderScrollMode.VERTICAL.name
+        runCatching { ReaderScrollMode.valueOf(raw) }.getOrDefault(ReaderScrollMode.VERTICAL)
+    }
+
+    val readerAutoCropMargins: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_READER_AUTO_CROP] ?: false
+    }
+
+    val readerBrightness: Flow<Float> = dataStore.data.map { prefs ->
+        prefs[KEY_READER_BRIGHTNESS] ?: SYSTEM_BRIGHTNESS
     }
 
     val libraryViewMode: Flow<PdfLibraryViewMode> = dataStore.data.map { prefs ->
@@ -85,8 +119,28 @@ class UserPreferencesRepository(private val context: Context) {
         dataStore.edit { it[KEY_THEME_MODE] = mode.name }
     }
 
+    suspend fun setReaderColorTheme(theme: ReaderColorTheme) {
+        dataStore.edit {
+            it[KEY_READER_COLOR_THEME] = theme.name
+            it[KEY_NIGHT_READING] = (theme == ReaderColorTheme.NIGHT)
+        }
+    }
+
     suspend fun setNightReadingMode(enabled: Boolean) {
-        dataStore.edit { it[KEY_NIGHT_READING] = enabled }
+        setReaderColorTheme(if (enabled) ReaderColorTheme.NIGHT else ReaderColorTheme.LIGHT)
+    }
+
+    suspend fun setReaderScrollMode(mode: ReaderScrollMode) {
+        dataStore.edit { it[KEY_READER_SCROLL_MODE] = mode.name }
+    }
+
+    suspend fun setReaderAutoCropMargins(enabled: Boolean) {
+        dataStore.edit { it[KEY_READER_AUTO_CROP] = enabled }
+    }
+
+    suspend fun setReaderBrightness(brightness: Float) {
+        val clamped = if (brightness < 0f) SYSTEM_BRIGHTNESS else brightness.coerceIn(0.05f, 1f)
+        dataStore.edit { it[KEY_READER_BRIGHTNESS] = clamped }
     }
 
     suspend fun setLibraryViewMode(mode: PdfLibraryViewMode) {
@@ -202,9 +256,14 @@ class UserPreferencesRepository(private val context: Context) {
 
     companion object {
         private const val MAX_RECENT_SEARCHES = 10
+        const val SYSTEM_BRIGHTNESS = -1f
 
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_NIGHT_READING = booleanPreferencesKey("night_reading_mode")
+        private val KEY_READER_COLOR_THEME = stringPreferencesKey("reader_color_theme")
+        private val KEY_READER_SCROLL_MODE = stringPreferencesKey("reader_scroll_mode")
+        private val KEY_READER_AUTO_CROP = booleanPreferencesKey("reader_auto_crop_margins")
+        private val KEY_READER_BRIGHTNESS = floatPreferencesKey("reader_brightness")
         private val KEY_LIBRARY_VIEW_MODE = stringPreferencesKey("library_view_mode")
         private val KEY_RECENT_SEARCH_QUERIES = stringPreferencesKey("recent_search_queries")
         private val KEY_GITHUB_ETAG = stringPreferencesKey("github_etag")

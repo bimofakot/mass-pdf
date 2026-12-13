@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +31,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,16 +43,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.BookmarkEntity
+import com.example.ui.components.BookmarkNoteDialog
 import com.example.ui.components.formatDateShort
 
 @Composable
 fun BookmarksScreen(
     bookmarks: List<BookmarkEntity>,
     onOpenBookmark: (BookmarkEntity) -> Unit,
+    onUpdateBookmarkNote: (Long, String) -> Unit,
     onRemoveBookmark: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var editingBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -71,7 +80,7 @@ fun BookmarksScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Ketuk untuk langsung melompat ke halaman penting",
+                        text = "Ketuk untuk melompat ke halaman atau tulis catatan penting",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -111,7 +120,7 @@ fun BookmarksScreen(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Saat membaca dokumen, ketuk ikon Bookmark di bagian atas untuk menandai halaman penting.",
+                            text = "Saat membaca dokumen, ketuk ikon Bookmark di bagian atas untuk menandai halaman & menambah catatan.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -174,11 +183,42 @@ fun BookmarksScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
+                                    if (bookmark.note.isNotBlank()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = bookmark.note,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                IconButton(
+                                    onClick = { editingBookmark = bookmark },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("edit_bookmark_note_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.EditNote,
+                                        contentDescription = "Tambah atau edit catatan bookmark",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
 
                                 IconButton(
                                     onClick = { onRemoveBookmark(bookmark.id) },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("delete_bookmark_button")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
@@ -192,5 +232,25 @@ fun BookmarksScreen(
                 }
             }
         }
+    }
+
+    val targetBookmark = editingBookmark
+    if (targetBookmark != null) {
+        BookmarkNoteDialog(
+            docTitle = targetBookmark.docTitle,
+            pageOneBased = targetBookmark.pageIndex + 1,
+            totalPages = targetBookmark.totalPages,
+            initialNote = targetBookmark.note,
+            isExistingBookmark = true,
+            onDismiss = { editingBookmark = null },
+            onSave = { updatedNote ->
+                onUpdateBookmarkNote(targetBookmark.id, updatedNote)
+                editingBookmark = null
+            },
+            onDeleteBookmark = {
+                onRemoveBookmark(targetBookmark.id)
+                editingBookmark = null
+            }
+        )
     }
 }

@@ -8,13 +8,21 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ## [Rencana Berikutnya] — Lihat [ROADMAP.md](ROADMAP.md)
 
-### Rencana `v1.2.0` *(Minor — Rombakan Ruang Baca & Catatan Bookmark)*
-- Penataan ulang ruang baca: nama PDF yang sedang dibuka terbaca jelas di header atas bersama kontrol sekunder di menu `⋮`, sedangkan bilah jempol bawah berfokus pada *slider* halaman cepat, tombol **Zoom `-` / `100%` / `+`**, pilihan tema baca, dan mode gulir.
-- Penambahan **Mode Sepia Hangat**, **Potong Margin Putih (*Auto-Crop*)**, **Slider Kecerahan Khusus Baca**, perlindungan *display cutout* saat mode mendatar, serta dukungan menambah/mengedit catatan singkat pada Bookmark.
-
 ### Rencana `v1.3.0` *(Minor — Fitur Lanjutan Native & Lintas Semua Versi Android)*
 - **Pencarian teks di dalam isi PDF** yang berfungsi di seluruh versi **Android 8.0 hingga Android 16** (kombinasi native `PdfRenderer` dan parser *pure-JVM/Kotlin* tanpa pustaka `.so` sehingga tetap ringan dan kompatibel 16 KB *page size*).
 - Dukungan membuka PDF berpassword, fitur **Cetak PDF** lewat `PrintManager`, sentralisasi penuh `strings.xml`, dan panduan khusus merek ponsel populer di Indonesia.
+
+---
+
+## [1.2.0] — Rombakan Ruang Baca, Mode Sepia, & Catatan Bookmark
+
+### Ditambahkan
+- **Header Atas Ruang Baca Lebih Jelas:** Nama file PDF tampil lebih lapang tanpa tertutup banyak ikon, disertai pil lompat halaman `Hal X / Y`, tombol Bookmark (+ catatan), dan menu `⋮` (*Layar Tetap Menyala*, *Kunci Rotasi*, *Potong Margin Putih*, *Kecerahan Baca*, *Bagikan PDF*, *Info Dokumen*).
+- **Bilah Jempol Melayang Baru:** *Slider* halaman cepat dengan gelembung pratinjau nomor halaman, tombol **Zoom `-` / `100%` / `+`**, pengalih mode baca (**Gulir Vertikal ↔ Geser Horizontal** per halaman), serta pemilih cepat **Terang • Sepia • Malam**.
+- **Mode Sepia Hangat:** Kanvas krem buku (`#FBF0D9`) dengan tinta cokelat espresso (`#451A03`) untuk kenyamanan membaca jangka panjang.
+- **Potong Margin Putih (*Auto-Crop*):** Pemangkasan otomatis tepi putih kosong pada halaman PDF agar teks tampil lebih besar dan lega di layar ponsel.
+- **Kecerahan Baca Khusus & Aman Poni Kamera:** Pengaturan kecerahan layar hanya saat berada di ruang baca dan dukungan *display cutout* untuk mode mendatar (*landscape*).
+- **Catatan Singkat Bookmark:** Dialog tambah dan edit catatan singkat saat menandai halaman di ruang baca maupun langsung dari daftar di tab `Bookmark`.
 
 ---
 

@@ -9,6 +9,8 @@ import com.example.data.files.PdfDocumentItem
 import com.example.data.files.SharePdfHelper
 import com.example.data.local.MassPdfDatabase
 import com.example.data.local.PdfRepository
+import com.example.data.prefs.ReaderColorTheme
+import com.example.data.prefs.ReaderScrollMode
 import com.example.data.prefs.UserPreferencesRepository
 import com.example.pdf.PdfOpenResult
 import com.example.pdf.PdfPageDimension
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -51,8 +54,28 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private val _controlsVisible = MutableStateFlow(true)
     val controlsVisible: StateFlow<Boolean> = _controlsVisible.asStateFlow()
 
-    val nightMode: StateFlow<Boolean> = prefsRepository.nightReadingMode
+    val readerColorTheme: StateFlow<ReaderColorTheme> = prefsRepository.readerColorTheme
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReaderColorTheme.LIGHT)
+
+    val nightMode: StateFlow<Boolean> = readerColorTheme
+        .map { it == ReaderColorTheme.NIGHT }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val scrollMode: StateFlow<ReaderScrollMode> = prefsRepository.readerScrollMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReaderScrollMode.VERTICAL)
+
+    val autoCropMargins: StateFlow<Boolean> = prefsRepository.readerAutoCropMargins
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val readerBrightness: StateFlow<Float> = prefsRepository.readerBrightness
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            UserPreferencesRepository.SYSTEM_BRIGHTNESS
+        )
+
+    private val _zoomScale = MutableStateFlow(MIN_ZOOM_SCALE)
+    val zoomScale: StateFlow<Float> = _zoomScale.asStateFlow()
 
     private val _keepScreenOn = MutableStateFlow(false)
     val keepScreenOn: StateFlow<Boolean> = _keepScreenOn.asStateFlow()
@@ -62,6 +85,9 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _bookmarkedPages = MutableStateFlow<Set<Int>>(emptySet())
     val bookmarkedPages: StateFlow<Set<Int>> = _bookmarkedPages.asStateFlow()
+
+    private val _bookmarkedNotes = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val bookmarkedNotes: StateFlow<Map<Int, String>> = _bookmarkedNotes.asStateFlow()
 
     private val _readerFeedback = MutableStateFlow<String?>(null)
     val readerFeedback: StateFlow<String?> = _readerFeedback.asStateFlow()
@@ -86,6 +112,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val pendingClose = closeJob
         _uiState.value = ReaderUiState.Loading(item.title)
         _controlsVisible.value = true
+        _zoomScale.value = MIN_ZOOM_SCALE
         activeInitialPageOverride = initialPageOverride
 
         openJob = viewModelScope.launch {
@@ -139,6 +166,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         bookmarkObserverJob = viewModelScope.launch {
             pdfRepository.bookmarksForDocument(docKey).collectLatest { list ->
                 _bookmarkedPages.value = list.map { it.pageIndex }.toSet()
+                _bookmarkedNotes.value = list.associate { it.pageIndex to it.note }
             }
         }
     }
@@ -171,18 +199,96 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         return renderEngine.getPageDimension(pageIndex)
     }
 
-    suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): Bitmap? {
-        return renderEngine.renderPage(pageIndex, targetWidthPx)
+    suspend fun renderPage(
+        pageIndex: Int,
+        targetWidthPx: Int,
+        cropMargins: Boolean = autoCropMargins.value
+    ): Bitmap? {
+        return renderEngine.renderPage(pageIndex, targetWidthPx, cropMargins)
     }
 
     fun toggleControls() {
         _controlsVisible.value = !_controlsVisible.value
     }
 
+    fun setReaderColorTheme(theme: ReaderColorTheme) {
+        viewModelScope.launch {
+            prefsRepository.setReaderColorTheme(theme)
+        }
+    }
+
+    fun cycleReaderColorTheme() {
+        val next = when (readerColorTheme.value) {
+            ReaderColorTheme.LIGHT -> ReaderColorTheme.SEPIA
+            ReaderColorTheme.SEPIA -> ReaderColorTheme.NIGHT
+            ReaderColorTheme.NIGHT -> ReaderColorTheme.LIGHT
+        }
+        setReaderColorTheme(next)
+    }
+
     fun toggleNightMode() {
         viewModelScope.launch {
-            prefsRepository.setNightReadingMode(!nightMode.value)
+            val next = if (readerColorTheme.value == ReaderColorTheme.NIGHT) {
+                ReaderColorTheme.LIGHT
+            } else {
+                ReaderColorTheme.NIGHT
+            }
+            prefsRepository.setReaderColorTheme(next)
         }
+    }
+
+    fun setScrollMode(mode: ReaderScrollMode) {
+        viewModelScope.launch {
+            prefsRepository.setReaderScrollMode(mode)
+        }
+    }
+
+    fun toggleScrollMode() {
+        val next = if (scrollMode.value == ReaderScrollMode.VERTICAL) {
+            ReaderScrollMode.HORIZONTAL
+        } else {
+            ReaderScrollMode.VERTICAL
+        }
+        setScrollMode(next)
+        _readerFeedback.value = "Mode baca: ${next.label}"
+    }
+
+    fun toggleAutoCropMargins() {
+        val next = !autoCropMargins.value
+        viewModelScope.launch {
+            prefsRepository.setReaderAutoCropMargins(next)
+        }
+        _readerFeedback.value = if (next) {
+            "Potong margin putih diaktifkan"
+        } else {
+            "Potong margin putih dimatikan"
+        }
+    }
+
+    fun setReaderBrightness(brightness: Float) {
+        viewModelScope.launch {
+            prefsRepository.setReaderBrightness(brightness)
+        }
+    }
+
+    fun resetReaderBrightness() {
+        setReaderBrightness(UserPreferencesRepository.SYSTEM_BRIGHTNESS)
+    }
+
+    fun setZoomScale(scale: Float) {
+        _zoomScale.value = scale.coerceIn(MIN_ZOOM_SCALE, MAX_ZOOM_SCALE)
+    }
+
+    fun zoomIn() {
+        setZoomScale(_zoomScale.value + ZOOM_STEP)
+    }
+
+    fun zoomOut() {
+        setZoomScale(_zoomScale.value - ZOOM_STEP)
+    }
+
+    fun resetZoom() {
+        _zoomScale.value = MIN_ZOOM_SCALE
     }
 
     fun toggleKeepScreenOn() {
@@ -225,6 +331,35 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun saveBookmarkWithNote(pageIndex: Int = _currentPage.value, note: String) {
+        val doc = activeDocument ?: return
+        val clampedPage = pageIndex.coerceIn(0, (totalPagesCount - 1).coerceAtLeast(0))
+        viewModelScope.launch {
+            pdfRepository.upsertBookmarkWithNote(
+                docKey = doc.docKey,
+                docTitle = doc.title,
+                uriString = doc.uriString,
+                localPath = doc.localPath,
+                pageIndex = clampedPage,
+                totalPages = totalPagesCount,
+                note = note
+            )
+            _readerFeedback.value = if (note.isNotBlank()) {
+                "Bookmark & catatan halaman ${clampedPage + 1} disimpan"
+            } else {
+                "Bookmark halaman ${clampedPage + 1} disimpan"
+            }
+        }
+    }
+
+    fun removeBookmark(pageIndex: Int = _currentPage.value) {
+        val doc = activeDocument ?: return
+        viewModelScope.launch {
+            pdfRepository.deleteBookmark(doc.docKey, pageIndex)
+            _readerFeedback.value = "Bookmark halaman ${pageIndex + 1} dihapus"
+        }
+    }
+
     fun shareCurrentDocument() {
         val doc = activeDocument ?: return
         viewModelScope.launch {
@@ -253,6 +388,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         activeDocument = null
         activeInitialPageOverride = null
         totalPagesCount = 0
+        _zoomScale.value = MIN_ZOOM_SCALE
         _uiState.value = ReaderUiState.Idle
         val previousClose = closeJob
         closeJob = viewModelScope.launch {
@@ -265,5 +401,11 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         super.onCleared()
         renderEngine.clearMemoryCache()
+    }
+
+    companion object {
+        const val MIN_ZOOM_SCALE = 1f
+        const val MAX_ZOOM_SCALE = 3.5f
+        const val ZOOM_STEP = 0.25f
     }
 }

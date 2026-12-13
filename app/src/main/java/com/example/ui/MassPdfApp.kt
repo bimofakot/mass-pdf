@@ -334,6 +334,7 @@ fun MassPdfApp(
                                 BookmarksScreen(
                                     bookmarks = bookmarks,
                                     onOpenBookmark = mainViewModel::openBookmarkItem,
+                                    onUpdateBookmarkNote = mainViewModel::updateBookmarkNote,
                                     onRemoveBookmark = mainViewModel::removeBookmark,
                                     onOpenSettings = { showSettings = true }
                                 )

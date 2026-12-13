@@ -113,6 +113,12 @@ interface MassPdfDao {
         newLocalPath: String?
     )
 
+    @Query("UPDATE bookmarks SET note = :note WHERE docKey = :docKey AND pageIndex = :pageIndex")
+    suspend fun updateBookmarkNote(docKey: String, pageIndex: Int, note: String)
+
+    @Query("UPDATE bookmarks SET note = :note WHERE id = :id")
+    suspend fun updateBookmarkNoteById(id: Long, note: String)
+
     @Query("DELETE FROM bookmarks WHERE docKey = :docKey AND pageIndex = :pageIndex")
     suspend fun deleteBookmark(docKey: String, pageIndex: Int)
 
@@ -402,13 +408,17 @@ class PdfRepository(private val dao: MassPdfDao) {
         dao.clearAllHistory()
     }
 
+    suspend fun getBookmark(docKey: String, pageIndex: Int): BookmarkEntity? =
+        dao.getBookmark(docKey, pageIndex)
+
     suspend fun toggleBookmark(
         docKey: String,
         docTitle: String,
         uriString: String,
         localPath: String?,
         pageIndex: Int,
-        totalPages: Int
+        totalPages: Int,
+        note: String = ""
     ): Boolean {
         val existing = dao.getBookmark(docKey, pageIndex)
         return if (existing != null) {
@@ -423,11 +433,49 @@ class PdfRepository(private val dao: MassPdfDao) {
                     localPath = localPath,
                     pageIndex = pageIndex,
                     totalPages = totalPages,
+                    note = note.trim(),
                     createdAt = System.currentTimeMillis()
                 )
             )
             true
         }
+    }
+
+    suspend fun upsertBookmarkWithNote(
+        docKey: String,
+        docTitle: String,
+        uriString: String,
+        localPath: String?,
+        pageIndex: Int,
+        totalPages: Int,
+        note: String
+    ) {
+        val cleanNote = note.trim()
+        val existing = dao.getBookmark(docKey, pageIndex)
+        if (existing != null) {
+            dao.updateBookmarkNote(docKey, pageIndex, cleanNote)
+        } else {
+            dao.insertBookmark(
+                BookmarkEntity(
+                    docKey = docKey,
+                    docTitle = docTitle,
+                    uriString = uriString,
+                    localPath = localPath,
+                    pageIndex = pageIndex,
+                    totalPages = totalPages,
+                    note = cleanNote,
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    suspend fun updateBookmarkNoteById(id: Long, note: String) {
+        dao.updateBookmarkNoteById(id, note.trim())
+    }
+
+    suspend fun deleteBookmark(docKey: String, pageIndex: Int) {
+        dao.deleteBookmark(docKey, pageIndex)
     }
 
     suspend fun deleteBookmarkById(id: Long) {

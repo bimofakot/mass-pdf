@@ -107,24 +107,24 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ---
 
-### [ ] v1.2.0 [Minor] — Rombakan Ruang Baca (`ReaderScreen`), Kontrol Zoom, Mode Sepia, & Catatan Bookmark
+### [x] v1.2.0 [Minor] — Rombakan Ruang Baca (`ReaderScreen`), Kontrol Zoom, Mode Sepia, & Catatan Bookmark *(Selesai)*
 *Fokus: Meningkatkan kenyamanan membaca dengan memindahkan kontrol sekunder ke header atas, menyediakan tombol zoom eksplisit di area jempol, serta memperkaya fitur ruang baca.*
 
-- [ ] **Header Atas Ruang Baca yang Jelas & Informatif:**
-  - [ ] Pastikan **nama file PDF yang sedang dibuka terbaca jelas di Header Atas** (proporsi lebar terjaga dan tidak tertutup ikon).
-  - [ ] Susun kontrol atas: Tombol Kembali `←`, Nama PDF, pil `Hal X / Y` (ketuk untuk lompat halaman), tombol **Cari Teks dalam PDF** *(persiapan/aktifkan penuh sesuai ketersediaan)*, **Bookmark (+ Catatan)**, dan **Menu `⋮`** (*Layar Tetap Menyala*, *Kunci Rotasi*, *Potong Margin Putih*, *Slider Kecerahan Baca*, *Bagikan*, *Info Dokumen*).
-- [ ] **Bilah Melayang Bawah (*Compact* Area Jempol):**
-  - [ ] *Scrubber / Slider* halaman tipis di bagian atas bilah beserta gelembung pratinjau nomor halaman saat digeser.
-  - [ ] Tombol zoom eksplisit: **Zoom Out (`-`)**, **Indikator / Reset (`100%` / *Fit Width*)**, dan **Zoom In (`+`)** selain gestur cubit dua jari dan ketuk dua kali.
-  - [ ] Pengalih cepat tema baca: **Terang** • **Sepia Hangat** • **Mode Malam**.
-  - [ ] Pengalih cepat mode gulir: **Gulir Vertikal Berkelanjutan ↔ Geser Horizontal per Halaman**.
-- [ ] **Fitur Kenyamanan & Layar Penuh:**
-  - [ ] **Mode Sepia Hangat:** Kanvas krem buku (`#FBF0D9`) dengan tinta cokelat espresso (`#451A03`) dan *color filter* hangat untuk baca jangka panjang.
-  - [ ] **Potong Margin Putih (*Auto-Crop*):** Opsi memangkas tepi putih kosong agar teks jurnal atau e-book tampil lebih besar di layar HP.
-  - [ ] **Slider Kecerahan Layar Khusus Baca:** Mengatur kecerahan jendela pembaca tanpa mengubah setelan sistem permanen.
-  - [ ] **Aman Poni & Kamera (*Display Cutout*):** Terapkan `displayCutoutPadding()` pada `ReaderScreen` agar tampilan tidak terpotong lubang kamera saat membaca dalam mode *landscape*.
-- [ ] **Catatan Singkat Bookmark (`BookmarkEntity.note`):**
-  - [ ] Tambah dialog input/edit catatan singkat saat menandai halaman di `ReaderScreen` maupun dari daftar di tab `Bookmark`.
+- [x] **Header Atas Ruang Baca yang Jelas & Informatif:**
+  - [x] Pastikan **nama file PDF yang sedang dibuka terbaca jelas di Header Atas** (proporsi lebar terjaga dan tidak tertutup ikon).
+  - [x] Susun kontrol atas: Tombol Kembali `←`, Nama PDF, pil `Hal X / Y` (ketuk untuk lompat halaman), **Bookmark (+ Catatan)**, dan **Menu `⋮`** (*Layar Tetap Menyala*, *Kunci Rotasi*, *Potong Margin Putih*, *Slider Kecerahan Baca*, *Bagikan*, *Info Dokumen*). *(Tombol Cari Teks dalam PDF diaktifkan bersamaan dengan mesin pencariannya di v1.3.0 agar tidak ada tombol non-aktif).*
+- [x] **Bilah Melayang Bawah (*Compact* Area Jempol):**
+  - [x] *Scrubber / Slider* halaman tipis di bagian atas bilah beserta gelembung pratinjau nomor halaman saat digeser.
+  - [x] Tombol zoom eksplisit: **Zoom Out (`-`)**, **Indikator / Reset (`100%` / *Fit Width*)**, dan **Zoom In (`+`)** selain gestur cubit dua jari dan ketuk dua kali.
+  - [x] Pengalih cepat tema baca: **Terang** • **Sepia Hangat** • **Mode Malam**.
+  - [x] Pengalih cepat mode gulir: **Gulir Vertikal Berkelanjutan ↔ Geser Horizontal per Halaman**.
+- [x] **Fitur Kenyamanan & Layar Penuh:**
+  - [x] **Mode Sepia Hangat:** Kanvas krem buku (`#FBF0D9`) dengan tinta cokelat espresso (`#451A03`) dan *color filter* hangat untuk baca jangka panjang.
+  - [x] **Potong Margin Putih (*Auto-Crop*):** Opsi memangkas tepi putih kosong agar teks jurnal atau e-book tampil lebih besar di layar HP.
+  - [x] **Slider Kecerahan Layar Khusus Baca:** Mengatur kecerahan jendela pembaca tanpa mengubah setelan sistem permanen.
+  - [x] **Aman Poni & Kamera (*Display Cutout*):** Terapkan `displayCutoutPadding()` pada `ReaderScreen` agar tampilan tidak terpotong lubang kamera saat membaca dalam mode *landscape*.
+- [x] **Catatan Singkat Bookmark (`BookmarkEntity.note`):**
+  - [x] Tambah dialog input/edit catatan singkat saat menandai halaman di `ReaderScreen` maupun dari daftar di tab `Bookmark`.
 
 ---
 

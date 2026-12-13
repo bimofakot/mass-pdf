@@ -42,6 +42,17 @@ data class ChangelogReleaseEntry(
 object AppChangelogCatalog {
     val entries: List<ChangelogReleaseEntry> = listOf(
         ChangelogReleaseEntry(
+            version = "1.2.0",
+            title = "Rombakan Ruang Baca, Mode Sepia, & Catatan Bookmark",
+            highlights = listOf(
+                "Tata letak ruang baca lebih lega: nama file PDF terbaca jelas di header atas bersama pil halaman, tombol Bookmark + catatan, dan menu titik tiga untuk opsi lanjutan.",
+                "Bilah jempol melayang baru di bagian bawah dengan slider lompat halaman cepat beserta gelembung nomor halaman, tombol Zoom (- / 100% / +), serta pengalih cepat mode gulir Vertikal atau Geser Horizontal.",
+                "Mode Sepia Hangat dengan latar krem kertas buku dan tinta cokelat lembut untuk kenyamanan membaca jangka panjang, melengkapi Mode Terang dan Mode Malam.",
+                "Fitur Potong Margin Putih otomatis, pengatur kecerahan layar khusus baca, dan perlindungan poni kamera (display cutout) saat membaca mendatar.",
+                "Dukungan menulis dan mengedit catatan singkat pada setiap Bookmark baik langsung dari ruang baca maupun dari tab Bookmark."
+            )
+        ),
+        ChangelogReleaseEntry(
             version = "1.1.1",
             title = "Perbaikan Bug Loading Terjebak & Pindai Lebih Cepat",
             highlights = listOf(
