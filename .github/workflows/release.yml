@@ -75,7 +75,7 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Siapkan APK dan Checksum SHA-256
+      - name: Siapkan APK, Catatan Rilis, dan Checksum SHA-256
         if: steps.version_check.outputs.should_release == 'true'
         id: prepare_artifacts
         run: |
@@ -84,6 +84,30 @@ jobs:
           (cd release-artifacts && sha256sum Mass-PDF-Terbaru.apk > Mass-PDF-Terbaru.apk.sha256)
           SHA256_HASH=$(cut -d ' ' -f1 release-artifacts/Mass-PDF-Terbaru.apk.sha256)
           echo "sha256=$SHA256_HASH" >> "$GITHUB_OUTPUT"
+
+          VERSION_NUM="${{ steps.version_check.outputs.version_name }}"
+          CHANGELOG_SECTION=$(awk -v ver="$VERSION_NUM" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && ($0 ~ "^## \\[" || $0 ~ "^---") { exit }
+            found { print }
+          ' CHANGELOG.md | sed -e '/./,$!d')
+
+          {
+            if [ -n "$CHANGELOG_SECTION" ]; then
+              echo "$CHANGELOG_SECTION"
+            else
+              echo "Pembaruan stabilitas, keamanan, dan peningkatan performa Mass PDF ${{ steps.version_check.outputs.tag }}."
+            fi
+            echo ""
+            echo "<details>"
+            echo "<summary>Verifikasi Keamanan (SHA-256)</summary>"
+            echo ""
+            echo "\`Mass-PDF-Terbaru.apk\`:"
+            echo "\`\`\`"
+            echo "$SHA256_HASH"
+            echo "\`\`\`"
+            echo "</details>"
+          } > release-artifacts/release_notes.md
 
       - name: Hapus keystore sementara
         if: always()
@@ -104,15 +128,8 @@ jobs:
         with:
           tag_name: ${{ steps.version_check.outputs.tag }}
           name: Mass PDF ${{ steps.version_check.outputs.tag }}
-          generate_release_notes: true
-          body: |
-            Rilis resmi **Mass PDF ${{ steps.version_check.outputs.tag }}**.
-
-            ### Verifikasi Keamanan (SHA-256)
-            `Mass-PDF-Terbaru.apk`:
-            ```
-            ${{ steps.prepare_artifacts.outputs.sha256 }}
-            ```
+          generate_release_notes: false
+          body_path: release-artifacts/release_notes.md
           files: |
             release-artifacts/Mass-PDF-Terbaru.apk
             release-artifacts/Mass-PDF-Terbaru.apk.sha256

@@ -154,10 +154,17 @@ class AppUpdateManager(
                         "Rilis $remoteVersion tidak menyertakan checksum keamanan SHA-256."
                     )
 
+                val isLegacyAutoNotes = release.body?.contains("What's Changed", ignoreCase = true) == true
+                val rawNotes = if (isLegacyAutoNotes) null else formatReleaseNotes(release.body)
+                val finalNotes = rawNotes
+                    ?: fetchChangelogNotesForTag(remoteVersion)
+                    ?: formatReleaseNotes(release.body)
+                    ?: "Pembaruan Mass PDF $remoteVersion membawa peningkatan stabilitas, keamanan, dan performa aplikasi."
+
                 val info = AvailableUpdateInfo(
                     versionTag = remoteVersion,
                     releaseTitle = release.name?.takeIf { it.isNotBlank() } ?: "Mass PDF $remoteVersion",
-                    releaseNotes = formatReleaseNotes(release.body),
+                    releaseNotes = finalNotes,
                     apkUrl = apkAsset.browserDownloadUrl,
                     apkName = apkAsset.name,
                     apkSizeBytes = apkAsset.size,
@@ -236,11 +243,13 @@ class AppUpdateManager(
             val shaUrl = "$apkUrl.sha256"
             val sha256 = fetchSha256FromUrl(shaUrl) ?: return null
             val apkSize = fetchRemoteContentLength(apkUrl)
+            val changelogNotes = fetchChangelogNotesForTag(remoteTag)
+                ?: "Pembaruan Mass PDF $remoteTag membawa peningkatan stabilitas, keamanan, dan performa aplikasi."
 
             val info = AvailableUpdateInfo(
                 versionTag = remoteTag,
                 releaseTitle = "Mass PDF $remoteTag",
-                releaseNotes = "Pembaruan Mass PDF $remoteTag siap diunduh dan diverifikasi SHA-256.",
+                releaseNotes = changelogNotes,
                 apkUrl = apkUrl,
                 apkName = apkName,
                 apkSizeBytes = apkSize,
@@ -251,6 +260,36 @@ class AppUpdateManager(
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun fetchChangelogNotesForTag(remoteTag: String): String? {
+        val cleanTag = remoteTag.trim()
+        val candidateUrls = listOf(
+            "https://raw.githubusercontent.com/bimofakot/mass-pdf/$cleanTag/CHANGELOG.md",
+            "https://raw.githubusercontent.com/bimofakot/mass-pdf/main/CHANGELOG.md"
+        )
+        for (url in candidateUrls) {
+            if (!isTrustedGithubApkUrl(url)) continue
+            try {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", USER_AGENT)
+                    .build()
+                okHttp.newCall(req).execute().use { res ->
+                    if (!res.isSuccessful || !res.request.url.isHttps) continue
+                    val body = res.body ?: continue
+                    if (body.contentLength() > 256 * 1024L) continue
+                    val markdown = body.source().readUtf8()
+                    val section = extractChangelogSection(markdown, cleanTag)
+                    val formatted = formatReleaseNotes(section)
+                    if (!formatted.isNullOrBlank()) {
+                        return formatted
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return null
     }
 
     private fun fetchRemoteContentLength(url: String): Long {
@@ -550,15 +589,6 @@ class AppUpdateManager(
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun formatReleaseNotes(rawBody: String?): String {
-        val cleaned = rawBody?.trim()
-        return if (cleaned.isNullOrBlank()) {
-            "Perbaikan stabilitas, peningkatan performa membaca PDF, dan penyegaran tampilan."
-        } else {
-            cleaned.replace("###", "").replace("**", "").trim()
-        }
-    }
-
     private fun AvailableUpdateInfo.toCachedUpdateData(): CachedUpdateData = CachedUpdateData(
         versionTag = versionTag,
         releaseTitle = releaseTitle,
@@ -588,6 +618,93 @@ class AppUpdateManager(
         private const val GITHUB_LATEST_WEB_URL = "https://github.com/bimofakot/mass-pdf/releases/latest"
         private const val GITHUB_RELEASE_DOWNLOAD_BASE = "https://github.com/bimofakot/mass-pdf/releases/download"
         private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
+        private val DETAILS_BLOCK_REGEX = Regex("<details>[\\s\\S]*?</details>", RegexOption.IGNORE_CASE)
+        private val FENCED_CODE_REGEX = Regex("```[\\s\\S]*?```")
+        private val TRAILING_PR_REF_REGEX = Regex("\\s+by\\s+@\\S+\\s+in\\s+https?://\\S+$", RegexOption.IGNORE_CASE)
+
+        fun extractChangelogSection(changelogMarkdown: String, versionTag: String): String? {
+            val cleanVersion = versionTag.trim().removePrefix("v").removePrefix("V")
+            if (cleanVersion.isBlank()) return null
+            val lines = changelogMarkdown.lines()
+            val headerRegex = Regex("^##\\s+\\[v?${Regex.escape(cleanVersion)}\\].*$", RegexOption.IGNORE_CASE)
+            var collecting = false
+            val collected = mutableListOf<String>()
+            for (line in lines) {
+                val trimmed = line.trim()
+                if (!collecting) {
+                    if (headerRegex.matches(trimmed)) {
+                        collecting = true
+                    }
+                } else {
+                    if (trimmed.startsWith("## [") || trimmed == "---") {
+                        break
+                    }
+                    collected.add(line)
+                }
+            }
+            return collected.joinToString("\n").trim().takeIf { it.isNotBlank() }
+        }
+
+        fun formatReleaseNotes(rawBody: String?): String? {
+            val source = rawBody?.trim()?.takeIf { it.isNotBlank() } ?: return null
+            val withoutBoilerplateBlocks = source
+                .replace(DETAILS_BLOCK_REGEX, "")
+                .replace(FENCED_CODE_REGEX, "")
+
+            val cleanedLines = mutableListOf<String>()
+            for (rawLine in withoutBoilerplateBlocks.lines()) {
+                var line = rawLine.trim()
+                if (line.isBlank()) {
+                    if (cleanedLines.isNotEmpty() && cleanedLines.last().isNotEmpty()) {
+                        cleanedLines.add("")
+                    }
+                    continue
+                }
+                if (line.startsWith("Rilis resmi", ignoreCase = true) ||
+                    line.contains("Verifikasi Keamanan", ignoreCase = true) ||
+                    line.contains("SHA-256", ignoreCase = true) && line.length < 45 && !line.startsWith("-") && !line.startsWith("*") ||
+                    line.equals("Mass-PDF-Terbaru.apk:", ignoreCase = true) ||
+                    line.equals("`Mass-PDF-Terbaru.apk`:", ignoreCase = true) ||
+                    SHA256_REGEX.matches(line) ||
+                    line.startsWith("**Full Changelog**", ignoreCase = true) ||
+                    line.startsWith("Full Changelog:", ignoreCase = true) ||
+                    line.contains("What's Changed", ignoreCase = true)
+                ) {
+                    continue
+                }
+
+                // Clean inline markdown formatting
+                line = line
+                    .replace("**", "")
+                    .replace("__", "")
+                    .replace("`", "")
+                    .replace(TRAILING_PR_REF_REGEX, "")
+                    .trim()
+
+                if (line.startsWith("### ") || line.startsWith("## ")) {
+                    val heading = line.removePrefix("### ").removePrefix("## ").trim().trimEnd(':')
+                    if (heading.isNotBlank()) {
+                        if (cleanedLines.isNotEmpty() && cleanedLines.last().isNotEmpty()) {
+                            cleanedLines.add("")
+                        }
+                        cleanedLines.add("$heading:")
+                    }
+                } else if (line.startsWith("- ") || line.startsWith("* ")) {
+                    val bulletText = line.substring(2).trim()
+                    if (bulletText.isNotBlank()) {
+                        cleanedLines.add("• $bulletText")
+                    }
+                } else {
+                    cleanedLines.add(line)
+                }
+            }
+
+            while (cleanedLines.isNotEmpty() && cleanedLines.last().isEmpty()) {
+                cleanedLines.removeAt(cleanedLines.lastIndex)
+            }
+            val result = cleanedLines.joinToString("\n").trim()
+            return result.takeIf { it.isNotBlank() }
+        }
 
         fun extractTagFromReleaseUrl(locationOrUrl: String): String? {
             val marker = "/releases/tag/"

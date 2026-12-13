@@ -269,4 +269,55 @@ class ExampleRobolectricTest {
             assertNull(prefs.getCachedUpdate())
         }
     }
+
+    @Test
+    fun `update manager extracts clean changelog bullets and strips sha256 noise`() {
+        val sampleChangelog = """
+            ## [1.0.2] — Perbaikan Pembaruan Otomatis
+            
+            ### Diperbaiki & Ditingkatkan
+            - Menyimpan metadata rilis terbaru agar popup update selalu muncul.
+            - Fallback otomatis saat terkena batas permintaan GitHub.
+            
+            ---
+            
+            ## [1.0.1] — Fondasi
+            - Fitur lama
+        """.trimIndent()
+
+        val extracted = AppUpdateManager.extractChangelogSection(sampleChangelog, "v1.0.2")
+        val cleanFromChangelog = AppUpdateManager.formatReleaseNotes(extracted)
+        assertTrue(cleanFromChangelog != null && cleanFromChangelog.contains("• Menyimpan metadata rilis terbaru"))
+        assertFalse(cleanFromChangelog!!.contains("Fitur lama"))
+
+        val noisyBody = """
+            Rilis resmi **Mass PDF v1.0.2**.
+
+            ### Verifikasi Keamanan (SHA-256)
+            `Mass-PDF-Terbaru.apk`:
+            ```
+            ${"a".repeat(64)}
+            ```
+            ## What's Changed
+            * release: v1.0.2 fix auto-update by @bimofakot in https://github.com/bimofakot/mass-pdf/pull/1
+            **Full Changelog**: https://github.com/bimofakot/mass-pdf/compare/v1.0.1...v1.0.2
+        """.trimIndent()
+
+        val cleanedNoisy = AppUpdateManager.formatReleaseNotes(noisyBody)
+        assertTrue(cleanedNoisy != null && cleanedNoisy.contains("• release: v1.0.2 fix auto-update"))
+        assertFalse(cleanedNoisy!!.contains("a".repeat(64)))
+        assertFalse(cleanedNoisy.contains("Full Changelog"))
+        assertFalse(cleanedNoisy.contains("https://github.com"))
+
+        val boilerplateOnly = """
+            Rilis resmi **Mass PDF v1.0.2**.
+
+            ### Verifikasi Keamanan (SHA-256)
+            `Mass-PDF-Terbaru.apk`:
+            ```
+            ${"b".repeat(64)}
+            ```
+        """.trimIndent()
+        assertNull(AppUpdateManager.formatReleaseNotes(boilerplateOnly))
+    }
 }

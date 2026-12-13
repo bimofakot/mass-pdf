@@ -21,6 +21,10 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Riwayat Basis Saat Ini
 
+### [x] v1.0.3 [Patch] — Catatan Pembaruan Rapi & Informatif *(Selesai)*
+- [x] Menghubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md`.
+- [x] Membersihkan teks teknis pada popup update dan menampilkan perbandingan versi terpasang ke versi terbaru.
+
 ### [x] v1.0.2 [Patch] — Perbaikan Pembaruan Otomatis GitHub Releases *(Selesai)*
 - [x] Menyimpan metadata rilis terbaru di lokal agar status `304 Not Modified` tidak menganggap aplikasi sudah terbaru sebelum diperbarui.
 - [x] Fallback otomatis ke `github.com/.../releases/latest` ketika `api.github.com` mengembalikan `403` / `429` akibat batas permintaan per IP.
@@ -128,5 +132,5 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 - [ ] **Pemolesan Akhir, Lokalisasi, & Panduan Merek HP Indonesia:**
   - [ ] Sentralisasikan 100% teks antarmuka ke `res/values/strings.xml`.
   - [ ] Lengkapi panduan spesifik merek HP populer di Indonesia (*Samsung Auto Blocker*, *Xiaomi HyperOS/MIUI*, *OPPO ColorOS*, *Vivo FuntouchOS*) untuk pengaturan Default PDF, izin semua file, dan pembaruan APK GitHub.
-  - [ ] Hubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md` agar jendela update di dalam aplikasi otomatis menampilkan catatan versi rapi.
+  - [x] Hubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md` agar jendela update di dalam aplikasi otomatis menampilkan catatan versi rapi.
   - [ ] Perluas tes unit dan Robolectric untuk seluruh alur baru (`cached_pdfs`, penghapusan file, pencarian teks dalam PDF, catatan bookmark, dan pembersihan cache).

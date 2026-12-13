@@ -25,6 +25,15 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.0.3] — Catatan Pembaruan Rapi & Informatif
+
+### Diperbaiki & Ditingkatkan
+- Menghubungkan workflow rilis otomatis dengan `CHANGELOG.md` agar catatan rilis di GitHub dan jendela update aplikasi langsung menampilkan ringkasan fitur bahasa Indonesia yang rapi.
+- Membersihkan teks teknis (`SHA-256`, `What's Changed`, tautan commit) pada tampilan popup pembaruan di dalam aplikasi dan mengambil catatan otomatis dari `CHANGELOG.md` bila rilis tidak memiliki ringkasan ramah pengguna.
+- Menampilkan perbandingan versi terpasang dan versi terbaru (`v1.0.2 → v1.0.3`) di jendela pembaruan.
+
+---
+
 ## [1.0.2] — Perbaikan Pembaruan Otomatis GitHub Releases
 
 ### Diperbaiki & Ditingkatkan

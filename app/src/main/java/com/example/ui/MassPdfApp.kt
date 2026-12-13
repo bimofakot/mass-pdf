@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.BuildConfig
 import com.example.ui.components.formatFileSize
 import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.LibraryScreen
@@ -364,7 +365,7 @@ fun MassPdfApp(
                         )
                         Text(
                             text = buildString {
-                                append("Versi ${updateInfo.versionTag}")
+                                append("v${BuildConfig.VERSION_NAME} → ${updateInfo.versionTag}")
                                 if (updateInfo.apkSizeBytes > 0L) {
                                     append(" • ${formatFileSize(updateInfo.apkSizeBytes)}")
                                 }
@@ -386,7 +387,7 @@ fun MassPdfApp(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Apa yang baru:",
+                            text = "Pembaruan di versi ini:",
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(
