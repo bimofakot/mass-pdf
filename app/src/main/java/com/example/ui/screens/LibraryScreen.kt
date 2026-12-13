@@ -2,9 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,31 +14,39 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +62,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -64,29 +69,47 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.files.DefaultPdfStatus
 import com.example.data.files.PdfDocumentItem
+import com.example.data.files.PdfLibraryViewMode
 import com.example.data.files.PdfSortOption
+import com.example.data.files.PdfSourceFilter
 import com.example.data.files.StoragePermissionHelper
+import com.example.data.local.ReadingHistoryEntity
 import com.example.pdf.ThumbnailCacheManager
 import com.example.ui.components.DefaultPdfHandlerCard
-import com.example.ui.components.PdfThumbnailBox
-import com.example.ui.components.formatDateShort
-import com.example.ui.components.formatFileSize
+import com.example.ui.components.DeletePdfConfirmDialog
+import com.example.ui.components.PdfDetailInfoDialog
+import com.example.ui.components.PdfDocumentGridCard
+import com.example.ui.components.PdfDocumentListCard
+import com.example.ui.components.PdfGridShimmerCard
+import com.example.ui.components.PdfListShimmerCard
+import com.example.ui.components.RecentMiniCard
+import com.example.ui.components.RenamePdfDialog
+import com.example.ui.components.rememberShimmerBrush
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     items: List<PdfDocumentItem>,
-    searchQuery: String,
+    recentHistory: List<ReadingHistoryEntity>,
+    historyByKey: Map<String, ReadingHistoryEntity>,
+    sourceFilter: PdfSourceFilter,
     sortOption: PdfSortOption,
+    viewMode: PdfLibraryViewMode,
     isScanning: Boolean,
     defaultPdfStatus: DefaultPdfStatus,
     thumbnailCache: ThumbnailCacheManager,
-    onSearchChange: (String) -> Unit,
+    onSourceFilterChange: (PdfSourceFilter) -> Unit,
     onSortChange: (PdfSortOption) -> Unit,
+    onToggleViewMode: () -> Unit,
     onRefresh: () -> Unit,
     onOpenDocument: (PdfDocumentItem) -> Unit,
+    onOpenHistory: (ReadingHistoryEntity) -> Unit,
+    onSeeAllRecent: () -> Unit,
     onShareDocument: (PdfDocumentItem) -> Unit,
+    onRenameDocument: (PdfDocumentItem, String) -> Unit,
+    onDeleteDocument: (PdfDocumentItem) -> Unit,
     onSetDefaultPdf: () -> Unit,
-    onPickFileFallback: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -94,6 +117,11 @@ fun LibraryScreen(
     var hasAllFilesAccess by remember {
         mutableStateOf(StoragePermissionHelper.hasAllFilesAccess(context))
     }
+
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<PdfDocumentItem?>(null) }
+    var infoTarget by remember { mutableStateOf<PdfDocumentItem?>(null) }
+    var deleteTarget by remember { mutableStateOf<PdfDocumentItem?>(null) }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -117,6 +145,8 @@ fun LibraryScreen(
         if (granted) onRefresh()
     }
 
+    val shimmerBrush = rememberShimmerBrush()
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -124,19 +154,19 @@ fun LibraryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 640.dp)
+                .widthIn(max = 880.dp)
         ) {
             // Top Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Mass PDF",
+                        text = "Pustaka PDF",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -147,268 +177,378 @@ fun LibraryScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = onRefresh,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("refresh_library_button")
-                ) {
-                    if (isScanning) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onToggleViewMode,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("toggle_view_mode_button")
+                    ) {
                         Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = "Pindai ulang folder PDF"
+                            imageVector = if (viewMode == PdfLibraryViewMode.LIST) {
+                                Icons.Outlined.GridView
+                            } else {
+                                Icons.AutoMirrored.Outlined.ViewList
+                            },
+                            contentDescription = if (viewMode == PdfLibraryViewMode.LIST) {
+                                "Ubah ke tampilan Grid Sampul"
+                            } else {
+                                "Ubah ke tampilan Daftar"
+                            }
                         )
                     }
-                }
-            }
 
-            // Search Field
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("search_pdf_input"),
-                placeholder = { Text("Cari nama file PDF...") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = null
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchChange("") }) {
+                    Box {
+                        IconButton(
+                            onClick = { sortMenuExpanded = true },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("sort_menu_button")
+                        ) {
                             Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = "Hapus pencarian"
+                                imageVector = Icons.AutoMirrored.Outlined.Sort,
+                                contentDescription = "Urutkan dokumen"
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = sortMenuExpanded,
+                            onDismissRequest = { sortMenuExpanded = false }
+                        ) {
+                            PdfSortOption.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.label) },
+                                    trailingIcon = {
+                                        if (sortOption == option) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        sortMenuExpanded = false
+                                        onSortChange(option)
+                                    },
+                                    modifier = Modifier.testTag("sort_option_${option.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onRefresh,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("refresh_library_button")
+                    ) {
+                        if (isScanning) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Pindai ulang folder PDF"
                             )
                         }
                     }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                )
-            )
 
-            // Sort Chips
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("header_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = "Buka Pengaturan"
+                        )
+                    }
+                }
+            }
+
+            // Source Filter Chips
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(PdfSortOption.entries) { option ->
+                items(PdfSourceFilter.entries) { filter ->
                     FilterChip(
-                        selected = sortOption == option,
-                        onClick = { onSortChange(option) },
-                        label = { Text(option.label) },
-                        modifier = Modifier.testTag("sort_chip_${option.name.lowercase()}")
+                        selected = sourceFilter == filter,
+                        onClick = { onSourceFilterChange(filter) },
+                        label = { Text(filter.label) },
+                        modifier = Modifier.testTag("source_filter_${filter.name.lowercase()}")
                     )
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 4.dp,
-                    bottom = 96.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            PullToRefreshBox(
+                isRefreshing = isScanning,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
             ) {
-                // Compact Default PDF Banner (auto-hides if Mass PDF is already default)
-                if (defaultPdfStatus !is DefaultPdfStatus.IsDefault) {
-                    item(key = "default_pdf_banner") {
-                        AnimatedVisibility(visible = true) {
+                LazyVerticalGrid(
+                    columns = if (viewMode == PdfLibraryViewMode.GRID) {
+                        GridCells.Adaptive(minSize = 148.dp)
+                    } else {
+                        GridCells.Fixed(1)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 4.dp,
+                        bottom = 24.dp
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Compact Default PDF Banner
+                    if (defaultPdfStatus !is DefaultPdfStatus.IsDefault) {
+                        item(
+                            key = "default_pdf_banner",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
                             DefaultPdfHandlerCard(
                                 status = defaultPdfStatus,
                                 compactBanner = true,
                                 onActionClick = onSetDefaultPdf,
-                                modifier = Modifier.padding(bottom = 4.dp)
+                                modifier = Modifier.padding(bottom = 2.dp)
                             )
                         }
                     }
-                }
 
-                // All-files access permission card for Android 8.0-16
-                if (!hasAllFilesAccess) {
-                    item(key = "all_files_storage_permission") {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer
-                            ),
-                            modifier = Modifier.testTag("all_files_permission_card")
+                    // All-files access permission card for Android 8.0-16
+                    if (!hasAllFilesAccess) {
+                        item(
+                            key = "all_files_storage_permission",
+                            span = { GridItemSpan(maxLineSpan) }
                         ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                ),
+                                modifier = Modifier.testTag("all_files_permission_card")
                             ) {
-                                Text(
-                                    text = "Izinkan Akses Semua File",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    text = "Agar Mass PDF bisa memindai otomatis seluruh file PDF di WhatsApp, Telegram, Unduhan, Dokumen, hingga kartu SD.",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Button(
-                                    onClick = {
-                                        if (StoragePermissionHelper.isAndroid11OrAbove()) {
-                                            StoragePermissionHelper.openAllFilesAccessSettings(context)
-                                        } else {
-                                            legacyStorageLauncher.launch(
-                                                StoragePermissionHelper.legacyPermissions()
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.testTag("grant_all_files_button")
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        if (StoragePermissionHelper.isAndroid11OrAbove()) {
-                                            "Buka Pengaturan Izin"
-                                        } else {
-                                            "Izinkan Pemindaian"
-                                        }
+                                        text = "Izinkan Akses Semua File",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        text = "Agar Mass PDF bisa memindai otomatis seluruh file PDF di WhatsApp, Telegram, Unduhan, Dokumen, hingga kartu SD.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Button(
+                                        onClick = {
+                                            if (StoragePermissionHelper.isAndroid11OrAbove()) {
+                                                StoragePermissionHelper.openAllFilesAccessSettings(context)
+                                            } else {
+                                                legacyStorageLauncher.launch(
+                                                    StoragePermissionHelper.legacyPermissions()
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("grant_all_files_button")
+                                    ) {
+                                        Text(
+                                            if (StoragePermissionHelper.isAndroid11OrAbove()) {
+                                                "Buka Pengaturan Izin"
+                                            } else {
+                                                "Izinkan Pemindaian"
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Compact "Terakhir Dibaca" Carousel (max 15 items)
+                    if (recentHistory.isNotEmpty()) {
+                        item(
+                            key = "recent_carousel_section",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 2.dp, bottom = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Terakhir Dibaca",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    TextButton(
+                                        onClick = onSeeAllRecent,
+                                        modifier = Modifier.testTag("see_all_recent_button")
+                                    ) {
+                                        Text("Lihat Semua")
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    items(
+                                        items = recentHistory.take(15),
+                                        key = { "mini_${it.docKey}" }
+                                    ) { entry ->
+                                        RecentMiniCard(
+                                            entry = entry,
+                                            thumbnailCache = thumbnailCache,
+                                            onClick = { onOpenHistory(entry) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Section header for main PDF list
+                    if (items.isNotEmpty() || isScanning) {
+                        item(
+                            key = "library_section_header",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (sourceFilter == PdfSourceFilter.ALL) {
+                                        "Semua Dokumen"
+                                    } else {
+                                        "Dokumen • ${sourceFilter.label}"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Text(
+                                        text = sortOption.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
                         }
                     }
-                }
 
-                if (items.isEmpty() && !isScanning) {
-                    item(key = "empty_library_state") {
-                        EmptyLibraryState(
-                            hasSearchQuery = searchQuery.isNotBlank(),
-                            onPickFile = onPickFileFallback
-                        )
-                    }
-                } else {
-                    items(items, key = { it.docKey }) { item ->
-                        PdfDocumentListCard(
-                            item = item,
-                            thumbnailCache = thumbnailCache,
-                            onClick = { onOpenDocument(item) },
-                            onShareClick = { onShareDocument(item) }
-                        )
+                    if (isScanning && items.isEmpty()) {
+                        items(6, key = { "shimmer_$it" }) {
+                            if (viewMode == PdfLibraryViewMode.GRID) {
+                                PdfGridShimmerCard(brush = shimmerBrush)
+                            } else {
+                                PdfListShimmerCard(brush = shimmerBrush)
+                            }
+                        }
+                    } else if (items.isEmpty()) {
+                        item(
+                            key = "empty_library_state",
+                            span = { GridItemSpan(maxLineSpan) }
+                        ) {
+                            EmptyLibraryState(
+                                sourceFilter = sourceFilter,
+                                onResetFilter = { onSourceFilterChange(PdfSourceFilter.ALL) }
+                            )
+                        }
+                    } else {
+                        items(items, key = { it.docKey }) { item ->
+                            val historyEntry = historyByKey[item.docKey]
+                            if (viewMode == PdfLibraryViewMode.GRID) {
+                                PdfDocumentGridCard(
+                                    item = item,
+                                    thumbnailCache = thumbnailCache,
+                                    onClick = { onOpenDocument(item) },
+                                    onShareClick = { onShareDocument(item) },
+                                    onRenameClick = { renameTarget = item },
+                                    onShowInfoClick = { infoTarget = item },
+                                    onDeleteClick = { deleteTarget = item },
+                                    readingHistory = historyEntry
+                                )
+                            } else {
+                                PdfDocumentListCard(
+                                    item = item,
+                                    thumbnailCache = thumbnailCache,
+                                    onClick = { onOpenDocument(item) },
+                                    onShareClick = { onShareDocument(item) },
+                                    onRenameClick = { renameTarget = item },
+                                    onShowInfoClick = { infoTarget = item },
+                                    onDeleteClick = { deleteTarget = item },
+                                    readingHistory = historyEntry
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun PdfDocumentListCard(
-    item: PdfDocumentItem,
-    thumbnailCache: ThumbnailCacheManager,
-    onClick: () -> Unit,
-    onShareClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .testTag("pdf_item_card"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PdfThumbnailBox(
-                docKey = item.docKey,
-                uriString = item.uriString,
-                localPath = item.localPath,
-                thumbnailCache = thumbnailCache
-            )
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                    ) {
-                        Text(
-                            text = item.folderLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    Text(
-                        text = buildString {
-                            if (item.pageCount > 0) {
-                                append("${item.pageCount} hal • ")
-                            }
-                            append(formatFileSize(item.sizeBytes))
-                            val date = formatDateShort(item.lastModifiedMs)
-                            if (date.isNotEmpty()) {
-                                append(" • ")
-                                append(date)
-                            }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+    renameTarget?.let { doc ->
+        RenamePdfDialog(
+            document = doc,
+            onDismiss = { renameTarget = null },
+            onConfirmRename = { newName ->
+                renameTarget = null
+                onRenameDocument(doc, newName)
             }
+        )
+    }
 
-            IconButton(
-                onClick = onShareClick,
-                modifier = Modifier.minimumInteractiveComponentSize()
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Share,
-                    contentDescription = "Bagikan ${item.title}",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+    infoTarget?.let { doc ->
+        PdfDetailInfoDialog(
+            document = doc,
+            historyEntry = historyByKey[doc.docKey],
+            onDismiss = { infoTarget = null }
+        )
+    }
+
+    deleteTarget?.let { doc ->
+        DeletePdfConfirmDialog(
+            document = doc,
+            onDismiss = { deleteTarget = null },
+            onConfirmDelete = {
+                deleteTarget = null
+                onDeleteDocument(doc)
             }
-        }
+        )
     }
 }
 
 @Composable
 private fun EmptyLibraryState(
-    hasSearchQuery: Boolean,
-    onPickFile: () -> Unit
+    sourceFilter: PdfSourceFilter,
+    onResetFilter: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -427,10 +567,10 @@ private fun EmptyLibraryState(
         )
 
         Text(
-            text = if (hasSearchQuery) {
-                "File PDF tidak ditemukan"
+            text = if (sourceFilter == PdfSourceFilter.ALL) {
+                "Belum ada dokumen PDF terdeteksi"
             } else {
-                "Belum ada PDF di Unduhan atau Dokumen"
+                "Belum ada PDF di kategori ${sourceFilter.label}"
             },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
@@ -438,26 +578,20 @@ private fun EmptyLibraryState(
         )
 
         Text(
-            text = if (hasSearchQuery) {
-                "Coba kata kunci lain atau ketuk tombol Buka File di pojok kanan bawah."
+            text = if (sourceFilter == PdfSourceFilter.ALL) {
+                "Mass PDF memindai otomatis seluruh penyimpanan ponsel dan kartu SD. Anda juga dapat membuka dokumen langsung dari WhatsApp, Telegram, atau peramban."
             } else {
-                "Anda bisa langsung membuka file PDF dari penyimpanan ponsel, kartu SD, atau WhatsApp."
+                "Coba pilih filter 'Semua' atau tarik layar ke bawah untuk menyegarkan daftar dokumen."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
-        if (!hasSearchQuery) {
+        if (sourceFilter != PdfSourceFilter.ALL) {
             Spacer(modifier = Modifier.height(4.dp))
-            Button(onClick = onPickFile) {
-                Icon(
-                    imageVector = Icons.Outlined.FolderOpen,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Pilih File PDF")
+            OutlinedButton(onClick = onResetFilter) {
+                Text("Tampilkan Semua Dokumen")
             }
         }
     }

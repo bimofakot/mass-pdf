@@ -141,6 +141,27 @@ class ThumbnailCacheManager(private val context: Context) {
         File(thumbDir, "thumb_$hashed.png").delete()
     }
 
+    fun moveThumbnail(oldDocKey: String, newDocKey: String) {
+        if (oldDocKey == newDocKey) return
+        val oldHash = sha256(oldDocKey)
+        val newHash = sha256(newDocKey)
+        memoryCache.remove(oldHash)?.let { cachedBitmap ->
+            memoryCache.put(newHash, cachedBitmap)
+        }
+        val oldFile = File(thumbDir, "thumb_$oldHash.jpg")
+        val newFile = File(thumbDir, "thumb_$newHash.jpg")
+        if (oldFile.exists()) {
+            try {
+                if (newFile.exists()) newFile.delete()
+                if (!oldFile.renameTo(newFile)) {
+                    oldFile.copyTo(newFile, overwrite = true)
+                    oldFile.delete()
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun getCacheSizeBytes(): Long {
         return thumbDir.listFiles()?.sumOf { it.length() } ?: 0L
     }

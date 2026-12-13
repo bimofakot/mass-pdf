@@ -3,9 +3,12 @@ package com.example.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Settings
@@ -25,9 +29,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,11 +46,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.files.DefaultPdfStatus
+import com.example.data.files.PdfDocumentItem
+import com.example.data.local.ReadingHistoryEntity
 import com.example.pdf.ThumbnailCacheManager
 import com.example.ui.theme.SuccessBadgeBgDark
 import com.example.ui.theme.SuccessBadgeBgLight
@@ -105,7 +116,7 @@ fun DefaultPdfHandlerCard(
     onActionClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = MaterialTheme.colorScheme.background == Color(0xFF121212)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     when (status) {
         is DefaultPdfStatus.IsDefault -> {
@@ -255,4 +266,149 @@ fun formatDateShort(timestampMs: Long): String {
     if (timestampMs <= 0L) return ""
     val formatter = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
     return formatter.format(Date(timestampMs))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PdfDocumentListCard(
+    item: PdfDocumentItem,
+    thumbnailCache: ThumbnailCacheManager,
+    onClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onRenameClick: (() -> Unit)? = null,
+    onShowInfoClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
+    readingHistory: ReadingHistoryEntity? = null,
+    modifier: Modifier = Modifier
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    val resolvedPages = when {
+        item.pageCount > 0 -> item.pageCount
+        readingHistory != null && readingHistory.totalPages > 0 -> readingHistory.totalPages
+        else -> -1
+    }
+    val readingProgress = if (readingHistory != null && readingHistory.totalPages > 0) {
+        ((readingHistory.lastPage + 1).toFloat() / readingHistory.totalPages.toFloat()).coerceIn(0f, 1f)
+    } else null
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("pdf_item_card"),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PdfThumbnailBox(
+                docKey = item.docKey,
+                uriString = item.uriString,
+                localPath = item.localPath,
+                thumbnailCache = thumbnailCache
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    ) {
+                        Text(
+                            text = item.folderLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Text(
+                        text = buildString {
+                            if (resolvedPages > 0) {
+                                append("$resolvedPages hal • ")
+                            }
+                            append(formatFileSize(item.sizeBytes))
+                            val date = formatDateShort(item.lastModifiedMs)
+                            if (date.isNotEmpty()) {
+                                append(" • ")
+                                append(date)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                }
+
+                if (readingProgress != null && readingHistory != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { readingProgress },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                        )
+                        Text(
+                            text = "Hal ${readingHistory.lastPage + 1}/${readingHistory.totalPages}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("pdf_item_more_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = "Opsi lainnya untuk ${item.title}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                PdfCardOverflowMenu(
+                    expanded = menuExpanded,
+                    onDismiss = { menuExpanded = false },
+                    onOpen = onClick,
+                    onShare = onShareClick,
+                    onRename = { onRenameClick?.invoke() },
+                    onShowInfo = { onShowInfoClick?.invoke() },
+                    onDelete = { onDeleteClick?.invoke() }
+                )
+            }
+        }
+    }
 }

@@ -11,8 +11,13 @@ import com.example.data.files.ImportedPdfResult
 import com.example.data.files.IntentPdfImporter
 import com.example.data.files.PdfDocumentItem
 import com.example.data.files.PdfFileDeleter
+import com.example.data.files.PdfFileRenamer
 import com.example.data.files.PdfFileScanner
+import com.example.data.files.PdfLibraryViewMode
 import com.example.data.files.PdfSortOption
+import com.example.data.files.PdfSourceFilter
+import com.example.data.files.RenamePdfResult
+import com.example.data.files.SearchQuickFilter
 import com.example.data.files.SharePdfHelper
 import com.example.data.files.StoragePermissionHelper
 import com.example.data.local.BookmarkEntity
@@ -69,6 +74,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val themeMode: StateFlow<AppThemeMode> = prefsRepository.themeMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppThemeMode.SYSTEM)
 
+    val libraryViewMode: StateFlow<PdfLibraryViewMode> = prefsRepository.libraryViewMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PdfLibraryViewMode.LIST)
+
+    val recentSearchQueries: StateFlow<List<String>> = prefsRepository.recentSearchQueries
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val readingHistory: StateFlow<List<ReadingHistoryEntity>> = pdfRepository.readingHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -82,27 +93,50 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _sortOption = MutableStateFlow(PdfSortOption.NEWEST)
     val sortOption: StateFlow<PdfSortOption> = _sortOption.asStateFlow()
 
+    private val _sourceFilter = MutableStateFlow(PdfSourceFilter.ALL)
+    val sourceFilter: StateFlow<PdfSourceFilter> = _sourceFilter.asStateFlow()
+
+    private val _searchQuickFilters = MutableStateFlow<Set<SearchQuickFilter>>(emptySet())
+    val searchQuickFilters: StateFlow<Set<SearchQuickFilter>> = _searchQuickFilters.asStateFlow()
+
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
 
     val filteredPdfs: StateFlow<List<PdfDocumentItem>> = combine(
         _scannedPdfs,
-        _searchQuery,
+        _sourceFilter,
         _sortOption
-    ) { items, query, sort ->
-        val filtered = if (query.isBlank()) {
-            items
-        } else {
-            val q = query.trim().lowercase()
-            items.filter {
-                it.title.lowercase().contains(q) || it.folderLabel.lowercase().contains(q)
+    ) { items, sourceFilter, sort ->
+        val bySource = items.filter { matchesSourceFilter(it, sourceFilter) }
+        sortDocuments(bySource, sort)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val searchTabResults: StateFlow<List<PdfDocumentItem>> = combine(
+        _scannedPdfs,
+        _searchQuery,
+        _searchQuickFilters,
+        _sortOption
+    ) { items, query, quickFilters, sort ->
+        val startOfTodayMs = startOfTodayTimestampMs()
+        val filtered = items.filter { item ->
+            val matchesQuery = if (query.isBlank()) {
+                true
+            } else {
+                val q = query.trim().lowercase()
+                item.title.lowercase().contains(q) ||
+                    item.folderLabel.lowercase().contains(q) ||
+                    (item.localPath?.lowercase()?.contains(q) == true)
             }
+            val matchesQuick = quickFilters.all { filter ->
+                when (filter) {
+                    SearchQuickFilter.WHATSAPP -> item.folderLabel.equals("WhatsApp", ignoreCase = true)
+                    SearchQuickFilter.TODAY -> item.lastModifiedMs >= startOfTodayMs
+                    SearchQuickFilter.LARGE_FILES -> item.sizeBytes >= FIVE_MB_BYTES
+                }
+            }
+            matchesQuery && matchesQuick
         }
-        when (sort) {
-            PdfSortOption.NEWEST -> filtered.sortedByDescending { it.lastModifiedMs }
-            PdfSortOption.NAME_ASC -> filtered.sortedBy { it.title.lowercase() }
-            PdfSortOption.SIZE_DESC -> filtered.sortedByDescending { it.sizeBytes }
-        }
+        sortDocuments(filtered, sort)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _defaultPdfStatus = MutableStateFlow<DefaultPdfStatus>(DefaultPdfStatus.NotSet)
@@ -245,6 +279,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateSortOption(option: PdfSortOption) {
         _sortOption.value = option
+    }
+
+    fun updateSourceFilter(filter: PdfSourceFilter) {
+        _sourceFilter.value = filter
+    }
+
+    fun toggleSearchQuickFilter(filter: SearchQuickFilter) {
+        val current = _searchQuickFilters.value
+        _searchQuickFilters.value = if (filter in current) current - filter else current + filter
+    }
+
+    fun clearSearchFilters() {
+        _searchQuickFilters.value = emptySet()
+    }
+
+    fun recordSearchQuery(query: String) {
+        viewModelScope.launch {
+            prefsRepository.addSearchQuery(query)
+        }
+    }
+
+    fun removeSearchQuery(query: String) {
+        viewModelScope.launch {
+            prefsRepository.removeSearchQuery(query)
+        }
+    }
+
+    fun clearSearchQueries() {
+        viewModelScope.launch {
+            prefsRepository.clearSearchQueries()
+        }
+    }
+
+    fun setLibraryViewMode(mode: PdfLibraryViewMode) {
+        viewModelScope.launch {
+            prefsRepository.setLibraryViewMode(mode)
+        }
+    }
+
+    fun toggleLibraryViewMode() {
+        val next = if (libraryViewMode.value == PdfLibraryViewMode.LIST) {
+            PdfLibraryViewMode.GRID
+        } else {
+            PdfLibraryViewMode.LIST
+        }
+        setLibraryViewMode(next)
     }
 
     fun setThemeMode(mode: AppThemeMode) {
@@ -392,9 +472,64 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun clearAllReadingHistory() {
+        viewModelScope.launch {
+            pdfRepository.clearAllHistory()
+            _snackbarMessage.value = "Riwayat terakhir dibaca berhasil dibersihkan."
+        }
+    }
+
     fun removeBookmark(id: Long) {
         viewModelScope.launch {
             pdfRepository.deleteBookmarkById(id)
+        }
+    }
+
+    fun renameDocument(
+        doc: PdfDocumentItem,
+        newName: String,
+        onResult: ((Boolean) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            when (
+                val result = PdfFileRenamer.renamePhysicalFile(
+                    context = appContext,
+                    document = doc,
+                    requestedName = newName
+                )
+            ) {
+                is RenamePdfResult.Success -> {
+                    withContext(Dispatchers.IO) {
+                        pdfRepository.renameDocumentEntries(
+                            oldDocKey = doc.docKey,
+                            newDocKey = result.newDocKey,
+                            newTitle = result.newTitle,
+                            newUriString = result.newUriString,
+                            newLocalPath = result.newLocalPath
+                        )
+                        thumbnailCache.moveThumbnail(doc.docKey, result.newDocKey)
+                    }
+                    _scannedPdfs.value = _scannedPdfs.value.map { current ->
+                        if (current.docKey == doc.docKey) {
+                            current.copy(
+                                docKey = result.newDocKey,
+                                title = result.newTitle,
+                                uriString = result.newUriString,
+                                localPath = result.newLocalPath
+                            )
+                        } else {
+                            current
+                        }
+                    }
+                    _snackbarMessage.value = "File berhasil diubah namanya menjadi '${result.newTitle}'."
+                    onResult?.invoke(true)
+                }
+
+                is RenamePdfResult.Error -> {
+                    _snackbarMessage.value = result.message
+                    onResult?.invoke(false)
+                }
+            }
         }
     }
 
@@ -571,5 +706,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissErrorDialog() {
         _errorDialogMessage.value = null
+    }
+
+    companion object {
+        private const val FIVE_MB_BYTES = 5L * 1024L * 1024L
+
+        fun matchesSourceFilter(item: PdfDocumentItem, filter: PdfSourceFilter): Boolean {
+            return when (filter) {
+                PdfSourceFilter.ALL -> true
+                PdfSourceFilter.WHATSAPP -> item.folderLabel.equals("WhatsApp", ignoreCase = true)
+                PdfSourceFilter.TELEGRAM -> item.folderLabel.equals("Telegram", ignoreCase = true)
+                PdfSourceFilter.DOWNLOADS -> item.folderLabel.equals("Unduhan", ignoreCase = true)
+                PdfSourceFilter.DOCUMENTS -> item.folderLabel.equals("Dokumen", ignoreCase = true)
+                PdfSourceFilter.OTHER -> {
+                    !item.folderLabel.equals("WhatsApp", ignoreCase = true) &&
+                        !item.folderLabel.equals("Telegram", ignoreCase = true) &&
+                        !item.folderLabel.equals("Unduhan", ignoreCase = true) &&
+                        !item.folderLabel.equals("Dokumen", ignoreCase = true)
+                }
+            }
+        }
+
+        fun sortDocuments(items: List<PdfDocumentItem>, sort: PdfSortOption): List<PdfDocumentItem> {
+            return when (sort) {
+                PdfSortOption.NEWEST -> items.sortedByDescending { it.lastModifiedMs }
+                PdfSortOption.NAME_ASC -> items.sortedBy { it.title.lowercase() }
+                PdfSortOption.SIZE_DESC -> items.sortedByDescending { it.sizeBytes }
+            }
+        }
+
+        private fun startOfTodayTimestampMs(): Long {
+            val calendar = java.util.Calendar.getInstance()
+            calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            calendar.set(java.util.Calendar.MINUTE, 0)
+            calendar.set(java.util.Calendar.SECOND, 0)
+            calendar.set(java.util.Calendar.MILLISECOND, 0)
+            return calendar.timeInMillis
+        }
     }
 }

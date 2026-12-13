@@ -72,32 +72,32 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Rencana Pengembangan Bertahap
 
-### [ ] v1.1.0 [Minor] — Navigasi 3 Tab, Pencarian Auto-Keyboard, Pustaka Pro, & Changelog APK
+### [x] v1.1.0 [Minor] — Navigasi 3 Tab, Pencarian Auto-Keyboard, Pustaka Pro, & Changelog APK *(Selesai)*
 *Fokus: Merombak tata letak utama menjadi jauh lebih rapi, modern, responsif di semua ukuran layar, dan mudah digunakan satu tangan.*
 
-- [ ] **Penghapusan Pemilih File Manual:**
-  - [ ] Hapus `ExtendedFloatingActionButton` *"Buka File"* dan tombol *"Pilih File PDF"* di layar kosong.
-- [ ] **Arsitektur Navigasi Baru (3 Tab + Pengaturan di Header):**
-  - [ ] **Ponsel (`< 600dp`):** Bottom Navigation Bar Material 3 dengan **3 tab lapang**: **`Pustaka`** • **`Cari`** • **`Bookmark`**.
-  - [ ] **Tablet / Foldable / Landscape Lebar (`>= 600dp`):** Otomatis beralih menjadi **`NavigationRail`** di sisi kiri dengan lebar konten terpusat.
-  - [ ] **Pengaturan (`⚙️`):** Pindahkan akses `SettingsScreen` ke ikon pojok kanan atas pada Header, lengkap dengan tombol kembali `←` dan dukungan `BackHandler`.
-- [ ] **Tab `Cari` Otomatis Buka Keyboard:**
-  - [ ] Saat tab `Cari` dibuka, otomatis memfokuskan kolom pencarian dan memunculkan keyboard lunak (`FocusRequester` + jeda ~100–120ms + `LocalSoftwareKeyboardController` + `Modifier.imePadding()`).
-  - [ ] Otomatis menyembunyikan keyboard saat pengguna mulai men-scroll daftar hasil (`focusManager.clearFocus()`).
-  - [ ] Sediakan chip filter cepat (*WhatsApp*, *Hari Ini*, *> 5 MB*) dan riwayat pencarian lokal saat kata kunci masih kosong.
-- [ ] **Halaman `Pustaka` Profesional & Responsif (`320dp`–Tablet):**
-  - [ ] **Karusel *Compact* `Terakhir Dibaca`:** Tampilkan maksimal **10–20 riwayat terbaru** di bagian paling atas `Pustaka` dengan kartu mini ringkas (sampul, judul, `Hal X/Y`, *progress bar* tipis), disertai tombol **`Lihat Semua >`** di header seksi.
-  - [ ] **Halaman Khusus Penuh `Terakhir Dibaca` (`RecentScreen`):** Terbuka saat mengetuk `Lihat Semua >` (dilengkapi tombol kembali `←`, `BackHandler`, seluruh daftar riwayat baca, hapus satuan, dan tombol *"Bersihkan Riwayat"* yang tidak menyentuh file PDF asli).
-  - [ ] **Tampilan Bawaan Daftar Ringkas + Tombol Ubah ke Grid:** Sediakan tombol pengalih **Daftar ↔ Grid Sampul** di header atas (`GridCells.Adaptive` aman untuk `320dp`, `360dp`, hingga tablet).
-  - [ ] **Filter Sumber, *Pull-to-Refresh*, & *Shimmer*:** Chip sumber (`Semua`, `WhatsApp`, `Unduhan`, `Dokumen`, `SD Card` / `Folder`), sortir, tarik untuk menyegarkan (*Pull-to-Refresh*), dan *skeleton shimmer* saat memindai awal.
-  - [ ] **Kartu Informatif & Tahan Skala Font Besar:** Tampilkan jumlah halaman dan progres baca, serta gunakan `FlowRow` pada baris metadata agar teks tidak saling mendorong atau terpotong saat ukuran huruf sistem diperbesar di layar `320dp`.
-  - [ ] **Menu Kartu `⋮` & Aksi Berkas Aman:**
-    - [ ] Aksi: *Buka*, *Bagikan*, *Ganti Nama (`Rename`)* dengan sanitasi nama file, *Info Detail* (lokasi path lengkap, ukuran, jumlah halaman, tanggal ubah), dan **Hapus File Permanen**.
-    - [ ] **Dialog Konfirmasi Hapus Detail & Akurat:** Wajib menampilkan nama file, path folder lengkap, ukuran file, jumlah halaman, serta peringatan tegas bahwa file asli akan dihapus permanen dan tidak bisa dikembalikan, lalu memunculkan notifikasi konfirmasi yang profesional setelah terhapus.
-- [ ] **Penyegaran Warna Editorial & Changelog Dalam APK:**
-  - [ ] Terapkan palet warna **WCAG AAA** yang lebih tajam untuk Mode Terang (kobalt `#0061A4` / `#F8FAFC`) dan Mode Gelap OLED (`#0B0F19` / `#121212`).
-  - [ ] Tambah menu **"Riwayat Perubahan"** di Pengaturan untuk melihat ringkasan pembaruan tiap versi secara *offline*, terpisah dari `CHANGELOG.md` GitHub.
-  - [ ] Perbarui tampilan rincian Cache di Pengaturan agar hanya menampilkan sampah sementara (*Pratinjau Sampul*, *Salinan Sementara Berbagi*, *Sisa File Pembaruan*).
+- [x] **Penghapusan Pemilih File Manual:**
+  - [x] Hapus `ExtendedFloatingActionButton` *"Buka File"* dan tombol *"Pilih File PDF"* di layar kosong.
+- [x] **Arsitektur Navigasi Baru (3 Tab + Pengaturan di Header):**
+  - [x] **Ponsel (`< 600dp`):** Bottom Navigation Bar Material 3 dengan **3 tab lapang**: **`Pustaka`** • **`Cari`** • **`Bookmark`**.
+  - [x] **Tablet / Foldable / Landscape Lebar (`>= 600dp`):** Otomatis beralih menjadi **`NavigationRail`** di sisi kiri dengan lebar konten terpusat.
+  - [x] **Pengaturan (`⚙️`):** Pindahkan akses `SettingsScreen` ke ikon pojok kanan atas pada Header, lengkap dengan tombol kembali `←` dan dukungan `BackHandler`.
+- [x] **Tab `Cari` Otomatis Buka Keyboard:**
+  - [x] Saat tab `Cari` dibuka, otomatis memfokuskan kolom pencarian dan memunculkan keyboard lunak (`FocusRequester` + jeda ~110ms + `LocalSoftwareKeyboardController` + `Modifier.imePadding()`).
+  - [x] Otomatis menyembunyikan keyboard saat pengguna mulai men-scroll daftar hasil (`focusManager.clearFocus()`).
+  - [x] Sediakan chip filter cepat (*WhatsApp*, *Hari Ini*, *> 5 MB*) dan riwayat pencarian lokal saat kata kunci masih kosong.
+- [x] **Halaman `Pustaka` Profesional & Responsif (`320dp`–Tablet):**
+  - [x] **Karusel *Compact* `Terakhir Dibaca`:** Tampilkan maksimal **10–20 riwayat terbaru** di bagian paling atas `Pustaka` dengan kartu mini ringkas (sampul, judul, `Hal X/Y`, *progress bar* tipis), disertai tombol **`Lihat Semua >`** di header seksi.
+  - [x] **Halaman Khusus Penuh `Terakhir Dibaca` (`RecentScreen`):** Terbuka saat mengetuk `Lihat Semua >` (dilengkapi tombol kembali `←`, `BackHandler`, seluruh daftar riwayat baca, hapus satuan, dan tombol *"Bersihkan Riwayat"* yang tidak menyentuh file PDF asli).
+  - [x] **Tampilan Bawaan Daftar Ringkas + Tombol Ubah ke Grid:** Sediakan tombol pengalih **Daftar ↔ Grid Sampul** di header atas (`GridCells.Adaptive` aman untuk `320dp`, `360dp`, hingga tablet).
+  - [x] **Filter Sumber, *Pull-to-Refresh*, & *Shimmer*:** Chip sumber (`Semua`, `WhatsApp`, `Telegram`, `Unduhan`, `Dokumen`, `Folder Lain`), sortir, tarik untuk menyegarkan (*Pull-to-Refresh*), dan *skeleton shimmer* saat memindai awal.
+  - [x] **Kartu Informatif & Tahan Skala Font Besar:** Tampilkan jumlah halaman dan progres baca, serta gunakan `FlowRow` pada baris metadata agar teks tidak saling mendorong atau terpotong saat ukuran huruf sistem diperbesar di layar `320dp`.
+  - [x] **Menu Kartu `⋮` & Aksi Berkas Aman:**
+    - [x] Aksi: *Buka*, *Bagikan*, *Ganti Nama (`Rename`)* dengan sanitasi nama file, *Info Detail* (lokasi path lengkap, ukuran, jumlah halaman, tanggal ubah), dan **Hapus File Permanen**.
+    - [x] **Dialog Konfirmasi Hapus Detail & Akurat:** Wajib menampilkan nama file, path folder lengkap, ukuran file, jumlah halaman, serta peringatan tegas bahwa file asli akan dihapus permanen dan tidak bisa dikembalikan, lalu memunculkan notifikasi konfirmasi yang profesional setelah terhapus.
+- [x] **Penyegaran Warna Editorial & Changelog Dalam APK:**
+  - [x] Terapkan palet warna **WCAG AAA** yang lebih tajam untuk Mode Terang (kobalt `#0061A4` / `#F8FAFC`) dan Mode Gelap OLED (`#0B0F19` / `#121212`).
+  - [x] Tambah menu **"Riwayat Perubahan"** di Pengaturan untuk melihat ringkasan pembaruan tiap versi secara *offline*, terpisah dari `CHANGELOG.md` GitHub.
+  - [x] Perbarui tampilan rincian Cache di Pengaturan agar hanya menampilkan sampah sementara (*Pratinjau Sampul*, *Salinan Sementara Berbagi*, *Sisa File Pembaruan*).
 
 ---
 

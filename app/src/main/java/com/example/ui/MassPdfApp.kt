@@ -1,17 +1,15 @@
 package com.example.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,20 +17,17 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
@@ -41,18 +36,20 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,10 +73,10 @@ import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.screens.RecentScreen
+import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.ReaderViewModel
-import com.example.update.AvailableUpdateInfo
 
 enum class HomeTab(
     val label: String,
@@ -87,10 +84,9 @@ enum class HomeTab(
     val unselectedIcon: ImageVector,
     val testTag: String
 ) {
-    ALL("Semua", Icons.Filled.Folder, Icons.Outlined.Folder, "tab_all"),
-    RECENT("Terakhir", Icons.Filled.History, Icons.Outlined.History, "tab_recent"),
-    BOOKMARKS("Bookmark", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "tab_bookmarks"),
-    SETTINGS("Pengaturan", Icons.Filled.Settings, Icons.Outlined.Settings, "tab_settings")
+    LIBRARY("Pustaka", Icons.Filled.Folder, Icons.Outlined.Folder, "tab_library"),
+    SEARCH("Cari", Icons.Filled.Search, Icons.Outlined.Search, "tab_search"),
+    BOOKMARKS("Bookmark", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "tab_bookmarks")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,14 +96,23 @@ fun MassPdfApp(
     readerViewModel: ReaderViewModel = viewModel()
 ) {
     val filteredPdfs by mainViewModel.filteredPdfs.collectAsStateWithLifecycle()
+    val searchTabResults by mainViewModel.searchTabResults.collectAsStateWithLifecycle()
     val searchQuery by mainViewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchQuickFilters by mainViewModel.searchQuickFilters.collectAsStateWithLifecycle()
+    val recentSearchQueries by mainViewModel.recentSearchQueries.collectAsStateWithLifecycle()
+    val sourceFilter by mainViewModel.sourceFilter.collectAsStateWithLifecycle()
     val sortOption by mainViewModel.sortOption.collectAsStateWithLifecycle()
+    val libraryViewMode by mainViewModel.libraryViewMode.collectAsStateWithLifecycle()
     val isScanning by mainViewModel.isScanning.collectAsStateWithLifecycle()
     val defaultPdfStatus by mainViewModel.defaultPdfStatus.collectAsStateWithLifecycle()
     val readingHistory by mainViewModel.readingHistory.collectAsStateWithLifecycle()
     val bookmarks by mainViewModel.bookmarks.collectAsStateWithLifecycle()
     val themeMode by mainViewModel.themeMode.collectAsStateWithLifecycle()
     val cacheStats by mainViewModel.cacheStats.collectAsStateWithLifecycle()
+
+    val historyByKey = remember(readingHistory) {
+        readingHistory.associateBy { it.docKey }
+    }
 
     val readerRequest by mainViewModel.readerLaunchRequest.collectAsStateWithLifecycle()
     val isImportingExternal by mainViewModel.isImportingExternal.collectAsStateWithLifecycle()
@@ -121,17 +126,10 @@ fun MassPdfApp(
     val snackbarMessage by mainViewModel.snackbarMessage.collectAsStateWithLifecycle()
     val errorDialogMessage by mainViewModel.errorDialogMessage.collectAsStateWithLifecycle()
 
-    var currentTab by rememberSaveable { mutableStateOf(HomeTab.ALL) }
+    var currentTab by rememberSaveable { mutableStateOf(HomeTab.LIBRARY) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showRecentScreen by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-
-    // OpenDocument launcher for "Buka File" FAB
-    val openPdfLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            mainViewModel.openPickedDocument(uri)
-        }
-    }
 
     LaunchedEffect(snackbarMessage) {
         val msg = snackbarMessage ?: return@LaunchedEffect
@@ -147,108 +145,200 @@ fun MassPdfApp(
             viewModel = readerViewModel,
             onClose = { mainViewModel.closeReader() }
         )
-    } else {
+    } else if (showSettings) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            floatingActionButton = {
-                if (currentTab == HomeTab.ALL) {
-                    ExtendedFloatingActionButton(
-                        onClick = { openPdfLauncher.launch(arrayOf("application/pdf")) },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.FolderOpen,
-                                contentDescription = null
-                            )
-                        },
-                        text = { Text("Buka File") },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.testTag("fab_open_pdf")
-                    )
-                }
-            },
-            bottomBar = {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 4.dp
-                ) {
-                    HomeTab.entries.forEach { tab ->
-                        val selected = currentTab == tab
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { currentTab = tab },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label
-                                )
-                            },
-                            label = { Text(tab.label) },
-                            modifier = Modifier.testTag(tab.testTag)
-                        )
-                    }
-                }
-            }
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
         ) { innerPadding ->
-            Box(
+            SettingsScreen(
+                themeMode = themeMode,
+                defaultPdfStatus = defaultPdfStatus,
+                cacheStats = cacheStats,
+                isCheckingUpdate = isCheckingUpdate,
+                isDownloadingUpdate = isDownloadingUpdate,
+                onThemeModeChange = mainViewModel::setThemeMode,
+                onSetDefaultPdf = mainViewModel::triggerSetAsDefaultPdf,
+                onClearCache = mainViewModel::clearAllCache,
+                onCheckUpdates = mainViewModel::checkUpdatesManually,
+                onBack = { showSettings = false },
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-            ) {
-                when (currentTab) {
-                    HomeTab.ALL -> {
-                        LibraryScreen(
-                            items = filteredPdfs,
-                            searchQuery = searchQuery,
-                            sortOption = sortOption,
-                            isScanning = isScanning,
-                            defaultPdfStatus = defaultPdfStatus,
-                            thumbnailCache = mainViewModel.thumbnailCache,
-                            onSearchChange = mainViewModel::updateSearchQuery,
-                            onSortChange = mainViewModel::updateSortOption,
-                            onRefresh = mainViewModel::refreshScannedPdfs,
-                            onOpenDocument = { mainViewModel.openDocument(it) },
-                            onShareDocument = {
-                                mainViewModel.sharePdf(it.title, it.uriString, it.localPath)
-                            },
-                            onSetDefaultPdf = mainViewModel::triggerSetAsDefaultPdf,
-                            onPickFileFallback = {
-                                openPdfLauncher.launch(arrayOf("application/pdf"))
+            )
+        }
+    } else if (showRecentScreen) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+        ) { innerPadding ->
+            RecentScreen(
+                history = readingHistory,
+                thumbnailCache = mainViewModel.thumbnailCache,
+                onOpenHistory = mainViewModel::openHistoryItem,
+                onRemoveHistory = mainViewModel::removeHistoryItem,
+                onClearAllHistory = mainViewModel::clearAllReadingHistory,
+                onBack = { showRecentScreen = false },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            )
+        }
+    } else {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavigationRail = maxWidth >= 600.dp
+
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                contentWindowInsets = WindowInsets.safeDrawing,
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                bottomBar = {
+                    if (!useNavigationRail) {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 4.dp
+                        ) {
+                            HomeTab.entries.forEach { tab ->
+                                val selected = currentTab == tab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { currentTab = tab },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    label = { Text(tab.label) },
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
                             }
-                        )
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                ) {
+                    if (useNavigationRail) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxHeight()
+                        ) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            HomeTab.entries.forEach { tab ->
+                                val selected = currentTab == tab
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { currentTab = tab },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    label = { Text(tab.label) },
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
+                            NavigationRailItem(
+                                selected = false,
+                                onClick = { showSettings = true },
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Settings,
+                                        contentDescription = "Pengaturan"
+                                    )
+                                },
+                                label = { Text("Setelan") },
+                                modifier = Modifier
+                                    .padding(bottom = 12.dp)
+                                    .testTag("rail_settings_button")
+                            )
+                        }
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
 
-                    HomeTab.RECENT -> {
-                        RecentScreen(
-                            history = readingHistory,
-                            thumbnailCache = mainViewModel.thumbnailCache,
-                            onOpenHistory = mainViewModel::openHistoryItem,
-                            onRemoveHistory = mainViewModel::removeHistoryItem
-                        )
-                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    ) {
+                        when (currentTab) {
+                            HomeTab.LIBRARY -> {
+                                LibraryScreen(
+                                    items = filteredPdfs,
+                                    recentHistory = readingHistory,
+                                    historyByKey = historyByKey,
+                                    sourceFilter = sourceFilter,
+                                    sortOption = sortOption,
+                                    viewMode = libraryViewMode,
+                                    isScanning = isScanning,
+                                    defaultPdfStatus = defaultPdfStatus,
+                                    thumbnailCache = mainViewModel.thumbnailCache,
+                                    onSourceFilterChange = mainViewModel::updateSourceFilter,
+                                    onSortChange = mainViewModel::updateSortOption,
+                                    onToggleViewMode = mainViewModel::toggleLibraryViewMode,
+                                    onRefresh = mainViewModel::refreshScannedPdfs,
+                                    onOpenDocument = { mainViewModel.openDocument(it) },
+                                    onOpenHistory = mainViewModel::openHistoryItem,
+                                    onSeeAllRecent = { showRecentScreen = true },
+                                    onShareDocument = {
+                                        mainViewModel.sharePdf(it.title, it.uriString, it.localPath)
+                                    },
+                                    onRenameDocument = { doc, newName ->
+                                        mainViewModel.renameDocument(doc, newName)
+                                    },
+                                    onDeleteDocument = { doc ->
+                                        mainViewModel.deleteDocumentPermanently(doc)
+                                    },
+                                    onSetDefaultPdf = mainViewModel::triggerSetAsDefaultPdf,
+                                    onOpenSettings = { showSettings = true }
+                                )
+                            }
 
-                    HomeTab.BOOKMARKS -> {
-                        BookmarksScreen(
-                            bookmarks = bookmarks,
-                            onOpenBookmark = mainViewModel::openBookmarkItem,
-                            onRemoveBookmark = mainViewModel::removeBookmark
-                        )
-                    }
+                            HomeTab.SEARCH -> {
+                                SearchScreen(
+                                    results = searchTabResults,
+                                    historyByKey = historyByKey,
+                                    searchQuery = searchQuery,
+                                    activeQuickFilters = searchQuickFilters,
+                                    recentSearches = recentSearchQueries,
+                                    thumbnailCache = mainViewModel.thumbnailCache,
+                                    onSearchChange = mainViewModel::updateSearchQuery,
+                                    onToggleQuickFilter = mainViewModel::toggleSearchQuickFilter,
+                                    onClearQuickFilters = mainViewModel::clearSearchFilters,
+                                    onRecordSearchQuery = mainViewModel::recordSearchQuery,
+                                    onRemoveSearchQuery = mainViewModel::removeSearchQuery,
+                                    onClearSearchQueries = mainViewModel::clearSearchQueries,
+                                    onOpenDocument = { mainViewModel.openDocument(it) },
+                                    onShareDocument = {
+                                        mainViewModel.sharePdf(it.title, it.uriString, it.localPath)
+                                    },
+                                    onRenameDocument = { doc, newName ->
+                                        mainViewModel.renameDocument(doc, newName)
+                                    },
+                                    onDeleteDocument = { doc ->
+                                        mainViewModel.deleteDocumentPermanently(doc)
+                                    },
+                                    onOpenSettings = { showSettings = true }
+                                )
+                            }
 
-                    HomeTab.SETTINGS -> {
-                        SettingsScreen(
-                            themeMode = themeMode,
-                            defaultPdfStatus = defaultPdfStatus,
-                            cacheStats = cacheStats,
-                            isCheckingUpdate = isCheckingUpdate,
-                            isDownloadingUpdate = isDownloadingUpdate,
-                            onThemeModeChange = mainViewModel::setThemeMode,
-                            onSetDefaultPdf = mainViewModel::triggerSetAsDefaultPdf,
-                            onClearCache = mainViewModel::clearAllCache,
-                            onCheckUpdates = mainViewModel::checkUpdatesManually
-                        )
+                            HomeTab.BOOKMARKS -> {
+                                BookmarksScreen(
+                                    bookmarks = bookmarks,
+                                    onOpenBookmark = mainViewModel::openBookmarkItem,
+                                    onRemoveBookmark = mainViewModel::removeBookmark,
+                                    onOpenSettings = { showSettings = true }
+                                )
+                            }
+                        }
                     }
                 }
             }

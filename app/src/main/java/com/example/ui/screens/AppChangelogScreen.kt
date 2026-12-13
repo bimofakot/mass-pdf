@@ -1,0 +1,238 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
+
+data class ChangelogReleaseEntry(
+    val version: String,
+    val title: String,
+    val highlights: List<String>
+)
+
+object AppChangelogCatalog {
+    val entries: List<ChangelogReleaseEntry> = listOf(
+        ChangelogReleaseEntry(
+            version = "1.1.0",
+            title = "Navigasi 3 Tab, Pencarian Instan, & Pustaka Pro",
+            highlights = listOf(
+                "Navigasi lebih lapang dengan 3 tab utama (Pustaka, Cari, Bookmark) di ponsel, dan otomatis menjadi bilah samping di tablet atau layar lipat.",
+                "Menu Pengaturan kini praktis diakses dari ikon gerigi di pojok kanan atas.",
+                "Tab Cari otomatis membuka keyboard saat disentuh, menutup keyboard saat daftar digulir, serta punya filter cepat (WhatsApp, Hari Ini, > 5 MB) dan riwayat pencarian.",
+                "Bagian Terakhir Dibaca hadir di paling atas Pustaka bersama halaman Lihat Semua dan tombol bersihkan riwayat tanpa menyentuh file PDF asli.",
+                "Tampilan Daftar dapat diubah ke Grid Sampul, lengkap dengan filter sumber folder, tarik untuk menyegarkan (Pull-to-Refresh), dan animasi shimmer saat memindai.",
+                "Menu titik tiga pada setiap file untuk Ganti Nama, Info Detail lokasi penyimpanan, Bagikan, dan Hapus Permanen dengan dialog konfirmasi yang jelas.",
+                "Penyegaran warna kontras tinggi untuk Mode Terang dan Mode Gelap OLED, serta penampil Riwayat Perubahan offline."
+            )
+        ),
+        ChangelogReleaseEntry(
+            version = "1.0.4",
+            title = "Pemasangan Pembaruan Lebih Praktis",
+            highlights = listOf(
+                "Pemasangan pembaruan aplikasi memakai pemasang bawaan Android langsung tanpa membungkus ulang file.",
+                "Catatan rilis pembaruan disaring agar bebas dari teks teknis yang membingungkan.",
+                "Penjelasan singkat terkait pemindaian keamanan bawaan sistem Android saat memperbarui."
+            )
+        ),
+        ChangelogReleaseEntry(
+            version = "1.0.3",
+            title = "Catatan Pembaruan Rapi & Informatif",
+            highlights = listOf(
+                "Menampilkan perbandingan versi terpasang dan versi terbaru pada jendela pembaruan.",
+                "Menampilkan ringkasan perubahan berbahasa Indonesia yang rapi pada popup pembaruan."
+            )
+        ),
+        ChangelogReleaseEntry(
+            version = "1.0.2",
+            title = "Perbaikan Pembaruan Otomatis",
+            highlights = listOf(
+                "Pengingat pembaruan tetap tersimpan di perangkat hingga versi baru terpasang.",
+                "Jalur cadangan otomatis jika pemeriksaan pembaruan sedang padat.",
+                "Indikator proses saat mengunduh dan memverifikasi keaslian APK pembaruan."
+            )
+        ),
+        ChangelogReleaseEntry(
+            version = "1.0.1",
+            title = "Pemindaian Menyeluruh & Hemat RAM",
+            highlights = listOf(
+                "Pemindaian otomatis seluruh folder WhatsApp, Telegram, Unduhan, Dokumen, dan kartu SD.",
+                "Pemisahan tegas antara cache sementara dan dokumen PDF tersimpan agar file Anda selalu aman.",
+                "Indeks cepat database lokal dan optimasi hemat memori untuk HP dengan RAM 2–3 GB."
+            )
+        ),
+        ChangelogReleaseEntry(
+            version = "1.0.0",
+            title = "Rilis Awal Mass PDF",
+            highlights = listOf(
+                "Pembaca PDF offline ringan berbasis mesin render native Android.",
+                "Dukungan buka langsung dari WhatsApp/peramban, Mode Baca Malam, pinch-to-zoom, dan Bookmark halaman.",
+                "Pemeriksa pembaruan mandiri lengkap dengan verifikasi keamanan SHA-256."
+            )
+        )
+    )
+}
+
+@Composable
+fun ChangelogScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BackHandler(onBack = onBack)
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 760.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("changelog_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali ke Pengaturan"
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Riwayat Perubahan",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Ringkasan fitur baru & peningkatan Mass PDF (offline)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(AppChangelogCatalog.entries, key = { it.version }) { entry ->
+                    val isCurrent = entry.version == BuildConfig.VERSION_NAME
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("changelog_card_${entry.version}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "v${entry.version}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (isCurrent) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = "Versi Terpasang",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Text(
+                                text = entry.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                entry.highlights.forEach { point ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        Text(
+                                            text = "•",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = point,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(16.dp)) }
+            }
+        }
+    }
+}

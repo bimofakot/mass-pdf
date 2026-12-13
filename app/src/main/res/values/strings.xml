@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">Mass PDF</string>
-    <string name="tab_all">Semua</string>
-    <string name="tab_recent">Terakhir</string>
+    <string name="tab_library">Pustaka</string>
+    <string name="tab_search">Cari</string>
     <string name="tab_bookmarks">Bookmark</string>
     <string name="tab_settings">Pengaturan</string>
-    <string name="fab_open_file">Buka File</string>
-    <string name="search_placeholder">Cari nama file PDF...</string>
+    <string name="search_placeholder">Ketik nama file PDF...</string>
     <string name="share_pdf">Bagikan PDF</string>
     <string name="default_pdf_title">Jadikan Pembuka PDF Utama</string>
     <string name="check_updates">Cek Pembaruan</string>
     <string name="clear_cache">Bersihkan Cache</string>
+    <string name="changelog_title">Riwayat Perubahan</string>
 </resources>

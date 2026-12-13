@@ -8,9 +8,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.files.PdfLibraryViewMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
 
 private val Context.massPdfDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "mass_pdf_prefs"
@@ -53,6 +55,15 @@ class UserPreferencesRepository(private val context: Context) {
         prefs[KEY_NIGHT_READING] ?: false
     }
 
+    val libraryViewMode: Flow<PdfLibraryViewMode> = dataStore.data.map { prefs ->
+        val raw = prefs[KEY_LIBRARY_VIEW_MODE] ?: PdfLibraryViewMode.LIST.name
+        runCatching { PdfLibraryViewMode.valueOf(raw) }.getOrDefault(PdfLibraryViewMode.LIST)
+    }
+
+    val recentSearchQueries: Flow<List<String>> = dataStore.data.map { prefs ->
+        parseSearchHistoryJson(prefs[KEY_RECENT_SEARCH_QUERIES])
+    }
+
     val pendingUpdate: Flow<PendingUpdateData?> = dataStore.data.map { prefs ->
         val tag = prefs[KEY_PENDING_VERSION]
         val url = prefs[KEY_PENDING_URL]
@@ -76,6 +87,35 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setNightReadingMode(enabled: Boolean) {
         dataStore.edit { it[KEY_NIGHT_READING] = enabled }
+    }
+
+    suspend fun setLibraryViewMode(mode: PdfLibraryViewMode) {
+        dataStore.edit { it[KEY_LIBRARY_VIEW_MODE] = mode.name }
+    }
+
+    suspend fun addSearchQuery(query: String) {
+        val cleaned = query.trim()
+        if (cleaned.length < 2) return
+        dataStore.edit { prefs ->
+            val current = parseSearchHistoryJson(prefs[KEY_RECENT_SEARCH_QUERIES])
+                .filterNot { it.equals(cleaned, ignoreCase = true) }
+            val updated = (listOf(cleaned) + current).take(MAX_RECENT_SEARCHES)
+            prefs[KEY_RECENT_SEARCH_QUERIES] = encodeSearchHistoryJson(updated)
+        }
+    }
+
+    suspend fun removeSearchQuery(query: String) {
+        dataStore.edit { prefs ->
+            val updated = parseSearchHistoryJson(prefs[KEY_RECENT_SEARCH_QUERIES])
+                .filterNot { it.equals(query, ignoreCase = true) }
+            prefs[KEY_RECENT_SEARCH_QUERIES] = encodeSearchHistoryJson(updated)
+        }
+    }
+
+    suspend fun clearSearchQueries() {
+        dataStore.edit { prefs ->
+            prefs.remove(KEY_RECENT_SEARCH_QUERIES)
+        }
     }
 
     suspend fun getGithubEtag(): String? = dataStore.data.first()[KEY_GITHUB_ETAG]
@@ -161,8 +201,12 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     companion object {
+        private const val MAX_RECENT_SEARCHES = 10
+
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_NIGHT_READING = booleanPreferencesKey("night_reading_mode")
+        private val KEY_LIBRARY_VIEW_MODE = stringPreferencesKey("library_view_mode")
+        private val KEY_RECENT_SEARCH_QUERIES = stringPreferencesKey("recent_search_queries")
         private val KEY_GITHUB_ETAG = stringPreferencesKey("github_etag")
         private val KEY_LAST_UPDATE_CHECK = longPreferencesKey("last_update_check_ms")
         private val KEY_PENDING_VERSION = stringPreferencesKey("pending_update_version")
@@ -177,5 +221,26 @@ class UserPreferencesRepository(private val context: Context) {
         private val KEY_CACHED_UPDATE_NAME = stringPreferencesKey("cached_update_name")
         private val KEY_CACHED_UPDATE_SIZE = longPreferencesKey("cached_update_size")
         private val KEY_CACHED_UPDATE_SHA256 = stringPreferencesKey("cached_update_sha256")
+
+        internal fun parseSearchHistoryJson(raw: String?): List<String> {
+            if (raw.isNullOrBlank()) return emptyList()
+            return try {
+                val arr = JSONArray(raw)
+                buildList(arr.length()) {
+                    for (i in 0 until arr.length()) {
+                        val value = arr.optString(i).trim()
+                        if (value.isNotEmpty()) add(value)
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        internal fun encodeSearchHistoryJson(queries: List<String>): String {
+            val arr = JSONArray()
+            queries.forEach { arr.put(it) }
+            return arr.toString()
+        }
     }
 }

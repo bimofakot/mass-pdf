@@ -83,6 +83,9 @@ interface MassPdfDao {
     @Query("DELETE FROM reading_history WHERE docKey = :docKey")
     suspend fun deleteHistoryByKey(docKey: String)
 
+    @Query("DELETE FROM reading_history")
+    suspend fun clearAllHistory()
+
     @Query("SELECT * FROM bookmarks ORDER BY createdAt DESC")
     fun getAllBookmarks(): Flow<List<BookmarkEntity>>
 
@@ -98,6 +101,18 @@ interface MassPdfDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBookmark(entity: BookmarkEntity)
 
+    @Query(
+        "UPDATE bookmarks SET docKey = :newDocKey, docTitle = :newTitle, " +
+            "uriString = :newUriString, localPath = :newLocalPath WHERE docKey = :oldDocKey"
+    )
+    suspend fun updateBookmarksDocMetadata(
+        oldDocKey: String,
+        newDocKey: String,
+        newTitle: String,
+        newUriString: String,
+        newLocalPath: String?
+    )
+
     @Query("DELETE FROM bookmarks WHERE docKey = :docKey AND pageIndex = :pageIndex")
     suspend fun deleteBookmark(docKey: String, pageIndex: Int)
 
@@ -112,6 +127,9 @@ interface MassPdfDao {
 
     @Query("SELECT * FROM cached_pdfs ORDER BY lastModifiedMs DESC")
     suspend fun getAllCachedPdfsOnce(): List<CachedPdfEntity>
+
+    @Query("SELECT * FROM cached_pdfs WHERE docKey = :docKey LIMIT 1")
+    suspend fun getCachedPdfByKey(docKey: String): CachedPdfEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCachedPdfs(items: List<CachedPdfEntity>)
@@ -260,6 +278,55 @@ class PdfRepository(private val dao: MassPdfDao) {
         dao.deleteBookmarksByDocKey(docKey)
     }
 
+    suspend fun renameDocumentEntries(
+        oldDocKey: String,
+        newDocKey: String,
+        newTitle: String,
+        newUriString: String,
+        newLocalPath: String?
+    ) {
+        val existingCache = dao.getCachedPdfByKey(oldDocKey)
+        if (existingCache != null) {
+            if (oldDocKey != newDocKey) {
+                dao.deleteCachedPdfByKey(oldDocKey)
+            }
+            dao.upsertCachedPdfs(
+                listOf(
+                    existingCache.copy(
+                        docKey = newDocKey,
+                        title = newTitle,
+                        uriString = newUriString,
+                        localPath = newLocalPath,
+                        lastIndexedAt = System.currentTimeMillis()
+                    )
+                )
+            )
+        }
+
+        val existingHistory = dao.getHistoryByKey(oldDocKey)
+        if (existingHistory != null) {
+            if (oldDocKey != newDocKey) {
+                dao.deleteHistoryByKey(oldDocKey)
+            }
+            dao.upsertHistory(
+                existingHistory.copy(
+                    docKey = newDocKey,
+                    title = newTitle,
+                    uriString = newUriString,
+                    localPath = newLocalPath
+                )
+            )
+        }
+
+        dao.updateBookmarksDocMetadata(
+            oldDocKey = oldDocKey,
+            newDocKey = newDocKey,
+            newTitle = newTitle,
+            newUriString = newUriString,
+            newLocalPath = newLocalPath
+        )
+    }
+
     suspend fun saveReadingProgress(
         docKey: String,
         title: String,
@@ -287,6 +354,10 @@ class PdfRepository(private val dao: MassPdfDao) {
 
     suspend fun removeHistory(docKey: String) {
         dao.deleteHistoryByKey(docKey)
+    }
+
+    suspend fun clearAllHistory() {
+        dao.clearAllHistory()
     }
 
     suspend fun toggleBookmark(

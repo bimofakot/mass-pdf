@@ -8,13 +8,6 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ## [Rencana Berikutnya] — Lihat [ROADMAP.md](ROADMAP.md)
 
-### Rencana `v1.1.0` *(Minor — Navigasi 3 Tab, Cari Auto-Keyboard & Pustaka Pro)*
-- Menghapus tombol manual *"Buka File / Pilih File"* karena seluruh PDF sudah terpindai otomatis.
-- Navigasi baru **3 Tab** (`Pustaka` • `Cari` • `Bookmark`) pada ponsel, otomatis menjadi `NavigationRail` pada tablet/layar lebar, dan pemindahan menu `Pengaturan` ke header atas.
-- Tab `Cari` otomatis memunculkan keyboard saat dibuka dan turun otomatis saat daftar hasil digulir.
-- Pembaruan halaman `Pustaka`: karusel *compact* `Terakhir Dibaca` (10–20 item) dengan tombol `Lihat Semua >` ke halaman riwayat penuh, pengalih tampilan Daftar ↔ Grid Sampul, chip filter sumber, *Pull-to-Refresh*, *shimmer loading*, ganti nama file, info path lengkap, serta dialog konfirmasi detail sebelum menghapus PDF permanen.
-- Pembaruan palet warna profesional berstandar kontras tinggi dan penampil Riwayat Perubahan *offline* di dalam Pengaturan.
-
 ### Rencana `v1.2.0` *(Minor — Rombakan Ruang Baca & Catatan Bookmark)*
 - Penataan ulang ruang baca: nama PDF yang sedang dibuka terbaca jelas di header atas bersama kontrol sekunder di menu `⋮`, sedangkan bilah jempol bawah berfokus pada *slider* halaman cepat, tombol **Zoom `-` / `100%` / `+`**, pilihan tema baca, dan mode gulir.
 - Penambahan **Mode Sepia Hangat**, **Potong Margin Putih (*Auto-Crop*)**, **Slider Kecerahan Khusus Baca**, perlindungan *display cutout* saat mode mendatar, serta dukungan menambah/mengedit catatan singkat pada Bookmark.
@@ -22,6 +15,22 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 ### Rencana `v1.3.0` *(Minor — Fitur Lanjutan Native & Lintas Semua Versi Android)*
 - **Pencarian teks di dalam isi PDF** yang berfungsi di seluruh versi **Android 8.0 hingga Android 16** (kombinasi native `PdfRenderer` dan parser *pure-JVM/Kotlin* tanpa pustaka `.so` sehingga tetap ringan dan kompatibel 16 KB *page size*).
 - Dukungan membuka PDF berpassword, fitur **Cetak PDF** lewat `PrintManager`, sentralisasi penuh `strings.xml`, dan panduan khusus merek ponsel populer di Indonesia.
+
+---
+
+## [1.1.0] — Navigasi 3 Tab, Pencarian Auto-Keyboard, Pustaka Pro, & Changelog APK
+
+### Ditambahkan
+- Navigasi adaptif **3 Tab** (`Pustaka` • `Cari` • `Bookmark`) di ponsel serta otomatis beralih menjadi `NavigationRail` pada layar tablet/lipat (`>= 600dp`), dan pemindahan `Pengaturan` ke ikon header atas lengkap dengan `BackHandler`.
+- Tab **Cari** yang otomatis memunculkan keyboard saat dibuka, otomatis menutup keyboard saat daftar hasil digulir, chip filter cepat (*WhatsApp*, *Hari Ini*, *> 5 MB*), serta riwayat pencarian lokal.
+- Karusel ringkas **Terakhir Dibaca** di bagian atas `Pustaka` beserta tombol **Lihat Semua** ke halaman riwayat penuh (`RecentScreen`) dengan opsi hapus satuan dan bersihkan seluruh riwayat tanpa menyentuh file PDF asli.
+- Pengalih tampilan **Daftar ↔ Grid Sampul** (`GridCells.Adaptive`), chip filter sumber folder, *Pull-to-Refresh*, animasi *shimmer* saat memindai, dan progres baca per kartu yang aman terhadap skala font besar.
+- Menu kartu `⋮` pada setiap dokumen (*Buka*, *Bagikan*, *Ganti Nama* aman dengan sanitasi & sinkronisasi indeks, *Info Detail* lokasi path lengkap, serta dialog konfirmasi detail sebelum *Hapus Permanen*).
+- Penampil **Riwayat Perubahan** *offline* di dalam menu Pengaturan.
+
+### Diperbaiki & Ditingkatkan
+- Menghapus tombol manual *"Buka File / Pilih File PDF"* karena seluruh dokumen PDF sudah dipindai otomatis oleh aplikasi.
+- Penyegaran palet warna editorial berstandar kontras tinggi **WCAG AAA** untuk Mode Terang dan Mode Gelap OLED (`#0B0F19` / `#121212`).
 
 ---
 

@@ -7,7 +7,11 @@ import com.example.data.files.ImportedPdfResult
 import com.example.data.files.IntentPdfImporter
 import com.example.data.files.PdfDocumentItem
 import com.example.data.files.PdfFileDeleter
+import com.example.data.files.PdfFileRenamer
 import com.example.data.files.PdfFileScanner
+import com.example.data.files.PdfLibraryViewMode
+import com.example.data.files.PdfSourceFilter
+import com.example.data.files.RenamePdfResult
 import com.example.data.files.SharePdfHelper
 import com.example.data.local.MassPdfDatabase
 import com.example.data.local.PdfRepository
@@ -15,8 +19,11 @@ import com.example.data.prefs.UserPreferencesRepository
 import com.example.pdf.PdfRenderEngine
 import com.example.pdf.PdfValidationResult
 import com.example.pdf.PdfValidator
+import com.example.ui.screens.AppChangelogCatalog
+import com.example.ui.viewmodel.MainViewModel
 import com.example.update.ApkValidationResult
 import com.example.update.AppUpdateManager
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -338,5 +345,142 @@ class ExampleRobolectricTest {
         assertFalse(sanitized.contains("<summary"))
         assertFalse(sanitized.contains("---"))
         assertFalse(sanitized.contains("c".repeat(64)))
+    }
+
+    @Test
+    fun `renamer renames physical file safely, blocks collisions, and preserves history and bookmarks`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = MassPdfDatabase.getInstance(context)
+            val repo = PdfRepository(db.massPdfDao())
+
+            val testDir = File(context.filesDir, "rename_test_dir").apply {
+                deleteRecursively()
+                mkdirs()
+            }
+            val originalFile = File(testDir, "Laporan_Awal.pdf").apply { writeText("%PDF-1.4\n...") }
+            val conflictFile = File(testDir, "Sudah_Ada.pdf").apply { writeText("%PDF-1.4\n...") }
+
+            val doc = PdfDocumentItem(
+                docKey = "file_rename_orig",
+                title = originalFile.name,
+                uriString = Uri.fromFile(originalFile).toString(),
+                localPath = originalFile.absolutePath,
+                sizeBytes = originalFile.length(),
+                lastModifiedMs = originalFile.lastModified(),
+                folderLabel = "Dokumen",
+                pageCount = 15
+            )
+
+            repo.syncScannedPdfs(listOf(doc), pruneExternallyDeleted = false)
+            repo.saveReadingProgress(
+                docKey = doc.docKey,
+                title = doc.title,
+                uriString = doc.uriString,
+                localPath = doc.localPath,
+                lastPage = 4,
+                totalPages = 15,
+                fileSizeBytes = doc.sizeBytes,
+                sourceLabel = doc.folderLabel
+            )
+            repo.toggleBookmark(
+                docKey = doc.docKey,
+                docTitle = doc.title,
+                uriString = doc.uriString,
+                localPath = doc.localPath,
+                pageIndex = 4,
+                totalPages = 15
+            )
+
+            // Reject collision
+            val collisionRes = PdfFileRenamer.renamePhysicalFile(context, doc, "Sudah_Ada")
+            assertTrue(collisionRes is RenamePdfResult.Error)
+            assertTrue(originalFile.exists())
+
+            // Reject blank
+            val blankRes = PdfFileRenamer.renamePhysicalFile(context, doc, "   ")
+            assertTrue(blankRes is RenamePdfResult.Error)
+
+            // Sanitize & rename cleanly
+            val successRes = PdfFileRenamer.renamePhysicalFile(context, doc, "../Laporan_Final_2026")
+            assertTrue(successRes is RenamePdfResult.Success)
+            val renamed = successRes as RenamePdfResult.Success
+            assertEquals(".._Laporan_Final_2026.pdf".replace("..", "_"), renamed.newTitle)
+            assertFalse(originalFile.exists())
+            assertTrue(File(renamed.newLocalPath!!).exists())
+
+            repo.renameDocumentEntries(
+                oldDocKey = doc.docKey,
+                newDocKey = renamed.newDocKey,
+                newTitle = renamed.newTitle,
+                newUriString = renamed.newUriString,
+                newLocalPath = renamed.newLocalPath
+            )
+
+            val updatedHistory = repo.getHistoryByKey(renamed.newDocKey)
+            assertEquals(4, updatedHistory?.lastPage)
+            assertEquals(renamed.newTitle, updatedHistory?.title)
+            val updatedBookmarks = repo.bookmarksForDocument(renamed.newDocKey).first()
+            assertEquals(1, updatedBookmarks.size)
+            assertEquals(renamed.newTitle, updatedBookmarks.first().docTitle)
+
+            // Clear history preserves cached PDFs & physical file
+            repo.clearAllHistory()
+            assertTrue(repo.readingHistory.first().isEmpty())
+            assertTrue(File(renamed.newLocalPath).exists())
+            assertTrue(repo.getCachedPdfsOnce().any { it.docKey == renamed.newDocKey })
+
+            repo.deleteDocumentEntries(renamed.newDocKey)
+            conflictFile.delete()
+            testDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `preferences store library view mode and deduplicated recent searches`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val prefs = UserPreferencesRepository(context)
+
+            prefs.setLibraryViewMode(PdfLibraryViewMode.GRID)
+            assertEquals(PdfLibraryViewMode.GRID, prefs.libraryViewMode.first())
+
+            prefs.clearSearchQueries()
+            prefs.addSearchQuery("KTP")
+            prefs.addSearchQuery("a") // ignored (< 2 chars)
+            prefs.addSearchQuery("Makalah")
+            prefs.addSearchQuery("ktp") // moves to front deduplicated
+            val queries = prefs.recentSearchQueries.first()
+            assertEquals(listOf("ktp", "Makalah"), queries)
+
+            prefs.removeSearchQuery("Makalah")
+            assertEquals(listOf("ktp"), prefs.recentSearchQueries.first())
+            prefs.clearSearchQueries()
+            assertTrue(prefs.recentSearchQueries.first().isEmpty())
+        }
+    }
+
+    @Test
+    fun `source filter classification matches expected document labels`() {
+        val waDoc = PdfDocumentItem("1", "a.pdf", "file:///a.pdf", null, 100L, 1L, "WhatsApp")
+        val otherDoc = PdfDocumentItem("2", "b.pdf", "file:///b.pdf", null, 100L, 1L, "SD Card")
+
+        assertTrue(MainViewModel.matchesSourceFilter(waDoc, PdfSourceFilter.ALL))
+        assertTrue(MainViewModel.matchesSourceFilter(waDoc, PdfSourceFilter.WHATSAPP))
+        assertFalse(MainViewModel.matchesSourceFilter(waDoc, PdfSourceFilter.DOWNLOADS))
+        assertTrue(MainViewModel.matchesSourceFilter(otherDoc, PdfSourceFilter.OTHER))
+        assertFalse(MainViewModel.matchesSourceFilter(waDoc, PdfSourceFilter.OTHER))
+    }
+
+    @Test
+    fun `version bump and offline changelog catalog reflect 1_1_0`() {
+        assertEquals("1.1.0", BuildConfig.VERSION_NAME)
+        assertEquals(6, BuildConfig.VERSION_CODE)
+
+        val entries = AppChangelogCatalog.entries
+        assertTrue(entries.isNotEmpty())
+        assertEquals("1.1.0", entries.first().version)
+        assertTrue(entries.all { it.highlights.isNotEmpty() })
+        assertEquals(entries.size, entries.map { it.version }.distinct().size)
     }
 }

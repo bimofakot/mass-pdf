@@ -21,3 +21,34 @@ sealed class ImportedPdfResult {
     data class Success(val item: PdfDocumentItem) : ImportedPdfResult()
     data class Error(val message: String) : ImportedPdfResult()
 }
+
+enum class PdfLibraryViewMode(val label: String) {
+    LIST("Daftar"),
+    GRID("Grid Sampul")
+}
+
+enum class PdfSourceFilter(val label: String) {
+    ALL("Semua"),
+    WHATSAPP("WhatsApp"),
+    TELEGRAM("Telegram"),
+    DOWNLOADS("Unduhan"),
+    DOCUMENTS("Dokumen"),
+    OTHER("Folder Lain")
+}
+
+enum class SearchQuickFilter(val label: String) {
+    WHATSAPP("WhatsApp"),
+    TODAY("Hari Ini"),
+    LARGE_FILES("> 5 MB")
+}
+
+sealed class RenamePdfResult {
+    data class Success(
+        val newDocKey: String,
+        val newTitle: String,
+        val newUriString: String,
+        val newLocalPath: String?
+    ) : RenamePdfResult()
+
+    data class Error(val message: String) : RenamePdfResult()
+}
