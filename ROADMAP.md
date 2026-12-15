@@ -19,12 +19,55 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ---
 
-## Riwayat Basis Saat Ini
+## Riwayat Rilis & Pencapaian (v1.0.0 – v1.3.0)
+
+### [x] v1.3.0 [Minor] — Pencarian Teks Dalam PDF (Semua Android 8–16), Password, Cetak, & Pemolesan Akhir *(Selesai)*
+*Fokus: Menghadirkan fitur lanjutan yang bekerja konsisten di semua versi Android (8.0–16) dengan tetap menjaga ukuran APK ringan.*
+
+- [x] **Pencarian Teks di Dalam Isi PDF — Mendukung SEMUA Versi Android (8.0–16):**
+  - [x] Terapkan arsitektur *hybrid* bebas pustaka C/C++ `.so` (tetap patuh aturan **16 KB page size** Android 15/16):
+    - [x] Gunakan API native `PdfRenderer.searchText` / `PdfRendererPreV` pada perangkat Android 15+ atau Android 11–14 dengan SDK Extension >= 13 bila tersedia.
+    - [x] Gunakan pustaka *pure-JVM/Kotlin* (**`PdfBox-Android`** dengan optimasi R8/ProGuard) sebagai mesin ekstraksi & pencarian teks lintas semua versi **Android 8.0–16 (API 26–36)** sehingga fitur cari kata di dalam isi PDF beserta lompat ke halaman dan cuplikan teks match berfungsi di **seluruh HP pengguna**.
+  - [x] Tampilkan bilah cari di dalam `ReaderScreen` dengan navigasi hasil (*Sebelumnya / Berikutnya*, daftar cuplikan halaman hasil, dan status jumlah temuan).
+- [x] **Dukungan PDF Berpassword:**
+  - [x] Ganti pesan penolakan `SecurityException` dengan dialog input kata sandi yang aman (gunakan `LoadParams` native pada Android 15+ / `PdfRendererPreV`, atau dekripsi sesi privat sementara untuk perangkat lama).
+- [x] **Cetak Dokumen PDF (`PrintManager`):**
+  - [x] Tambah opsi **Cetak PDF** di menu `⋮` `ReaderScreen` memakai `PrintDocumentAdapter`, dengan penanganan *stream* `ParcelFileDescriptor` aman anti-bocor dan dukungan `CancellationSignal`.
+- [x] **Pemolesan Akhir, Lokalisasi, & Panduan Merek HP Indonesia:**
+  - [x] Sentralisasikan 100% teks antarmuka ke `res/values/strings.xml`.
+  - [x] Lengkapi panduan spesifik merek HP populer di Indonesia (*Samsung Auto Blocker*, *Xiaomi HyperOS/MIUI*, *OPPO ColorOS*, *Vivo FuntouchOS*) untuk pengaturan Default PDF, izin semua file, dan pembaruan APK GitHub.
+  - [x] Hubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md` agar jendela update di dalam aplikasi otomatis menampilkan catatan versi rapi.
+  - [x] Perluas tes unit dan Robolectric untuk seluruh alur baru (`cached_pdfs`, penghapusan file, pencarian teks dalam PDF, catatan bookmark, dan pembersihan cache).
+
+---
 
 ### [x] v1.2.1 [Patch] — Perbaikan Akurasi Zoom & Gestur Ruang Baca *(Selesai)*
 - [x] Memperbaiki pembesaran halaman di `ReaderScreen` menggunakan transformasi `graphicsLayer` berbasis titik fokus (*focal-point*) melalui `ReaderZoomMath` untuk mode Vertikal maupun Geser Horizontal.
 - [x] Menyelaraskan posisi gulir vertikal `LazyColumn` dan batas geser halaman `HorizontalPager` saat zoom berubah lewat gestur cubit, ketuk dua kali, maupun tombol `-` / `100%` / `+`.
 - [x] Memisahkan ambang *touch slop* dan momentum gulir satu jari saat diperbesar serta menambahkan unit test `ReaderZoomMath`.
+
+---
+
+### [x] v1.2.0 [Minor] — Rombakan Ruang Baca (`ReaderScreen`), Kontrol Zoom, Mode Sepia, & Catatan Bookmark *(Selesai)*
+*Fokus: Meningkatkan kenyamanan membaca dengan memindahkan kontrol sekunder ke header atas, menyediakan tombol zoom eksplisit di area jempol, serta memperkaya fitur ruang baca.*
+
+- [x] **Header Atas Ruang Baca yang Jelas & Informatif:**
+  - [x] Pastikan **nama file PDF yang sedang dibuka terbaca jelas di Header Atas** (proporsi lebar terjaga dan tidak tertutup ikon).
+  - [x] Susun kontrol atas: Tombol Kembali `←`, Nama PDF, pil `Hal X / Y` (ketuk untuk lompat halaman), **Bookmark (+ Catatan)**, dan **Menu `⋮`** (*Layar Tetap Menyala*, *Kunci Rotasi*, *Potong Margin Putih*, *Slider Kecerahan Baca*, *Bagikan*, *Info Dokumen*).
+- [x] **Bilah Melayang Bawah (*Compact* Area Jempol):**
+  - [x] *Scrubber / Slider* halaman tipis di bagian atas bilah beserta gelembung pratinjau nomor halaman saat digeser.
+  - [x] Tombol zoom eksplisit: **Zoom Out (`-`)**, **Indikator / Reset (`100%` / *Fit Width*)**, dan **Zoom In (`+`)** selain gestur cubit dua jari dan ketuk dua kali.
+  - [x] Pengalih cepat tema baca: **Terang** • **Sepia Hangat** • **Mode Malam**.
+  - [x] Pengalih cepat mode gulir: **Gulir Vertikal Berkelanjutan ↔ Geser Horizontal per Halaman**.
+- [x] **Fitur Kenyamanan & Layar Penuh:**
+  - [x] **Mode Sepia Hangat:** Kanvas krem buku (`#FBF0D9`) dengan tinta cokelat espresso (`#451A03`) dan *color filter* hangat untuk baca jangka panjang.
+  - [x] **Potong Margin Putih (*Auto-Crop*):** Opsi memangkas tepi putih kosong pada halaman PDF agar teks jurnal atau e-book tampil lebih besar di layar HP.
+  - [x] **Slider Kecerahan Layar Khusus Baca:** Mengatur kecerahan jendela pembaca tanpa mengubah setelan sistem permanen.
+  - [x] **Aman Poni & Kamera (*Display Cutout*):** Terapkan `displayCutoutPadding()` pada `ReaderScreen` agar tampilan tidak terpotong lubang kamera saat membaca dalam mode *landscape*.
+- [x] **Catatan Singkat Bookmark (`BookmarkEntity.note`):**
+  - [x] Tambah dialog input/edit catatan singkat saat menandai halaman di `ReaderScreen` maupun dari daftar di tab `Bookmark`.
+
+---
 
 ### [x] v1.1.1 [Patch] — Perbaikan Bug Loading Tidak Berhenti & Stabilitas Pemindai *(Selesai)*
 - [x] Mengatasi pemindaian ganda saat app dibuka (`onAppLaunched` vs `onAppResumed`), membungkus seluruh status *loading* dalam `try/finally`, serta memisahkan state gestur *Pull-to-Refresh* di `LibraryScreen`.
@@ -32,56 +75,7 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 - [x] Mengatasi *race condition* `closeDocument()` vs `openDocument()` di `ReaderViewModel`, menambah *fallback* `content://` URI, perlindungan `Throwable`/`OutOfMemoryError`, serta tombol *Coba Lagi* pada halaman gagal render.
 - [x] Memperbaiki `openBookmarkItem` agar tidak menimpa ukuran file/sumber pada `reading_history`, dan menyelaraskan ulang `docKey` riwayat/bookmark saat indeks `MediaStore` berubah.
 
-### [x] v1.0.4 [Patch] — Pemasang Native & Gradle Terbaru *(Selesai)*
-- [x] Mengalihkan pemasangan APK pembaruan ke `PackageInstaller.Session` dengan fallback `FileProvider` serta `UpdateInstallReceiver`.
-- [x] Menyaring sisa tag HTML, tautan markdown, dan teks teknis pada catatan rilis aplikasi.
-- [x] Memperbarui Gradle Wrapper ke `9.9.4` untuk menghilangkan notice out-of-date di GitHub Actions.
-
-### [x] v1.0.3 [Patch] — Catatan Pembaruan Rapi & Informatif *(Selesai)*
-- [x] Menghubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md`.
-- [x] Membersihkan teks teknis pada popup update dan menampilkan perbandingan versi terpasang ke versi terbaru.
-
-### [x] v1.0.2 [Patch] — Perbaikan Pembaruan Otomatis GitHub Releases *(Selesai)*
-- [x] Menyimpan metadata rilis terbaru di lokal agar status `304 Not Modified` tidak menganggap aplikasi sudah terbaru sebelum diperbarui.
-- [x] Fallback otomatis ke `github.com/.../releases/latest` ketika `api.github.com` mengembalikan `403` / `429` akibat batas permintaan per IP.
-- [x] Indikator loading yang jelas saat mengunduh dan memverifikasi APK pembaruan.
-
-### [x] v1.0.1 [Patch] — Fondasi Pemindaian Penuh, Isolasi Cache, & Optimasi RAM Kecil *(Selesai)*
-*Fokus: Menyempurnakan lapisan penyimpanan, keandalan pindai seluruh HP/SD Card, pemisahan mutlak antara cache sampah dengan file PDF, serta perlindungan memori untuk HP berspesifikasi rendah.*
-
-- [x] **Izin Akses Semua File (Android 8.0–16):**
-  - [x] Deklarasikan `MANAGE_EXTERNAL_STORAGE` untuk Android 11–16 (API 30+) dengan alur tombol yang langsung membuka halaman toggle `Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` khusus Mass PDF.
-  - [x] Deklarasikan `READ_EXTERNAL_STORAGE` + `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="29"`) serta `android:requestLegacyExternalStorage="true"` untuk kompatibilitas Android 8.0–10.
-- [x] **Pemindai Menyeluruh Internal & SD Card:**
-  - [x] Gunakan `StorageManager.storageVolumes` untuk menelusuri penyimpanan internal maupun kartu SD eksternal secara dinamis.
-  - [x] Cakup seluruh folder relevan secara otomatis: `WhatsApp Documents` (baik lokasi lama maupun `Android/media/com.whatsapp/...`), `Telegram`, `Download`, `Documents`, dan folder lain yang berisi `.pdf` (hapus filter yang membuang PDF di luar Unduhan/Dokumen).
-- [x] **Pemisahan Tegas Cache Pengaturan vs File PDF:**
-  - [x] Pindahkan penyimpanan file PDF eksternal/tautan yang perlu disimpan permanen dari `cacheDir/imported_pdfs` ke `filesDir/saved_pdfs` (serta hapus penghapusan otomatis 7 hari pada dokumen tersimpan).
-  - [x] Pastikan **"Bersihkan Cache"** di Pengaturan **hanya** menghitung dan menghapus direktori sampah sementara (`thumbnails/`, `shared_pdfs/`, `sample/`, `updates/`), dan tidak pernah menyentuh dokumen PDF pengguna.
-- [x] **Indeks Cepat Room (`cached_pdfs`) & Sinkronisasi:**
-  - [x] Tambah tabel `cached_pdfs` di Room (menyimpan `docKey`, judul, URI, path lokal, kategori folder, ukuran, `lastModifiedMs`, dan `pageCount` yang diekstrak bertahap) untuk menghilangkan pindai ulang lambat saat aplikasi dibuka kembali.
-  - [x] Sinkronkan otomatis penghapusan entri apabila file PDF dihapus dari luar aplikasi.
-- [x] **Fondasi Hapus File Fisik Aman:**
-  - [x] Sediakan operasi hapus fisik (`File.delete()` / `DocumentFile.delete()`) disertai pembersihan indeks `MediaStore.Files`, pembaruan `MediaScannerConnection.scanFile()`, dan pembersihan entri Room + cache thumbnail terkait.
-- [x] **Optimasi HP RAM Kecil (2–3 GB) — *Low-RAM Guard*:**
-  - [x] Deteksi `ActivityManager.isLowRamDevice` untuk membatasi lebar render maksimal ke `1440px` (dari `2048px`) dan memperketat ukuran cache bitmap agar bebas *OutOfMemoryError*.
-  - [x] Ubah pembuatan thumbnail sampul di `ThumbnailCacheManager` menggunakan `Bitmap.Config.RGB_565` dan kompresi efisien (hemat ~50% RAM dan penyimpanan disk).
-
-### [x] v1.0.0 — Rilis Awal & Penguatan Keamanan Dasar *(Selesai)*
-- [x] Pembaca PDF native berbasis `PdfRenderer` dengan sinkronisasi `Mutex` dan `LruCache`.
-- [x] Riwayat baca halaman terakhir dan bookmark halaman tersimpan lokal di Room Database.
-- [x] Mode Baca Malam (`#121212`) dengan kanvas dasar putih solid agar PDF transparan tetap terbaca.
-- [x] Pengaturan tema aplikasi (Sistem / Terang / Gelap), deteksi pembuka PDF default, dan pembaruan mandiri dari GitHub Releases.
-- [x] Penguatan keamanan hasil audit awal:
-  - [x] Penghapusan dependensi tidak terpakai (`logging-interceptor`, `moshi-kotlin`) dan izin `POST_NOTIFICATIONS` yang tidak diperlukan.
-  - [x] Penolakan tautan `http://` tidak terenkripsi dan pengalihan HTTP, batas impor maksimal 100 MB, serta sanitasi *path traversal* pada nama file.
-  - [x] Pemisahan direktori berbagi sementara (`shared_pdfs`) agar tidak menduplikasi daftar PDF luar.
-  - [x] Pengunduhan pembaruan APK lewat `OkHttp` privat ke `cacheDir/updates` dengan validasi domain GitHub, verifikasi **SHA-256 wajib**, serta kecocokan nama paket dan sertifikat tanda tangan digital APK.
-  - [x] Perbaikan bug muat ulang halaman saat rotasi layar, perbaikan distorsi rasio aspek saat *pinch-to-zoom*, pengecualian database/preferensi dari cloud backup, dan tes Robolectric keamanan dasar.
-
 ---
-
-## Rencana Pengembangan Bertahap
 
 ### [x] v1.1.0 [Minor] — Navigasi 3 Tab, Pencarian Auto-Keyboard, Pustaka Pro, & Changelog APK *(Selesai)*
 *Fokus: Merombak tata letak utama menjadi jauh lebih rapi, modern, responsif di semua ukuran layar, dan mudah digunakan satu tangan.*
@@ -112,41 +106,36 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ---
 
-### [x] v1.2.0 [Minor] — Rombakan Ruang Baca (`ReaderScreen`), Kontrol Zoom, Mode Sepia, & Catatan Bookmark *(Selesai)*
-*Fokus: Meningkatkan kenyamanan membaca dengan memindahkan kontrol sekunder ke header atas, menyediakan tombol zoom eksplisit di area jempol, serta memperkaya fitur ruang baca.*
+### [x] v1.0.4 [Patch] — Pemasang Native & Gradle Terbaru *(Selesai)*
+- [x] Mengalihkan pemasangan APK pembaruan ke `PackageInstaller.Session` dengan fallback `FileProvider` serta `UpdateInstallReceiver`.
+- [x] Menyaring sisa tag HTML, tautan markdown, dan teks teknis pada catatan rilis aplikasi.
+- [x] Memperbarui Gradle Wrapper ke `9.9.4` untuk menghilangkan notice out-of-date di GitHub Actions.
 
-- [x] **Header Atas Ruang Baca yang Jelas & Informatif:**
-  - [x] Pastikan **nama file PDF yang sedang dibuka terbaca jelas di Header Atas** (proporsi lebar terjaga dan tidak tertutup ikon).
-  - [x] Susun kontrol atas: Tombol Kembali `←`, Nama PDF, pil `Hal X / Y` (ketuk untuk lompat halaman), **Bookmark (+ Catatan)**, dan **Menu `⋮`** (*Layar Tetap Menyala*, *Kunci Rotasi*, *Potong Margin Putih*, *Slider Kecerahan Baca*, *Bagikan*, *Info Dokumen*). *(Tombol Cari Teks dalam PDF diaktifkan bersamaan dengan mesin pencariannya di v1.3.0 agar tidak ada tombol non-aktif).*
-- [x] **Bilah Melayang Bawah (*Compact* Area Jempol):**
-  - [x] *Scrubber / Slider* halaman tipis di bagian atas bilah beserta gelembung pratinjau nomor halaman saat digeser.
-  - [x] Tombol zoom eksplisit: **Zoom Out (`-`)**, **Indikator / Reset (`100%` / *Fit Width*)**, dan **Zoom In (`+`)** selain gestur cubit dua jari dan ketuk dua kali.
-  - [x] Pengalih cepat tema baca: **Terang** • **Sepia Hangat** • **Mode Malam**.
-  - [x] Pengalih cepat mode gulir: **Gulir Vertikal Berkelanjutan ↔ Geser Horizontal per Halaman**.
-- [x] **Fitur Kenyamanan & Layar Penuh:**
-  - [x] **Mode Sepia Hangat:** Kanvas krem buku (`#FBF0D9`) dengan tinta cokelat espresso (`#451A03`) dan *color filter* hangat untuk baca jangka panjang.
-  - [x] **Potong Margin Putih (*Auto-Crop*):** Opsi memangkas tepi putih kosong agar teks jurnal atau e-book tampil lebih besar di layar HP.
-  - [x] **Slider Kecerahan Layar Khusus Baca:** Mengatur kecerahan jendela pembaca tanpa mengubah setelan sistem permanen.
-  - [x] **Aman Poni & Kamera (*Display Cutout*):** Terapkan `displayCutoutPadding()` pada `ReaderScreen` agar tampilan tidak terpotong lubang kamera saat membaca dalam mode *landscape*.
-- [x] **Catatan Singkat Bookmark (`BookmarkEntity.note`):**
-  - [x] Tambah dialog input/edit catatan singkat saat menandai halaman di `ReaderScreen` maupun dari daftar di tab `Bookmark`.
+### [x] v1.0.3 [Patch] — Catatan Pembaruan Rapi & Informatif *(Selesai)*
+- [x] Menghubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md`.
+- [x] Membersihkan teks teknis pada popup update dan menampilkan perbandingan versi terpasang ke versi terbaru.
+
+### [x] v1.0.2 [Patch] — Perbaikan Pembaruan Otomatis GitHub Releases *(Selesai)*
+- [x] Menyimpan metadata rilis terbaru di lokal agar status `304 Not Modified` tidak menganggap aplikasi sudah terbaru sebelum diperbarui.
+- [x] Fallback otomatis ke `github.com/.../releases/latest` ketika `api.github.com` mengembalikan `403` / `429` akibat batas permintaan per IP.
+- [x] Indikator loading yang jelas saat mengunduh dan memverifikasi APK pembaruan.
+
+### [x] v1.0.1 [Patch] — Fondasi Pemindaian Penuh, Isolasi Cache, & Optimasi RAM Kecil *(Selesai)*
+- [x] Deklarasikan `MANAGE_EXTERNAL_STORAGE` untuk Android 11–16 (API 30+) serta `READ_EXTERNAL_STORAGE`/`WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="29"`) dan `requestLegacyExternalStorage="true"` untuk Android 8.0–10.
+- [x] Pemindaian menyeluruh penyimpanan internal dan kartu SD via `StorageManager.storageVolumes` (WhatsApp, Telegram, Download, Documents, dll.).
+- [x] Pemisahan tegas penyimpanan dokumen eksternal (`filesDir/saved_pdfs`) dengan cache sementara (`thumbnails/`, `shared_pdfs/`, `sample/`, `updates/`).
+- [x] Indeks cepat Room `cached_pdfs` beserta sinkronisasi otomatis dan fondasi penghapusan file fisik aman.
+- [x] *Low-RAM Guard* (`1440px` pada perangkat RAM kecil) dan thumbnail `Bitmap.Config.RGB_565`.
+
+### [x] v1.0.0 — Rilis Awal & Penguatan Keamanan Dasar *(Selesai)*
+- [x] Pembaca PDF native berbasis `PdfRenderer` dengan sinkronisasi `Mutex` dan `LruCache`.
+- [x] Riwayat baca halaman terakhir dan bookmark halaman tersimpan lokal di Room Database.
+- [x] Mode Baca Malam (`#121212`) dengan kanvas dasar putih solid agar PDF transparan tetap terbaca.
+- [x] Pengaturan tema aplikasi (Sistem / Terang / Gelap), deteksi pembuka PDF default, dan pembaruan mandiri dari GitHub Releases.
+- [x] Penguatan keamanan hasil audit awal (penghapusan izin/dependensi tak terpakai, penolakan HTTP cleartext, batas impor 100 MB, sanitasi *path traversal*, verifikasi SHA-256 & sertifikat APK, dan tes Robolectric dasar).
 
 ---
 
-### [x] v1.3.0 [Minor] — Pencarian Teks Dalam PDF (Semua Android 8–16), Password, Cetak, & Pemolesan Akhir *(Selesai)*
-*Fokus: Menghadirkan fitur lanjutan yang bekerja konsisten di semua versi Android (8.0–16) dengan tetap menjaga ukuran APK ringan.*
+## Rencana Pengembangan Berikutnya
 
-- [x] **Pencarian Teks di Dalam Isi PDF — Mendukung SEMUA Versi Android (8.0–16):**
-  - [x] Terapkan arsitektur *hybrid* bebas pustaka C/C++ `.so` (tetap patuh aturan **16 KB page size** Android 15/16):
-    - [x] Gunakan API native `PdfRenderer.searchText` / `PdfRendererPreV` pada perangkat Android 15+ atau Android 11–14 dengan SDK Extension >= 13 bila tersedia.
-    - [x] Gunakan pustaka *pure-JVM/Kotlin* (**`PdfBox-Android`** dengan optimasi R8/ProGuard) sebagai mesin ekstraksi & pencarian teks lintas semua versi **Android 8.0–16 (API 26–36)** sehingga fitur cari kata di dalam isi PDF beserta lompat ke halaman dan cuplikan teks match berfungsi di **seluruh HP pengguna**.
-  - [x] Tampilkan bilah cari di dalam `ReaderScreen` dengan navigasi hasil (*Sebelumnya / Berikutnya*, daftar cuplikan halaman hasil, dan status jumlah temuan).
-- [x] **Dukungan PDF Berpassword:**
-  - [x] Ganti pesan penolakan `SecurityException` dengan dialog input kata sandi yang aman (gunakan `LoadParams` native pada Android 15+ / `PdfRendererPreV`, atau dekripsi *in-memory* / sesi privat sementara untuk perangkat lama).
-- [x] **Cetak Dokumen PDF (`PrintManager`):**
-  - [x] Tambah opsi **Cetak PDF** di menu `⋮` `ReaderScreen` memakai `PrintDocumentAdapter`, dengan penanganan *stream* `ParcelFileDescriptor` aman anti-bocor dan dukungan `CancellationSignal`.
-- [x] **Pemolesan Akhir, Lokalisasi, & Panduan Merek HP Indonesia:**
-  - [x] Sentralisasikan 100% teks antarmuka ke `res/values/strings.xml`.
-  - [x] Lengkapi panduan spesifik merek HP populer di Indonesia (*Samsung Auto Blocker*, *Xiaomi HyperOS/MIUI*, *OPPO ColorOS*, *Vivo FuntouchOS*) untuk pengaturan Default PDF, izin semua file, dan pembaruan APK GitHub.
-  - [x] Hubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md` agar jendela update di dalam aplikasi otomatis menampilkan catatan versi rapi.
-  - [x] Perluas tes unit dan Robolectric untuk seluruh alur baru (`cached_pdfs`, penghapusan file, pencarian teks dalam PDF, catatan bookmark, dan pembersihan cache).
+*Seluruh target peta jalan hingga **`v1.3.0`** telah selesai dikerjakan dan diverifikasi. Fitur tambahan untuk **`v1.4.0`** dapat ditambahkan di sini sesuai kebutuhan pengguna.*

@@ -57,32 +57,32 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>📄 Mesin Render Native & Anti-Lag</h3>
-      <p>Menggunakan <code>PdfRenderer</code> bawaan Android dengan sinkronisasi Kotlin Coroutine <code>Mutex</code> dan memori <code>LruCache</code> (batas 2048px) sehingga membuka dokumen tebal tetap cepat, stabil, dan bebas <em>crash</em>.</p>
+      <h3>📄 Mesin Render Native &amp; Cari Teks PDF</h3>
+      <p>Menggunakan <code>PdfRenderer</code> native Android ber-<code>Mutex</code> dengan <em>Low-RAM Guard</em> (hemat memori hingga RAM 2–3 GB), ditambah <strong>Cari Teks di Dalam PDF</strong> yang bekerja lintas Android 8.0–16 tanpa pustaka C/C++ <code>.so</code>.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>📲 Integrasi WhatsApp & Pemindai Otomatis</h3>
-      <p>Otomatis memindai berkas PDF di folder <em>Unduhan</em> dan <em>Dokumen</em> lengkap dengan pratinjau halaman pertama (<code>120x160px</code>), serta membuka berkas langsung dari WhatsApp maupun peramban lewat <code>ACTION_VIEW</code>.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>👍 Navigasi Ergonomis Satu Ibu Jari</h3>
-      <p>Empat tab utama di bagian bawah (<em>Semua, Terakhir, Bookmark, Pengaturan</em>) serta bilah alat mengambang di layar baca yang tersembunyi/muncul saat layar diketuk agar mudah dijangkau satu ibu jari.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🌙 Mode Baca Malam & Kontrol Penuh</h3>
-      <p>Latar gelap pekat <code>#121212</code> dengan pengisian kanvas putih solid agar teks hitam pada PDF transparan tetap terbaca jelas. Dilengkapi <em>pinch-to-zoom</em>, lompat halaman, kunci layar menyala, kunci rotasi, dan bagikan berkas asli.</p>
+      <h3>📲 Pemindai Penuh &amp; Buka PDF Terkunci</h3>
+      <p>Otomatis memindai seluruh folder <em>WhatsApp</em>, <em>Telegram</em>, <em>Unduhan</em>, <em>Dokumen</em>, hingga kartu SD dengan pratinjau sampul, menerima tautan/file dari luar, serta mendukung dokumen <strong>PDF berpassword</strong>.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⭐ Jadikan Pembuka PDF Utama</h3>
-      <p>Deteksi otomatis status aplikasi default untuk berkas PDF, lengkap dengan panduan langkah demi langkah dalam bahasa Indonesia yang ramah pemula jika pembuka PDF masih terkunci ke aplikasi lain.</p>
+      <h3>👍 Navigasi 3 Tab &amp; Tampilan Adaptif</h3>
+      <p>Tiga tab utama lapang di ponsel (<em>Pustaka, Cari, Bookmark</em>) yang otomatis menjadi <code>NavigationRail</code> di tablet/layar lipat, tampilan <em>Daftar ↔ Grid Sampul</em>, karusel <em>Terakhir Dibaca</em>, dan aksi berkas lengkap.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🌙 Ruang Baca Nyaman &amp; Cetak PDF</h3>
+      <p>Pilihan tema baca <strong>Terang • Sepia Hangat • Mode Malam (<code>#121212</code>)</strong>, tombol zoom <code>- / 100% / +</code>, gulir vertikal/geser halaman, <em>Auto-Crop Margin</em>, kecerahan baca, catatan Bookmark, dan <strong>Cetak PDF</strong> via <code>PrintManager</code>.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⭐ Default PDF &amp; Panduan Merek HP</h3>
+      <p>Deteksi otomatis pembuka PDF utama disertai halaman <strong>Panduan Merek HP Indonesia</strong> khusus untuk Samsung (<em>Auto Blocker</em>), Xiaomi/POCO (<em>HyperOS/MIUI</em>), OPPO/realme, dan Vivo/iQOO.</p>
     </td>
     <td width="50%" valign="top">
       <h3>🔄 Pembaruan Mandiri dari GitHub</h3>
-      <p>Pengecekan rilis otomatis dari <strong>GitHub Releases</strong> (hemat kuota dengan header <code>ETag</code>), validasi integritas checksum <code>SHA-256</code>, dan pemasangan pembaruan langsung dari menu <em>Pengaturan</em>.</p>
+      <p>Pengecekan rilis otomatis dari <strong>GitHub Releases</strong> (hemat kuota dengan header <code>ETag</code>), validasi integritas checksum <code>SHA-256</code>, pemasangan native, dan penampil <em>Riwayat Perubahan</em> offline.</p>
     </td>
   </tr>
 </table>
@@ -93,10 +93,10 @@
 
 | Aspek | Mass PDF | Aplikasi PDF Umum |
 | :--- | :---: | :---: |
-| **Ukuran Aplikasi** | **~3 MB (Tanpa NDK & R8)** | 50 MB – 120+ MB |
-| **Iklan & Pop-up** | **0% (Bebas Iklan)** | Sering muncul iklan layar penuh |
-| **Privasi & Koneksi** | **100% Offline Tanpa Pelacak** | Mengirim analitik & telemetri |
-| **Buka PDF WhatsApp** | **Instan + Pratinjau Halaman 1** | Lambat memuat daftar berkas |
+| **Ukuran &amp; Arsitektur** | **Ringan, 100% Bebas `.so` (16 KB Ready)** | 50 MB – 120+ MB |
+| **Iklan &amp; Pop-up** | **0% (Bebas Iklan)** | Sering muncul iklan layar penuh |
+| **Privasi &amp; Koneksi** | **100% Offline Tanpa Pelacak** | Mengirim analitik &amp; telemetri |
+| **Buka &amp; Cari PDF** | **Instan + Cari Teks Lintas Android 8–16** | Lambat memuat daftar berkas |
 | **Pembaruan Aplikasi** | **Mandiri via GitHub Releases** | Bergantung pada toko aplikasi |
 
 ---
@@ -109,7 +109,7 @@
 4. Apabila muncul konfirmasi *Install unknown apps*, aktifkan izin untuk peramban atau pengelola berkas Anda, lalu ketuk **Pasang**.
 
 > [!NOTE]
-> **Pengguna Samsung Galaxy:** Jika muncul peringatan dari fitur *Pemblokir Otomatis (Auto Blocker)* saat memasang APK dari luar Play Store, nonaktifkan sementara melalui **Pengaturan → Keamanan dan privasi → Pemblokir Otomatis**.
+> **Pengguna Samsung Galaxy:** Jika muncul peringatan dari fitur *Pemblokir Otomatis (Auto Blocker)* saat memasang APK dari luar Play Store, nonaktifkan sementara melalui **Pengaturan → Keamanan dan privasi → Pemblokir Otomatis**, lalu aktifkan kembali setelah pembaruan selesai.
 
 ---
 
@@ -128,9 +128,9 @@
 </div>
 
 * **Package ID:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`)
-* **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, Single-Activity, Edge-to-Edge
-* **Mesin PDF:** Native `android.graphics.pdf.PdfRenderer` + Kotlin Coroutine `Mutex` + `LruCache`
-* **Penyimpanan & Jaringan:** Room Database, Preferences DataStore, Retrofit, OkHttp, & Moshi
+* **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, Single-Activity, Edge-to-Edge, & *Display Cutout*
+* **Mesin PDF & Pencarian:** Hybrid native `PdfRenderer` / `PdfRendererPreV` + pure-JVM `PdfBox-Android` (ekstraksi teks & dekripsi password lintas API 26–36) + `PrintManager`
+* **Penyimpanan & Jaringan:** Room Database (`cached_pdfs`, `reading_history`, `bookmarks`), Preferences DataStore, Retrofit, OkHttp, & Moshi Codegen
 * **Otomatisasi Build:** GitHub Actions (JDK 17, optimasi R8/ProGuard, penandatanganan rilis, & verifikasi `SHA-256`)
 
 <details>
@@ -138,13 +138,13 @@
 <br />
 <pre><code>app/src/main/java/com/example/
 ├── MainActivity.kt        # Entry point Single-Activity &amp; penanganan ACTION_VIEW
-├── pdf/                   # PdfRenderEngine (Mutex/LruCache), PdfValidator, ThumbnailCacheManager
+├── pdf/                   # PdfRenderEngine, PdfTextSearchEngine, PdfBoxSupport, PdfPrintHelper, ThumbnailCacheManager
 ├── data/
-│   ├── files/             # Pemindai internal/SD Card, importer saved_pdfs, FileProvider, DefaultPdfHelper
-│   ├── local/             # Room Database, Entity &amp; DAO (riwayat, bookmark, indeks cached_pdfs)
-│   └── prefs/             # DataStore Preferences (tema, ETag, status pembaruan)
-├── ui/                    # Layar Compose (Semua, Terakhir, Bookmark, Pengaturan, Reader) &amp; ViewModel
-└── update/                # GitHubUpdateApi (@Keep), AppUpdateManager, validasi SHA-256 &amp; APK</code></pre>
+│   ├── files/             # Pemindai internal/SD Card, importer saved_pdfs, renamer/deleter, FileProvider, DefaultPdfHelper
+│   ├── local/             # Room Database, Entity &amp; DAO (riwayat, bookmark + catatan, indeks cached_pdfs)
+│   └── prefs/             # DataStore Preferences (tema, preferensi baca, ETag, status pembaruan)
+├── ui/                    # Layar Compose (Pustaka, Cari, Bookmark, Terakhir, Pengaturan, Panduan Merek, Changelog, Reader) &amp; ViewModel
+└── update/                # GitHubUpdateApi (@Keep), AppUpdateManager, UpdateInstallReceiver, validasi SHA-256 &amp; APK</code></pre>
 </details>
 
 <details>
@@ -167,19 +167,19 @@ cd mass-pdf
 <details>
 <summary><strong>Apakah Mass PDF benar-benar offline dan aman untuk dokumen pribadi?</strong></summary>
 <br />
-Ya. Seluruh proses pemindaian, pembacaan, dan penyimpanan riwayat maupun bookmark berjalan 100% secara lokal di perangkat menggunakan Room Database dan DataStore. Koneksi internet hanya digunakan saat Anda membuka tautan PDF web atau memeriksa pembaruan aplikasi ke GitHub Releases.
+Ya. Seluruh proses pemindaian, pembacaan, pencarian teks dalam PDF, dekripsi kata sandi, dan penyimpanan riwayat maupun bookmark berjalan 100% secara lokal di perangkat menggunakan Room Database dan DataStore. Koneksi internet hanya digunakan saat Anda membuka tautan PDF web atau memeriksa pembaruan aplikasi ke GitHub Releases.
 </details>
 
 <details>
 <summary><strong>Bagaimana cara membuka berkas PDF dari WhatsApp menggunakan Mass PDF?</strong></summary>
 <br />
-Ketuk berkas PDF di WhatsApp lalu pilih <strong>Mass PDF</strong>. Agar tidak perlu memilih setiap kali membuka dokumen, buka tab <strong>Semua</strong> atau <strong>Pengaturan</strong> di Mass PDF lalu ketuk <strong>Jadikan Pembuka PDF Utama</strong>.
+Ketuk berkas PDF di WhatsApp lalu pilih <strong>Mass PDF</strong> (atau cari langsung file WhatsApp di tab <strong>Pustaka</strong> maupun filter cepat di tab <strong>Cari</strong>). Agar tidak perlu memilih setiap kali membuka dokumen, buka <strong>Pustaka</strong> atau ikon <strong>Pengaturan (⚙️)</strong> lalu ketuk <strong>Jadikan Pembuka PDF Utama</strong>.
 </details>
 
 <details>
 <summary><strong>Bagaimana cara kerja fitur Cek Pembaruan otomatis di aplikasi?</strong></summary>
 <br />
-Saat aplikasi dibuka, Mass PDF memeriksa rilis terbaru di GitHub secara senyap maksimal setiap 12 jam sekali (hemat kuota memakai header <code>ETag</code>), atau Anda bisa menekan tombol <strong>Cek Pembaruan</strong> di tab <strong>Pengaturan</strong> kapan saja. Sebelum memasang pembaruan, aplikasi memvalidasi kecocokan nama paket <code>com.massbim.masspdf</code> serta checksum <code>SHA-256</code> secara otomatis.
+Saat aplikasi dibuka, Mass PDF memeriksa rilis terbaru di GitHub secara senyap maksimal setiap 12 jam sekali (hemat kuota memakai header <code>ETag</code>), atau Anda bisa menekan tombol <strong>Cek Pembaruan</strong> di menu <strong>Pengaturan</strong> kapan saja. Sebelum memasang pembaruan, aplikasi memvalidasi kecocokan nama paket <code>com.massbim.masspdf</code> serta checksum <code>SHA-256</code> secara otomatis.
 </details>
 
 <details>
@@ -192,7 +192,7 @@ Tidak. PDF yang dibuka dari aplikasi luar atau tautan web disimpan aman secara t
 
 ## 🤝 Dokumentasi, Kontribusi & Keamanan
 
-- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk rencana pembaruan bertahap (`v1.1.0` hingga `v1.3.0`).
+- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk riwayat penyelesaian bertahap (`v1.0.0` hingga `v1.3.0`).
 - **Catatan Perubahan:** Daftar rilis resmi dan perbaikan tiap versi tersedia di [**CHANGELOG.md**](CHANGELOG.md).
 - **Panduan Kontribusi:** Baca [**CONTRIBUTING.md**](CONTRIBUTING.md) untuk tata cara fork, branch, uji build, dan pengajuan Pull Request.
 - **Kode Etik Komunitas:** Seluruh interaksi di repositori ini mengikuti [**CODE_OF_CONDUCT.md**](CODE_OF_CONDUCT.md) (*Contributor Covenant v2.1*).
