@@ -6,6 +6,15 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.3.2] — Perbaikan Validasi Stream, Ganti Nama Scoped Storage, Cache Thumbnail, & Isolasi Ruang Baca
+
+### Diperbaiki & Ditingkatkan
+- **Ganti Nama File Scoped Storage & Deduplikasi Bookmark:** Penggantian nama file (`PdfFileRenamer`) kini meneruskan ke jalur *fallback* `DocumentsContract` maupun pembaruan `MediaStore` (`DISPLAY_NAME`) ketika path lokal tidak dapat diakses langsung, serta `renameDocumentEntries` mencegah duplikasi bookmark pada halaman yang sama saat `docKey` berubah.
+- **Validasi Header PDF & Pemulihan Cache Thumbnail:** `PdfValidator` membaca seluruh 5 byte header `%PDF-` secara berulang hingga tuntas agar tidak gagal palsu pada *stream* data bertahap. `ThumbnailCacheManager` menulis cache via file sementara atomik dan otomatis menghapus file thumbnail rusak agar dirender ulang.
+- **Isolasi Ruang Baca, Pencarian Teks, Cetak PDF, & Keamanan Pembaruan:** Dialog dan state posisi gulir/halaman ruang baca diisolasi per `docKey` dan dipertahankan saat rotasi layar, keyboard bilah cari tidak lagi muncul mendadak saat memutar layar di hasil pencarian, sorotan cuplikan hasil cari aman terhadap indeks karakter Unicode, penutupan `ParcelFileDescriptor` pada cetak PDF diselesaikan sebelum *callback* sistem dipanggil, serta pengunduhan APK pembaruan memakai file sementara atomik dan validasi format tag rilis.
+
+---
+
 ## [1.3.1] — Perbaikan Stabilitas Ruang Baca, Hapus File, & Sinkronisasi
 
 ### Diperbaiki & Ditingkatkan

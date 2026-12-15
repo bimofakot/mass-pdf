@@ -553,13 +553,13 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `version bump and offline changelog catalog reflect 1_3_1`() {
-        assertEquals("1.3.1", BuildConfig.VERSION_NAME)
-        assertEquals(11, BuildConfig.VERSION_CODE)
+    fun `version bump and offline changelog catalog reflect 1_3_2`() {
+        assertEquals("1.3.2", BuildConfig.VERSION_NAME)
+        assertEquals(12, BuildConfig.VERSION_CODE)
 
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.3.1", entries.first().version)
+        assertEquals("1.3.2", entries.first().version)
         assertTrue(entries.all { it.highlights.isNotEmpty() })
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
     }
@@ -801,5 +801,121 @@ class ExampleRobolectricTest {
         assertFalse(maxLabel.contains("%%"))
         assertTrue(minLabel.contains("5%"))
         assertTrue(maxLabel.contains("100%"))
+    }
+
+    @Test
+    fun `pdf validator handles chunked InputStream returning 1 byte per read`() {
+        fun singleByteStream(bytes: ByteArray): java.io.InputStream = object : java.io.InputStream() {
+            private var pos = 0
+            override fun read(): Int = if (pos < bytes.size) bytes[pos++].toInt() and 0xFF else -1
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (pos >= bytes.size) return -1
+                if (len <= 0) return 0
+                b[off] = bytes[pos++]
+                return 1
+            }
+        }
+
+        assertTrue(PdfValidator.hasPdfMagicHeader(singleByteStream("%PDF-1.7\n...".toByteArray(Charsets.US_ASCII))))
+        assertFalse(PdfValidator.hasPdfMagicHeader(singleByteStream("%PNG-1.0".toByteArray(Charsets.US_ASCII))))
+        assertFalse(PdfValidator.hasPdfMagicHeader(singleByteStream("%PDF".toByteArray(Charsets.US_ASCII))))
+    }
+
+    @Test
+    fun `thumbnail cache deletes corrupt cached file instead of leaving permanently broken thumbnail`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val manager = com.example.pdf.ThumbnailCacheManager(context) { _, _ -> null }
+            val docKey = "corrupt_thumb_doc_131"
+            val hashBytes = java.security.MessageDigest.getInstance("SHA-256").digest(docKey.toByteArray())
+            val hashed = hashBytes.joinToString("") { "%02x".format(it) }.take(32)
+            val thumbDir = File(context.cacheDir, "thumbnails").apply { mkdirs() }
+            val corruptFile = File(thumbDir, "thumb_$hashed.jpg").apply {
+                writeText("not-a-valid-jpeg-payload")
+            }
+            assertTrue(corruptFile.exists())
+
+            val result = manager.getThumbnail(
+                docKey = docKey,
+                uriString = "file:///nonexistent_thumb_doc_131.pdf",
+                localPath = "/nonexistent_thumb_doc_131.pdf"
+            )
+            assertNull(result)
+            assertFalse(corruptFile.exists())
+        }
+    }
+
+    @Test
+    fun `renameDocumentEntries deduplicates colliding page bookmarks and updates metadata`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = MassPdfDatabase.getInstance(context)
+            val repo = PdfRepository(db.massPdfDao())
+
+            val oldKey = "rename_dedupe_old"
+            val newKey = "rename_dedupe_new"
+
+            repo.upsertBookmarkWithNote(
+                docKey = oldKey,
+                docTitle = "Draft.pdf",
+                uriString = "file:///Draft.pdf",
+                localPath = null,
+                pageIndex = 2,
+                totalPages = 10,
+                note = "Catatan lama"
+            )
+            repo.upsertBookmarkWithNote(
+                docKey = oldKey,
+                docTitle = "Draft.pdf",
+                uriString = "file:///Draft.pdf",
+                localPath = null,
+                pageIndex = 5,
+                totalPages = 10,
+                note = "Halaman unik"
+            )
+            repo.upsertBookmarkWithNote(
+                docKey = newKey,
+                docTitle = "OldTarget.pdf",
+                uriString = "file:///OldTarget.pdf",
+                localPath = null,
+                pageIndex = 2,
+                totalPages = 10,
+                note = ""
+            )
+
+            repo.renameDocumentEntries(
+                oldDocKey = oldKey,
+                newDocKey = newKey,
+                newTitle = "Final.pdf",
+                newUriString = "file:///Final.pdf",
+                newLocalPath = null
+            )
+
+            assertTrue(repo.bookmarksForDocument(oldKey).first().isEmpty())
+            val merged = repo.bookmarksForDocument(newKey).first().sortedBy { it.pageIndex }
+            assertEquals(2, merged.size)
+            assertEquals(2, merged[0].pageIndex)
+            assertEquals("Catatan lama", merged[0].note)
+            assertEquals("Final.pdf", merged[0].docTitle)
+            assertEquals(5, merged[1].pageIndex)
+            assertEquals("Halaman unik", merged[1].note)
+            assertEquals("Final.pdf", merged[1].docTitle)
+
+            repo.deleteDocumentEntries(newKey)
+        }
+    }
+
+    @Test
+    fun `update manager validates release tags against path traversal and unsafe characters`() {
+        assertTrue(AppUpdateManager.isSafeReleaseTag("v1.3.2"))
+        assertTrue(AppUpdateManager.isSafeReleaseTag("v1.3.2-rc.1"))
+        assertFalse(AppUpdateManager.isSafeReleaseTag(".."))
+        assertFalse(AppUpdateManager.isSafeReleaseTag("v1.0/../main"))
+        assertFalse(AppUpdateManager.isSafeReleaseTag("v1.0?foo=bar"))
+        assertNull(
+            AppUpdateManager.extractTagFromReleaseUrl(
+                "https://github.com/bimofakot/mass-pdf/releases/tag/v1.0/extra"
+            )
+        )
     }
 }

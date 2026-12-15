@@ -44,6 +44,16 @@ data class ChangelogReleaseEntry(
 object AppChangelogCatalog {
     val entries: List<ChangelogReleaseEntry> = listOf(
         ChangelogReleaseEntry(
+            version = "1.3.2",
+            title = "Perbaikan Ganti Nama Scoped Storage, Thumbnail, & Isolasi Ruang Baca",
+            highlights = listOf(
+                "Menambahkan dukungan fallback sistem saat mengganti nama file tanpa izin akses semua file serta mencegah duplikasi bookmark ketika kunci dokumen berubah.",
+                "Membuat pembacaan validasi PDF tahan terhadap aliran data bertahap dan memulihkan otomatis thumbnail sampul yang rusak melalui penyimpanan sementara atomik.",
+                "Mengisolasi dialog dan posisi halaman per dokumen, menjaga keyboard pencarian tidak muncul mendadak saat layar diputar, serta memastikan penutupan berkas cetak selesai sebelum callback sistem.",
+                "Mengunduh pembaruan APK ke file sementara terlebih dahulu dan memvalidasi format tag rilis sebelum memuat catatan pembaruan."
+            )
+        ),
+        ChangelogReleaseEntry(
             version = "1.3.1",
             title = "Perbaikan Stabilitas Ruang Baca, Hapus File, & Sinkronisasi",
             highlights = listOf(

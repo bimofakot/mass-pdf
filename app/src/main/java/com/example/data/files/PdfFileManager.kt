@@ -1,6 +1,7 @@
 package com.example.data.files
 
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.media.MediaScannerConnection
@@ -534,134 +535,213 @@ object PdfFileRenamer {
             return@withContext RenamePdfResult.Error("Nama file tidak valid.")
         }
 
+        val uri = Uri.parse(document.uriString)
+        val hasContentUri = uri.scheme.equals("content", ignoreCase = true)
+
         val sourceFile = document.localPath?.takeIf { it.isNotBlank() }?.let { File(it) }
-            ?: run {
-                val parsed = Uri.parse(document.uriString)
-                if (parsed.scheme.equals("file", ignoreCase = true)) {
-                    parsed.path?.let { File(it) }
-                } else {
-                    null
-                }
+            ?: if (uri.scheme.equals("file", ignoreCase = true)) {
+                uri.path?.let { File(it) }
+            } else {
+                null
             }
+
+        var localRenameAttemptedFailed = false
+        var sawMissingSourceFile = false
 
         if (sourceFile != null) {
             if (!sourceFile.exists() || !sourceFile.isFile) {
-                return@withContext RenamePdfResult.Error("File PDF asli tidak ditemukan di penyimpanan.")
-            }
-
-            val parentDir = sourceFile.parentFile
-                ?: return@withContext RenamePdfResult.Error("Folder penyimpanan file tidak valid.")
-
-            val savedDirCanonical = runCatching {
-                File(context.filesDir, IntentPdfImporter.SAVED_DIR_NAME).canonicalPath
-            }.getOrNull()
-            val parentCanonical = runCatching { parentDir.canonicalPath }.getOrNull()
-            val isSavedInternal = savedDirCanonical != null && parentCanonical == savedDirCanonical
-
-            val targetDiskFileName = if (isSavedInternal && sourceFile.name.contains("__")) {
-                val prefix = sourceFile.name.substringBefore("__")
-                "${prefix}__$sanitizedTitle"
+                sawMissingSourceFile = true
+                if (!hasContentUri) {
+                    return@withContext RenamePdfResult.Error("File PDF asli tidak ditemukan di penyimpanan.")
+                }
             } else {
-                sanitizedTitle
-            }
+                val parentDir = sourceFile.parentFile
+                    ?: return@withContext RenamePdfResult.Error("Folder penyimpanan file tidak valid.")
 
-            val destFile = IntentPdfImporter.resolveConfinedTargetFile(parentDir, targetDiskFileName)
-                ?: return@withContext RenamePdfResult.Error("Nama file mengandung karakter tidak aman.")
+                val savedDirCanonical = runCatching {
+                    File(context.filesDir, IntentPdfImporter.SAVED_DIR_NAME).canonicalPath
+                }.getOrNull()
+                val parentCanonical = runCatching { parentDir.canonicalPath }.getOrNull()
+                val isSavedInternal = savedDirCanonical != null && parentCanonical == savedDirCanonical
 
-            if (destFile.absolutePath == sourceFile.absolutePath) {
-                return@withContext RenamePdfResult.Success(
-                    newDocKey = document.docKey,
-                    newTitle = sanitizedTitle,
-                    newUriString = document.uriString,
-                    newLocalPath = sourceFile.absolutePath
-                )
-            }
-
-            val sameCaseOnly = destFile.absolutePath.equals(sourceFile.absolutePath, ignoreCase = true)
-            if (destFile.exists() && !sameCaseOnly) {
-                return@withContext RenamePdfResult.Error(
-                    "File bernama '$sanitizedTitle' sudah ada di folder yang sama."
-                )
-            }
-
-            val renamed = try {
-                if (sameCaseOnly) {
-                    val tempFile = IntentPdfImporter.resolveConfinedTargetFile(
-                        parentDir,
-                        ".tmp_rename_${System.currentTimeMillis()}_$targetDiskFileName"
-                    )
-                    if (tempFile != null && sourceFile.renameTo(tempFile)) {
-                        tempFile.renameTo(destFile)
-                    } else {
-                        false
-                    }
+                val targetDiskFileName = if (isSavedInternal && sourceFile.name.contains("__")) {
+                    val prefix = sourceFile.name.substringBefore("__")
+                    "${prefix}__$sanitizedTitle"
                 } else {
-                    sourceFile.renameTo(destFile)
+                    sanitizedTitle
                 }
-            } catch (_: Exception) {
-                false
-            }
 
-            if (!renamed) {
-                return@withContext RenamePdfResult.Error(
-                    "Gagal mengganti nama file. Periksa izin penyimpanan aplikasi."
-                )
-            }
+                val destFile = IntentPdfImporter.resolveConfinedTargetFile(parentDir, targetDiskFileName)
+                    ?: return@withContext RenamePdfResult.Error("Nama file mengandung karakter tidak aman.")
 
-            val destCanonical = runCatching { destFile.canonicalPath }.getOrDefault(destFile.absolutePath)
-            val newDocKey = if (isSavedInternal) {
-                "saved_${destFile.name}"
-            } else {
-                "file_${IntentPdfImporter.shortSha256(destCanonical.lowercase())}"
-            }
-
-            if (!isSavedInternal) {
-                try {
-                    context.contentResolver.delete(
-                        MediaStore.Files.getContentUri("external"),
-                        "${MediaStore.MediaColumns.DATA} = ?",
-                        arrayOf(sourceFile.absolutePath)
+                if (destFile.absolutePath == sourceFile.absolutePath) {
+                    return@withContext RenamePdfResult.Success(
+                        newDocKey = document.docKey,
+                        newTitle = sanitizedTitle,
+                        newUriString = document.uriString,
+                        newLocalPath = sourceFile.absolutePath
                     )
-                } catch (_: Exception) {
                 }
 
-                try {
-                    MediaScannerConnection.scanFile(
-                        context,
-                        arrayOf(sourceFile.absolutePath, destCanonical),
-                        arrayOf(null, "application/pdf"),
-                        null
+                val sameCaseOnly = destFile.absolutePath.equals(sourceFile.absolutePath, ignoreCase = true)
+                if (destFile.exists() && !sameCaseOnly) {
+                    return@withContext RenamePdfResult.Error(
+                        "File bernama '$sanitizedTitle' sudah ada di folder yang sama."
                     )
-                } catch (_: Exception) {
                 }
-            }
 
-            return@withContext RenamePdfResult.Success(
-                newDocKey = newDocKey,
-                newTitle = sanitizedTitle,
-                newUriString = Uri.fromFile(destFile).toString(),
-                newLocalPath = destCanonical
-            )
+                val renamed = try {
+                    if (sameCaseOnly) {
+                        val tempFile = IntentPdfImporter.resolveConfinedTargetFile(
+                            parentDir,
+                            ".tmp_rename_${System.currentTimeMillis()}_$targetDiskFileName"
+                        )
+                        if (tempFile != null && sourceFile.renameTo(tempFile)) {
+                            tempFile.renameTo(destFile)
+                        } else {
+                            false
+                        }
+                    } else {
+                        sourceFile.renameTo(destFile)
+                    }
+                } catch (_: Exception) {
+                    false
+                }
+
+                if (renamed) {
+                    val destCanonical = runCatching { destFile.canonicalPath }.getOrDefault(destFile.absolutePath)
+                    val newDocKey = if (isSavedInternal) {
+                        "saved_${destFile.name}"
+                    } else {
+                        "file_${IntentPdfImporter.shortSha256(destCanonical.lowercase())}"
+                    }
+
+                    if (!isSavedInternal) {
+                        try {
+                            context.contentResolver.delete(
+                                MediaStore.Files.getContentUri("external"),
+                                "${MediaStore.MediaColumns.DATA} = ?",
+                                arrayOf(sourceFile.absolutePath)
+                            )
+                        } catch (_: Exception) {
+                        }
+
+                        try {
+                            MediaScannerConnection.scanFile(
+                                context,
+                                arrayOf(sourceFile.absolutePath, destCanonical),
+                                arrayOf(null, "application/pdf"),
+                                null
+                            )
+                        } catch (_: Exception) {
+                        }
+                    }
+
+                    return@withContext RenamePdfResult.Success(
+                        newDocKey = newDocKey,
+                        newTitle = sanitizedTitle,
+                        newUriString = Uri.fromFile(destFile).toString(),
+                        newLocalPath = destCanonical
+                    )
+                }
+
+                if (isSavedInternal || !hasContentUri) {
+                    return@withContext RenamePdfResult.Error(
+                        "Gagal mengganti nama file. Periksa izin penyimpanan aplikasi."
+                    )
+                }
+                localRenameAttemptedFailed = true
+            }
         }
 
-        // Fallback for pure content:// URIs backed by DocumentsProvider
-        val uri = Uri.parse(document.uriString)
-        if (uri.scheme.equals("content", ignoreCase = true) && DocumentsContract.isDocumentUri(context, uri)) {
-            return@withContext try {
-                val renamedUri = DocumentsContract.renameDocument(context.contentResolver, uri, sanitizedTitle)
-                if (renamedUri != null) {
-                    RenamePdfResult.Success(
-                        newDocKey = "uri_${IntentPdfImporter.shortSha256(renamedUri.toString())}",
-                        newTitle = sanitizedTitle,
-                        newUriString = renamedUri.toString(),
-                        newLocalPath = null
-                    )
-                } else {
-                    RenamePdfResult.Error("Penyedia dokumen tidak mendukung penggantian nama.")
+        // Fallback for content:// URIs (DocumentsProvider or MediaStore under Scoped Storage)
+        if (hasContentUri) {
+            if (DocumentsContract.isDocumentUri(context, uri)) {
+                return@withContext try {
+                    val renamedUri = DocumentsContract.renameDocument(context.contentResolver, uri, sanitizedTitle)
+                    if (renamedUri != null) {
+                        RenamePdfResult.Success(
+                            newDocKey = "uri_${IntentPdfImporter.shortSha256(renamedUri.toString())}",
+                            newTitle = sanitizedTitle,
+                            newUriString = renamedUri.toString(),
+                            newLocalPath = null
+                        )
+                    } else {
+                        RenamePdfResult.Error("Penyedia dokumen tidak mendukung penggantian nama.")
+                    }
+                } catch (_: SecurityException) {
+                    RenamePdfResult.Error("Izin untuk mengganti nama dokumen pada penyimpanan ini ditolak.")
+                } catch (_: Exception) {
+                    RenamePdfResult.Error("Gagal mengganti nama dokumen pada penyimpanan ini.")
                 }
-            } catch (_: Exception) {
-                RenamePdfResult.Error("Gagal mengganti nama dokumen pada penyimpanan ini.")
             }
+
+            if (uri.authority == MediaStore.AUTHORITY || uri.host == MediaStore.AUTHORITY) {
+                return@withContext try {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, sanitizedTitle)
+                    }
+                    val updatedRows = context.contentResolver.update(uri, values, null, null)
+                    if (updatedRows > 0) {
+                        var resolvedTitle = sanitizedTitle
+                        var resolvedPath = document.localPath
+                        try {
+                            @Suppress("DEPRECATION")
+                            val projection = arrayOf(
+                                MediaStore.MediaColumns.DISPLAY_NAME,
+                                MediaStore.MediaColumns.DATA
+                            )
+                            context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                                if (cursor.moveToFirst()) {
+                                    val nameIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                                    val dataIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
+                                    if (nameIdx >= 0) {
+                                        cursor.getString(nameIdx)?.takeIf { it.isNotBlank() }?.let {
+                                            resolvedTitle = it
+                                        }
+                                    }
+                                    if (dataIdx >= 0) {
+                                        cursor.getString(dataIdx)?.takeIf { it.isNotBlank() }?.let {
+                                            resolvedPath = it
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (_: Exception) {
+                        }
+                        val preservedKey = if (document.docKey.startsWith("media_")) {
+                            document.docKey
+                        } else {
+                            "uri_${IntentPdfImporter.shortSha256(uri.toString())}"
+                        }
+                        RenamePdfResult.Success(
+                            newDocKey = preservedKey,
+                            newTitle = resolvedTitle,
+                            newUriString = uri.toString(),
+                            newLocalPath = resolvedPath
+                        )
+                    } else if (sawMissingSourceFile && !localRenameAttemptedFailed) {
+                        RenamePdfResult.Error("File PDF asli tidak ditemukan di penyimpanan.")
+                    } else {
+                        RenamePdfResult.Error(
+                            "Gagal mengganti nama file. Periksa izin penyimpanan aplikasi."
+                        )
+                    }
+                } catch (_: SecurityException) {
+                    RenamePdfResult.Error(
+                        "Android membatasi ganti nama file dari aplikasi lain. Aktifkan izin Akses Semua File di Pengaturan."
+                    )
+                } catch (_: Exception) {
+                    RenamePdfResult.Error("Gagal mengganti nama dokumen di MediaStore.")
+                }
+            }
+        }
+
+        if (sawMissingSourceFile) {
+            return@withContext RenamePdfResult.Error("File PDF asli tidak ditemukan di penyimpanan.")
+        }
+        if (localRenameAttemptedFailed) {
+            return@withContext RenamePdfResult.Error("Gagal mengganti nama file. Periksa izin penyimpanan aplikasi.")
         }
 
         RenamePdfResult.Error("Lokasi file tidak dapat diakses untuk diganti namanya.")

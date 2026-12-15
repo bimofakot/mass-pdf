@@ -192,7 +192,7 @@ Tidak. PDF yang dibuka dari aplikasi luar atau tautan web disimpan aman secara t
 
 ## 🤝 Dokumentasi, Kontribusi & Keamanan
 
-- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk riwayat penyelesaian bertahap (`v1.0.0` hingga `v1.3.0`).
+- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk riwayat penyelesaian bertahap (`v1.0.0` hingga `v1.3.2`).
 - **Catatan Perubahan:** Daftar rilis resmi dan perbaikan tiap versi tersedia di [**CHANGELOG.md**](CHANGELOG.md).
 - **Panduan Kontribusi:** Baca [**CONTRIBUTING.md**](CONTRIBUTING.md) untuk tata cara fork, branch, uji build, dan pengajuan Pull Request.
 - **Kode Etik Komunitas:** Seluruh interaksi di repositori ini mengikuti [**CODE_OF_CONDUCT.md**](CODE_OF_CONDUCT.md) (*Contributor Covenant v2.1*).

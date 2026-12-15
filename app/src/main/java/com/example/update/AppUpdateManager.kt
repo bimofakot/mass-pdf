@@ -271,10 +271,12 @@ class AppUpdateManager(
 
     private fun fetchChangelogNotesForTag(remoteTag: String): String? {
         val cleanTag = remoteTag.trim()
-        val candidateUrls = listOf(
-            "https://raw.githubusercontent.com/bimofakot/mass-pdf/$cleanTag/CHANGELOG.md",
-            "https://raw.githubusercontent.com/bimofakot/mass-pdf/main/CHANGELOG.md"
-        )
+        val candidateUrls = buildList {
+            if (isSafeReleaseTag(cleanTag)) {
+                add("https://raw.githubusercontent.com/bimofakot/mass-pdf/$cleanTag/CHANGELOG.md")
+            }
+            add("https://raw.githubusercontent.com/bimofakot/mass-pdf/main/CHANGELOG.md")
+        }
         for (url in candidateUrls) {
             if (!isTrustedGithubApkUrl(url)) continue
             try {
@@ -406,6 +408,11 @@ class AppUpdateManager(
         val safeName = sanitizeApkName(apkName)
         val targetFile = IntentPdfImporter.resolveConfinedTargetFile(updateDir, safeName)
             ?: return@withContext ApkValidationResult.Invalid("Nama file pembaruan tidak valid.")
+        val tempFile = IntentPdfImporter.resolveConfinedTargetFile(
+            updateDir,
+            ".tmp_${System.currentTimeMillis()}_$safeName"
+        ) ?: return@withContext ApkValidationResult.Invalid("Nama file pembaruan tidak valid.")
+        if (tempFile.exists()) tempFile.delete()
         if (targetFile.exists()) targetFile.delete()
 
         return@withContext try {
@@ -432,16 +439,24 @@ class AppUpdateManager(
                     )
                 }
                 body.byteStream().use { input ->
-                    IntentPdfImporter.copyWithSizeLimit(input, targetFile, MAX_APK_SIZE_BYTES)
+                    IntentPdfImporter.copyWithSizeLimit(input, tempFile, MAX_APK_SIZE_BYTES)
                 }
             }
 
+            if (!tempFile.renameTo(targetFile)) {
+                tempFile.copyTo(targetFile, overwrite = true)
+                tempFile.delete()
+            }
+
             validateDownloadedApk(targetFile, normalizedExpected)
-        } catch (_: Exception) {
+        } catch (t: Throwable) {
             targetFile.delete()
+            if (t is kotlinx.coroutines.CancellationException) throw t
             ApkValidationResult.Invalid(
                 "Pengunduhan file pembaruan gagal atau terputus. Coba lagi nanti."
             )
+        } finally {
+            if (tempFile.exists()) tempFile.delete()
         }
     }
 
@@ -796,6 +811,16 @@ class AppUpdateManager(
             return result.takeIf { it.isNotBlank() }
         }
 
+        private val SAFE_RELEASE_TAG_REGEX = Regex("^[A-Za-z0-9._-]+$")
+
+        fun isSafeReleaseTag(tag: String?): Boolean {
+            val trimmed = tag?.trim().orEmpty()
+            return trimmed.isNotEmpty() &&
+                trimmed != "." &&
+                trimmed != ".." &&
+                SAFE_RELEASE_TAG_REGEX.matches(trimmed)
+        }
+
         fun extractTagFromReleaseUrl(locationOrUrl: String): String? {
             val marker = "/releases/tag/"
             val idx = locationOrUrl.indexOf(marker)
@@ -804,7 +829,7 @@ class AppUpdateManager(
                 .substringBefore('?')
                 .substringBefore('#')
                 .trim('/')
-            return tail.takeIf { it.isNotBlank() }
+            return tail.takeIf { isSafeReleaseTag(it) }
         }
 
         fun normalizeSha256(rawDigest: String?): String? {

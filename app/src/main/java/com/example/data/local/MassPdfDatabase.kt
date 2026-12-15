@@ -95,6 +95,9 @@ interface MassPdfDao {
     @Query("SELECT * FROM bookmarks WHERE docKey = :docKey ORDER BY pageIndex ASC")
     fun getBookmarksForDoc(docKey: String): Flow<List<BookmarkEntity>>
 
+    @Query("SELECT * FROM bookmarks WHERE docKey = :docKey ORDER BY pageIndex ASC")
+    suspend fun getBookmarksForDocOnce(docKey: String): List<BookmarkEntity>
+
     @Query("SELECT * FROM bookmarks WHERE docKey = :docKey AND pageIndex = :pageIndex LIMIT 1")
     suspend fun getBookmark(docKey: String, pageIndex: Int): BookmarkEntity?
 
@@ -386,13 +389,45 @@ class PdfRepository(private val dao: MassPdfDao) {
             )
         }
 
-        dao.updateBookmarksDocMetadata(
-            oldDocKey = oldDocKey,
-            newDocKey = newDocKey,
-            newTitle = newTitle,
-            newUriString = newUriString,
-            newLocalPath = newLocalPath
-        )
+        if (oldDocKey != newDocKey) {
+            val oldBookmarks = dao.getBookmarksForDocOnce(oldDocKey)
+            var hasRemainingToMigrate = false
+            oldBookmarks.forEach { oldBookmark ->
+                val existingTarget = dao.getBookmark(newDocKey, oldBookmark.pageIndex)
+                if (existingTarget != null) {
+                    if (existingTarget.note.isBlank() && oldBookmark.note.isNotBlank()) {
+                        dao.updateBookmarkNoteById(existingTarget.id, oldBookmark.note)
+                    }
+                    dao.deleteBookmarkById(oldBookmark.id)
+                } else {
+                    hasRemainingToMigrate = true
+                }
+            }
+            if (hasRemainingToMigrate) {
+                dao.updateBookmarksDocMetadata(
+                    oldDocKey = oldDocKey,
+                    newDocKey = newDocKey,
+                    newTitle = newTitle,
+                    newUriString = newUriString,
+                    newLocalPath = newLocalPath
+                )
+            }
+            dao.updateBookmarksDocMetadata(
+                oldDocKey = newDocKey,
+                newDocKey = newDocKey,
+                newTitle = newTitle,
+                newUriString = newUriString,
+                newLocalPath = newLocalPath
+            )
+        } else {
+            dao.updateBookmarksDocMetadata(
+                oldDocKey = oldDocKey,
+                newDocKey = newDocKey,
+                newTitle = newTitle,
+                newUriString = newUriString,
+                newLocalPath = newLocalPath
+            )
+        }
     }
 
     suspend fun saveReadingProgress(

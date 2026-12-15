@@ -90,6 +90,12 @@ object PdfPrintHelper {
             callback?.onLayoutFinished(info, true)
         }
 
+        private sealed interface WriteOutcome {
+            data object Finished : WriteOutcome
+            data object Cancelled : WriteOutcome
+            data class Failed(val reason: String) : WriteOutcome
+        }
+
         override fun onWrite(
             pages: Array<out PageRange>?,
             destination: ParcelFileDescriptor?,
@@ -111,28 +117,24 @@ object PdfPrintHelper {
                 var inputStream: InputStream? = null
                 var tempDecryptedFile: File? = null
 
-                try {
+                val outcome: WriteOutcome = try {
                     destination.use { pfd ->
                         if (cancellationSignal?.isCanceled == true) {
-                            callback?.onWriteCancelled()
-                            return@execute
+                            return@use WriteOutcome.Cancelled
                         }
 
                         inputStream = openPrintableStream(
                             onTempFileCreated = { tempDecryptedFile = it }
                         )
-                        val input = inputStream
-                        if (input == null) {
-                            callback?.onWriteFailed("File PDF tidak dapat dibaca untuk dicetak.")
-                            return@execute
-                        }
+                        val input = inputStream ?: return@use WriteOutcome.Failed(
+                            "File PDF tidak dapat dibaca untuk dicetak."
+                        )
 
                         FileOutputStream(pfd.fileDescriptor).use { output ->
                             val buffer = ByteArray(16 * 1024)
                             while (true) {
                                 if (cancellationSignal?.isCanceled == true) {
-                                    callback?.onWriteCancelled()
-                                    return@execute
+                                    return@use WriteOutcome.Cancelled
                                 }
                                 val read = input.read(buffer)
                                 if (read <= 0) break
@@ -140,26 +142,32 @@ object PdfPrintHelper {
                             }
                             output.flush()
                         }
-                    }
 
-                    if (cancellationSignal?.isCanceled == true) {
-                        callback?.onWriteCancelled()
-                    } else {
-                        callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                        if (cancellationSignal?.isCanceled == true) {
+                            WriteOutcome.Cancelled
+                        } else {
+                            WriteOutcome.Finished
+                        }
                     }
                 } catch (_: OutOfMemoryError) {
-                    callback?.onWriteFailed("Memori perangkat tidak cukup untuk mencetak dokumen ini.")
+                    WriteOutcome.Failed("Memori perangkat tidak cukup untuk mencetak dokumen ini.")
                 } catch (_: Throwable) {
                     if (cancellationSignal?.isCanceled == true) {
-                        callback?.onWriteCancelled()
+                        WriteOutcome.Cancelled
                     } else {
-                        callback?.onWriteFailed("Terjadi kesalahan saat menyiapkan dokumen untuk dicetak.")
+                        WriteOutcome.Failed("Terjadi kesalahan saat menyiapkan dokumen untuk dicetak.")
                     }
                 } finally {
                     runCatching { inputStream?.close() }
                     tempDecryptedFile?.let { file ->
                         runCatching { file.delete() }
                     }
+                }
+
+                when (outcome) {
+                    WriteOutcome.Finished -> callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+                    WriteOutcome.Cancelled -> callback?.onWriteCancelled()
+                    is WriteOutcome.Failed -> callback?.onWriteFailed(outcome.reason)
                 }
             }
         }

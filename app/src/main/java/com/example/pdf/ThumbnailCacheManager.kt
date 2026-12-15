@@ -21,7 +21,12 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import kotlin.math.roundToInt
 
-class ThumbnailCacheManager(private val context: Context) {
+class ThumbnailCacheManager(
+    private val context: Context,
+    private val decodeDiskBitmap: (File, BitmapFactory.Options) -> Bitmap? = { file, opts ->
+        BitmapFactory.decodeFile(file.absolutePath, opts)
+    }
+) {
 
     private val thumbMutex = Mutex()
     private val thumbDir = File(context.cacheDir, "thumbnails").apply { mkdirs() }
@@ -43,7 +48,7 @@ class ThumbnailCacheManager(private val context: Context) {
             inPreferredConfig = Bitmap.Config.RGB_565
         }
         if (diskFile.exists() && diskFile.length() > 0L) {
-            BitmapFactory.decodeFile(diskFile.absolutePath, decodeOptions)?.asImageBitmap()?.let { img ->
+            decodeDiskBitmap(diskFile, decodeOptions)?.asImageBitmap()?.let { img ->
                 memoryCache.put(hashed, img)
                 return@withContext img
             }
@@ -51,19 +56,35 @@ class ThumbnailCacheManager(private val context: Context) {
 
         thumbMutex.withLock {
             memoryCache.get(hashed)?.let { return@withLock it }
-            if (diskFile.exists() && diskFile.length() > 0L) {
-                BitmapFactory.decodeFile(diskFile.absolutePath, decodeOptions)?.asImageBitmap()?.let { img ->
-                    memoryCache.put(hashed, img)
-                    return@withLock img
+            if (diskFile.exists()) {
+                if (diskFile.length() > 0L) {
+                    decodeDiskBitmap(diskFile, decodeOptions)?.asImageBitmap()?.let { img ->
+                        memoryCache.put(hashed, img)
+                        return@withLock img
+                    }
                 }
+                // Self-heal corrupt or empty cached thumbnail files
+                diskFile.delete()
             }
 
             val bitmap = renderFirstPageThumbnail(uriString, localPath) ?: return@withLock null
+            val tempFile = File(thumbDir, "thumb_$hashed.jpg.tmp")
             try {
-                FileOutputStream(diskFile).use { out ->
+                if (tempFile.exists()) tempFile.delete()
+                val compressed = FileOutputStream(tempFile).use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
                 }
+                if (compressed && tempFile.length() > 0L) {
+                    if (diskFile.exists()) diskFile.delete()
+                    if (!tempFile.renameTo(diskFile)) {
+                        tempFile.copyTo(diskFile, overwrite = true)
+                        tempFile.delete()
+                    }
+                } else {
+                    tempFile.delete()
+                }
             } catch (_: Exception) {
+                tempFile.delete()
             }
 
             val imageBitmap = bitmap.asImageBitmap()
@@ -137,6 +158,7 @@ class ThumbnailCacheManager(private val context: Context) {
         val hashed = sha256(docKey)
         memoryCache.remove(hashed)
         File(thumbDir, "thumb_$hashed.jpg").delete()
+        File(thumbDir, "thumb_$hashed.jpg.tmp").delete()
         File(thumbDir, "thumb_$hashed.png").delete()
     }
 

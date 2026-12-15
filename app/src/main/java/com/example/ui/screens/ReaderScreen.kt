@@ -56,6 +56,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -134,10 +135,10 @@ fun ReaderScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var isSearchMode by rememberSaveable(document.docKey) { mutableStateOf(false) }
-    var showJumpDialog by remember { mutableStateOf(false) }
-    var showBrightnessDialog by remember { mutableStateOf(false) }
-    var showBookmarkNoteDialog by remember { mutableStateOf(false) }
-    var showDocumentInfoDialog by remember { mutableStateOf(false) }
+    var showJumpDialog by rememberSaveable(document.docKey) { mutableStateOf(false) }
+    var showBrightnessDialog by rememberSaveable(document.docKey) { mutableStateOf(false) }
+    var showBookmarkNoteDialog by rememberSaveable(document.docKey) { mutableStateOf(false) }
+    var showDocumentInfoDialog by rememberSaveable(document.docKey) { mutableStateOf(false) }
 
     BackHandler {
         if (isSearchMode) {
@@ -318,7 +319,7 @@ fun ReaderScreen(
                 }
             }
 
-            is ReaderUiState.Ready -> {
+            is ReaderUiState.Ready -> key(state.document.docKey) {
                 val listState = rememberLazyListState(
                     initialFirstVisibleItemIndex = state.initialScrollPage
                 )

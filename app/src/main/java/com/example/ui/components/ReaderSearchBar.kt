@@ -80,9 +80,11 @@ fun ReaderSearchBar(
     var showResultsDrawer by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(90)
-        runCatching { focusRequester.requestFocus() }
-        keyboardController?.show()
+        if (searchState is PdfSearchState.Idle && query.isEmpty()) {
+            delay(90)
+            runCatching { focusRequester.requestFocus() }
+            keyboardController?.show()
+        }
     }
 
     LaunchedEffect(searchState) {
@@ -380,7 +382,7 @@ private fun SearchMatchSnippetRow(
             val text = match.snippet
             val q = match.query
             val hitIndex = if (q.isNotEmpty()) text.indexOf(q, ignoreCase = true) else -1
-            if (hitIndex < 0) {
+            if (hitIndex < 0 || hitIndex + q.length > text.length) {
                 append(text)
             } else {
                 append(text.substring(0, hitIndex))

@@ -3,6 +3,7 @@ package com.example.pdf
 import android.content.Context
 import android.net.Uri
 import java.io.File
+import java.io.InputStream
 
 sealed class PdfValidationResult {
     data object Valid : PdfValidationResult()
@@ -11,6 +12,23 @@ sealed class PdfValidationResult {
 
 object PdfValidator {
     private val PDF_MAGIC = "%PDF-".toByteArray(Charsets.US_ASCII)
+
+    internal fun hasPdfMagicHeader(stream: InputStream): Boolean {
+        val header = ByteArray(PDF_MAGIC.size)
+        var totalRead = 0
+        var zeroReads = 0
+        while (totalRead < header.size) {
+            val read = stream.read(header, totalRead, header.size - totalRead)
+            if (read == -1) break
+            if (read == 0) {
+                if (++zeroReads > 3) break
+                continue
+            }
+            zeroReads = 0
+            totalRead += read
+        }
+        return totalRead == header.size && header.contentEquals(PDF_MAGIC)
+    }
 
     fun validateFile(file: File): PdfValidationResult {
         if (!file.exists()) {
@@ -21,9 +39,7 @@ object PdfValidator {
         }
         return try {
             file.inputStream().use { stream ->
-                val header = ByteArray(5)
-                val read = stream.read(header)
-                if (read < 5 || !header.contentEquals(PDF_MAGIC)) {
+                if (!hasPdfMagicHeader(stream)) {
                     PdfValidationResult.Invalid(
                         "Format file tidak valid. Pastikan file ini benar-benar dokumen PDF yang tidak rusak."
                     )
@@ -44,9 +60,7 @@ object PdfValidator {
                 }
             }
             context.contentResolver.openInputStream(uri)?.use { stream ->
-                val header = ByteArray(5)
-                val read = stream.read(header)
-                if (read < 5 || !header.contentEquals(PDF_MAGIC)) {
+                if (!hasPdfMagicHeader(stream)) {
                     PdfValidationResult.Invalid(
                         "File ini bukan dokumen PDF yang valid atau isinya rusak."
                     )

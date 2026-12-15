@@ -19,7 +19,21 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ---
 
-## Riwayat Rilis & Pencapaian (v1.0.0 – v1.3.0)
+## Riwayat Rilis & Pencapaian (v1.0.0 – v1.3.2)
+
+### [x] v1.3.2 [Patch] — Perbaikan Validasi Stream, Ganti Nama Scoped Storage, Thumbnail, & Isolasi Ruang Baca *(Selesai)*
+- [x] Menambahkan *fallback* `DocumentsContract` dan `MediaStore` (`DISPLAY_NAME`) pada `PdfFileRenamer` serta deduplikasi bookmark saat perubahan `docKey` di `renameDocumentEntries`.
+- [x] Menyempurnakan `PdfValidator` agar membaca 5 byte header `%PDF-` secara tuntas pada stream bertahap, dan memulihkan thumbnail rusak secara atomik di `ThumbnailCacheManager`.
+- [x] Mengisolasi state dialog dan posisi gulir per dokumen di `ReaderScreen`, menahan kemunculan keyboard otomatis saat rotasi pada hasil pencarian, melindungi indeks sorotan Unicode, menuntaskan penutupan FD cetak sebelum callback, dan mengamankan unduhan APK lewat file sementara + validasi tag rilis.
+
+---
+
+### [x] v1.3.1 [Patch] — Perbaikan Stabilitas Ruang Baca, Hapus File, & Sinkronisasi *(Selesai)*
+- [x] Memperbaiki akurasi `PdfFileDeleter` pada Scoped Storage serta rekonsiliasi riwayat terbaru dan deduplikasi bookmark di `syncScannedPdfs`.
+- [x] Menjaga posisi halaman saat beralih Vertikal ↔ Horizontal, mempertahankan pencarian teks serta dialog kata sandi saat rotasi layar, menjaga penyimpanan progres baca saat keluar cepat, dan memperbaiki label kecerahan `5%`–`100%`.
+- [x] Mengamankan impor PDF lewat file sementara, pemblokiran sentuhan pada *overlay loading*, pembaruan list dokumen atomik, dan pengecekan versi pada pembaruan tertunda.
+
+---
 
 ### [x] v1.3.0 [Minor] — Pencarian Teks Dalam PDF (Semua Android 8–16), Password, Cetak, & Pemolesan Akhir *(Selesai)*
 *Fokus: Menghadirkan fitur lanjutan yang bekerja konsisten di semua versi Android (8.0–16) dengan tetap menjaga ukuran APK ringan.*
@@ -138,4 +152,4 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Rencana Pengembangan Berikutnya
 
-*Seluruh target peta jalan hingga **`v1.3.0`** telah selesai dikerjakan dan diverifikasi. Fitur tambahan untuk **`v1.4.0`** dapat ditambahkan di sini sesuai kebutuhan pengguna.*
+*Seluruh target peta jalan hingga **`v1.3.2`** telah selesai dikerjakan dan diverifikasi. Fitur tambahan untuk **`v1.4.0`** dapat ditambahkan di sini sesuai kebutuhan pengguna.*
