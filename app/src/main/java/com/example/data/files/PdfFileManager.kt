@@ -439,18 +439,23 @@ object PdfFileDeleter {
                 } catch (_: Exception) {
                     false
                 }
-            } else {
+            } else if (targetFile.parentFile?.canRead() == true) {
+                // Only treat as already deleted if we actually have direct directory visibility
                 deleted = true
             }
 
             // Clean up MediaStore index entry matching this path
-            try {
+            val mediaRowsDeleted = try {
                 context.contentResolver.delete(
                     MediaStore.Files.getContentUri("external"),
                     "${MediaStore.MediaColumns.DATA} = ?",
                     arrayOf(targetFile.absolutePath)
                 )
             } catch (_: Exception) {
+                0
+            }
+            if (!deleted && mediaRowsDeleted > 0 && uriString.isBlank()) {
+                deleted = true
             }
 
             if (deleted && uriString.startsWith("content://", ignoreCase = true)) {
@@ -460,14 +465,16 @@ object PdfFileDeleter {
                 }
             }
 
-            try {
-                MediaScannerConnection.scanFile(
-                    context,
-                    arrayOf(targetFile.absolutePath),
-                    null,
-                    null
-                )
-            } catch (_: Exception) {
+            if (deleted) {
+                try {
+                    MediaScannerConnection.scanFile(
+                        context,
+                        arrayOf(targetFile.absolutePath),
+                        null,
+                        null
+                    )
+                } catch (_: Exception) {
+                }
             }
         }
 
@@ -476,7 +483,15 @@ object PdfFileDeleter {
             if (uri.scheme.equals("file", ignoreCase = true)) {
                 val f = uri.path?.let { File(it) }
                 if (f != null) {
-                    deleted = if (f.exists()) f.delete() else true
+                    deleted = when {
+                        f.exists() -> try {
+                            f.delete()
+                        } catch (_: Exception) {
+                            false
+                        }
+                        f.parentFile?.canRead() == true -> true
+                        else -> false
+                    }
                 }
             } else if (uri.scheme.equals("content", ignoreCase = true)) {
                 deleted = try {

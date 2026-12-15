@@ -259,32 +259,52 @@ class PdfRepository(private val dao: MassPdfDao) {
                     .getOrDefault(history.localPath.lowercase())
                 val matched = scannedByPath[canonical]
                 if (matched != null) {
+                    val existingTarget = dao.getHistoryByKey(matched.docKey)
                     dao.deleteHistoryByKey(history.docKey)
-                    dao.upsertHistory(
+                    val winner = if (existingTarget != null && existingTarget.lastOpenedAt >= history.lastOpenedAt) {
+                        existingTarget
+                    } else {
                         history.copy(
                             docKey = matched.docKey,
                             title = matched.title,
                             uriString = matched.uriString,
                             localPath = matched.localPath
                         )
-                    )
+                    }
+                    dao.upsertHistory(winner)
                 }
             }
         }
-        dao.getAllBookmarksOnce().forEach { bookmark ->
-            if (bookmark.docKey !in scannedKeys && !bookmark.localPath.isNullOrBlank()) {
-                val canonical = runCatching { File(bookmark.localPath).canonicalPath.lowercase() }
-                    .getOrDefault(bookmark.localPath.lowercase())
-                val matched = scannedByPath[canonical]
-                if (matched != null) {
-                    dao.updateBookmarksDocMetadata(
-                        oldDocKey = bookmark.docKey,
-                        newDocKey = matched.docKey,
-                        newTitle = matched.title,
-                        newUriString = matched.uriString,
-                        newLocalPath = matched.localPath
-                    )
+        val bookmarksByOldKey = dao.getAllBookmarksOnce()
+            .filter { it.docKey !in scannedKeys && !it.localPath.isNullOrBlank() }
+            .groupBy { it.docKey }
+        bookmarksByOldKey.forEach { (oldDocKey, oldBookmarks) ->
+            val samplePath = oldBookmarks.firstOrNull { !it.localPath.isNullOrBlank() }?.localPath
+                ?: return@forEach
+            val canonical = runCatching { File(samplePath).canonicalPath.lowercase() }
+                .getOrDefault(samplePath.lowercase())
+            val matched = scannedByPath[canonical] ?: return@forEach
+
+            var hasRemainingToMigrate = false
+            oldBookmarks.forEach { oldBookmark ->
+                val existingTarget = dao.getBookmark(matched.docKey, oldBookmark.pageIndex)
+                if (existingTarget != null) {
+                    if (existingTarget.note.isBlank() && oldBookmark.note.isNotBlank()) {
+                        dao.updateBookmarkNoteById(existingTarget.id, oldBookmark.note)
+                    }
+                    dao.deleteBookmarkById(oldBookmark.id)
+                } else {
+                    hasRemainingToMigrate = true
                 }
+            }
+            if (hasRemainingToMigrate) {
+                dao.updateBookmarksDocMetadata(
+                    oldDocKey = oldDocKey,
+                    newDocKey = matched.docKey,
+                    newTitle = matched.title,
+                    newUriString = matched.uriString,
+                    newLocalPath = matched.localPath
+                )
             }
         }
 

@@ -285,8 +285,7 @@ class AppUpdateManager(
                 okHttp.newCall(req).execute().use { res ->
                     if (!res.isSuccessful || !res.request.url.isHttps) continue
                     val body = res.body ?: continue
-                    if (body.contentLength() > 256 * 1024L) continue
-                    val markdown = body.source().readUtf8()
+                    val markdown = readBoundedUtf8(body, 256 * 1024) ?: continue
                     val section = extractChangelogSection(markdown, cleanTag)
                     val formatted = formatReleaseNotes(section)
                     if (!formatted.isNullOrBlank()) {
@@ -327,14 +326,30 @@ class AppUpdateManager(
             okHttp.newCall(req).execute().use { res ->
                 if (!res.isSuccessful || !res.request.url.isHttps) return null
                 val body = res.body ?: return null
-                if (body.contentLength() > 4096L) return null
-                val raw = body.source().readUtf8()
+                val raw = readBoundedUtf8(body, 4096) ?: return null
                 val token = raw.trim().split(Regex("\\s+")).firstOrNull()
                 normalizeSha256(token)
             }
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun readBoundedUtf8(body: okhttp3.ResponseBody, maxBytes: Int): String? {
+        if (body.contentLength() > maxBytes.toLong()) return null
+        val buffer = ByteArray(4096)
+        val out = java.io.ByteArrayOutputStream()
+        var total = 0
+        body.byteStream().use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) return null
+                out.write(buffer, 0, read)
+            }
+        }
+        return out.toString(Charsets.UTF_8.name())
     }
 
 

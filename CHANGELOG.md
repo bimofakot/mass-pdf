@@ -6,6 +6,15 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.3.1] — Perbaikan Stabilitas Ruang Baca, Hapus File, & Sinkronisasi
+
+### Diperbaiki & Ditingkatkan
+- **Akurasi Hapus Permanen & Sinkronisasi Indeks:** Penghapusan file tanpa izin akses semua file tidak lagi memberi laporan berhasil palsu; proses diteruskan ke `ContentResolver`/`DocumentsContract`. Rekonsiliasi indeks kini mempertahankan riwayat baca terbaru serta mencegah duplikasi bookmark.
+- **Stabilitas Ruang Baca & Rotasi Layar:** Ganti mode gulir Vertikal ↔ Horizontal tidak lagi mereset posisi halaman ke awal, bilah pencarian teks dan dialog kata sandi bertahan saat rotasi layar, progres halaman terakhir tetap tersimpan saat keluar cepat, dan label persentase kecerahan (`5%` dan `100%`) ditampilkan dengan benar.
+- **Keamanan Pembaruan, Impor File, & Pembaruan Daftar:** Pembaruan tertunda dilewati otomatis jika versi terpasang sudah terbaru, impor PDF dan pengambilan metadata rilis memakai pembatasan ukuran serta file sementara agar dokumen lama tetap aman, *overlay loading* memblokir sentuhan di belakangnya, dan daftar dokumen diperbarui secara atomik.
+
+---
+
 ## [1.3.0] — Cari Teks Dalam PDF (Semua Android 8–16), Password, Cetak, & Panduan Merek HP
 
 ### Ditambahkan

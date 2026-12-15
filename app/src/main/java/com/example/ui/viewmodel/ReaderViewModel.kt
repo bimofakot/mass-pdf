@@ -118,16 +118,23 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private var saveProgressJob: Job? = null
     private var searchJob: Job? = null
 
+    private var savingDocKey: String? = null
+
     fun openDocument(
         item: PdfDocumentItem,
         initialPageOverride: Int? = null,
         password: String? = null
     ) {
-        if (password == null &&
-            activeDocument?.docKey == item.docKey &&
+        val currentState = _uiState.value
+        val alreadyShowingSameRequest = password == null &&
             activeInitialPageOverride == initialPageOverride &&
-            (_uiState.value is ReaderUiState.Ready || _uiState.value is ReaderUiState.Loading)
-        ) {
+            when (currentState) {
+                is ReaderUiState.Ready -> activeDocument?.docKey == item.docKey
+                is ReaderUiState.Loading -> pendingPasswordDocument?.docKey == item.docKey
+                is ReaderUiState.PasswordRequired -> currentState.document.docKey == item.docKey
+                else -> false
+            }
+        if (alreadyShowingSameRequest) {
             return
         }
 
@@ -229,8 +236,15 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun persistProgress(doc: PdfDocumentItem, pageIndex: Int, totalPages: Int) {
-        saveProgressJob?.cancel()
+        if (savingDocKey == doc.docKey) {
+            saveProgressJob?.cancel()
+        }
+        val previousJob = saveProgressJob
+        savingDocKey = doc.docKey
         saveProgressJob = viewModelScope.launch {
+            if (previousJob != null && previousJob.isActive) {
+                previousJob.join()
+            }
             pdfRepository.saveReadingProgress(
                 docKey = doc.docKey,
                 title = doc.title,
@@ -521,7 +535,6 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         searchJob?.cancel()
         searchJob = null
         bookmarkObserverJob?.cancel()
-        saveProgressJob?.cancel()
         val closingDocKey = activeDocument?.docKey
         activeDocument = null
         pendingPasswordDocument = null

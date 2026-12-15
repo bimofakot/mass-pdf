@@ -33,8 +33,10 @@ class IntentPdfImporter(private val context: Context) {
     /**
      * Migrates any legacy imported PDFs from cacheDir/imported_pdfs into permanent filesDir/saved_pdfs,
      * and cleans only temporary share copies (never deleting user PDFs in saved_pdfs).
+     * Returns true if at least one legacy PDF was migrated.
      */
-    suspend fun migrateAndCleanTemporaryCaches() = withContext(Dispatchers.IO) {
+    suspend fun migrateAndCleanTemporaryCaches(): Boolean = withContext(Dispatchers.IO) {
+        var migratedAny = false
         if (legacyImportedDir.exists()) {
             savedDir.mkdirs()
             legacyImportedDir.listFiles()
@@ -46,6 +48,7 @@ class IntentPdfImporter(private val context: Context) {
                             legacyFile.copyTo(dest, overwrite = false)
                             dest.setLastModified(legacyFile.lastModified())
                             legacyFile.delete()
+                            migratedAny = true
                         } catch (_: Exception) {
                         }
                     } else if (dest != null && dest.exists()) {
@@ -54,12 +57,20 @@ class IntentPdfImporter(private val context: Context) {
                 }
         }
 
+        // Remove leftover incomplete temp files from interrupted imports
+        savedDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.name.startsWith(TEMP_IMPORT_PREFIX)) {
+                file.delete()
+            }
+        }
+
         val shareCutoff = System.currentTimeMillis() - ONE_DAY_MS
         sharedDir.listFiles()?.forEach { file ->
             if (file.isFile && file.lastModified() < shareCutoff) {
                 file.delete()
             }
         }
+        migratedAny
     }
 
     fun getTemporaryShareCacheSizeBytes(): Long {
@@ -88,27 +99,36 @@ class IntentPdfImporter(private val context: Context) {
     }
 
     private fun copyLocalOrContentPdf(uri: Uri): ImportedPdfResult {
-        var targetFile: File? = null
+        var tempFile: File? = null
         return try {
             val originalName = resolveDisplayName(uri)
             val safeFileName = sanitizePdfName(originalName)
             val uniquePrefix = shortSha256(uri.toString())
             val resolvedFile = resolveConfinedTargetFile(savedDir, "${uniquePrefix}__$safeFileName")
                 ?: return ImportedPdfResult.Error("Nama file tidak valid atau tidak aman.")
-            targetFile = resolvedFile
+            val stagedFile = resolveConfinedTargetFile(
+                savedDir,
+                "${TEMP_IMPORT_PREFIX}${uniquePrefix}_${System.currentTimeMillis()}.pdf"
+            ) ?: return ImportedPdfResult.Error("Nama file tidak valid atau tidak aman.")
+            tempFile = stagedFile
 
             context.contentResolver.openInputStream(uri)?.use { input ->
-                copyWithSizeLimit(input, resolvedFile, MAX_IMPORT_PDF_BYTES)
-            } ?: return ImportedPdfResult.Error(
-                "Tidak dapat membaca file PDF dari aplikasi pengirim."
-            )
+                copyWithSizeLimit(input, stagedFile, MAX_IMPORT_PDF_BYTES)
+            } ?: run {
+                stagedFile.delete()
+                return ImportedPdfResult.Error("Tidak dapat membaca file PDF dari aplikasi pengirim.")
+            }
 
-            when (val validation = PdfValidator.validateFile(resolvedFile)) {
+            when (val validation = PdfValidator.validateFile(stagedFile)) {
                 is PdfValidationResult.Invalid -> {
-                    resolvedFile.delete()
+                    stagedFile.delete()
                     ImportedPdfResult.Error(validation.message)
                 }
                 is PdfValidationResult.Valid -> {
+                    if (!commitTempFile(stagedFile, resolvedFile)) {
+                        stagedFile.delete()
+                        return ImportedPdfResult.Error("Gagal menyimpan file PDF ke penyimpanan aplikasi.")
+                    }
                     ImportedPdfResult.Success(
                         PdfDocumentItem(
                             docKey = "saved_${resolvedFile.name}",
@@ -123,13 +143,13 @@ class IntentPdfImporter(private val context: Context) {
                 }
             }
         } catch (e: FileSizeLimitExceededException) {
-            targetFile?.delete()
+            tempFile?.delete()
             ImportedPdfResult.Error(e.message ?: "Ukuran file PDF melebihi batas maksimal 100 MB.")
         } catch (_: SecurityException) {
-            targetFile?.delete()
+            tempFile?.delete()
             ImportedPdfResult.Error("Izin akses file dari aplikasi pengirim ditolak.")
         } catch (_: Exception) {
-            targetFile?.delete()
+            tempFile?.delete()
             ImportedPdfResult.Error("Gagal menyalin file PDF. Pastikan file belum terhapus.")
         }
     }
@@ -140,40 +160,52 @@ class IntentPdfImporter(private val context: Context) {
         val uniquePrefix = shortSha256(uri.toString())
         val targetFile = resolveConfinedTargetFile(savedDir, "${uniquePrefix}__$displayName")
             ?: return ImportedPdfResult.Error("Nama tautan file PDF tidak valid.")
+        val stagedFile = resolveConfinedTargetFile(
+            savedDir,
+            "${TEMP_IMPORT_PREFIX}${uniquePrefix}_${System.currentTimeMillis()}.pdf"
+        ) ?: return ImportedPdfResult.Error("Nama tautan file PDF tidak valid.")
 
         return try {
             val request = Request.Builder().url(uri.toString()).build()
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
+                    stagedFile.delete()
                     return ImportedPdfResult.Error(
                         "Gagal mengunduh PDF dari tautan web (kode ${response.code})."
                     )
                 }
                 if (!response.request.url.isHttps) {
+                    stagedFile.delete()
                     return ImportedPdfResult.Error(
                         "Pengalihan ke tautan HTTP tidak terenkripsi diblokir demi keamanan."
                     )
                 }
-                val body = response.body ?: return ImportedPdfResult.Error(
-                    "Tautan web tidak mengirimkan isi file PDF."
-                )
+                val body = response.body ?: run {
+                    stagedFile.delete()
+                    return ImportedPdfResult.Error("Tautan web tidak mengirimkan isi file PDF.")
+                }
                 val declaredLength = body.contentLength()
                 if (declaredLength > MAX_IMPORT_PDF_BYTES) {
+                    stagedFile.delete()
                     return ImportedPdfResult.Error(
                         "Ukuran file PDF melebihi batas maksimal 100 MB."
                     )
                 }
                 body.byteStream().use { input ->
-                    copyWithSizeLimit(input, targetFile, MAX_IMPORT_PDF_BYTES)
+                    copyWithSizeLimit(input, stagedFile, MAX_IMPORT_PDF_BYTES)
                 }
             }
 
-            when (val validation = PdfValidator.validateFile(targetFile)) {
+            when (val validation = PdfValidator.validateFile(stagedFile)) {
                 is PdfValidationResult.Invalid -> {
-                    targetFile.delete()
+                    stagedFile.delete()
                     ImportedPdfResult.Error(validation.message)
                 }
                 is PdfValidationResult.Valid -> {
+                    if (!commitTempFile(stagedFile, targetFile)) {
+                        stagedFile.delete()
+                        return ImportedPdfResult.Error("Gagal menyimpan file PDF yang diunduh.")
+                    }
                     ImportedPdfResult.Success(
                         PdfDocumentItem(
                             docKey = "saved_${targetFile.name}",
@@ -188,13 +220,29 @@ class IntentPdfImporter(private val context: Context) {
                 }
             }
         } catch (e: FileSizeLimitExceededException) {
-            targetFile.delete()
+            stagedFile.delete()
             ImportedPdfResult.Error(e.message ?: "Ukuran file PDF melebihi batas maksimal 100 MB.")
         } catch (_: Exception) {
-            targetFile.delete()
+            stagedFile.delete()
             ImportedPdfResult.Error(
                 "Tidak bisa mengunduh PDF. Periksa koneksi internet Anda lalu coba lagi."
             )
+        }
+    }
+
+    private fun commitTempFile(tempFile: File, targetFile: File): Boolean {
+        if (targetFile.exists() && !targetFile.delete()) {
+            return false
+        }
+        if (tempFile.renameTo(targetFile)) {
+            return true
+        }
+        return try {
+            tempFile.copyTo(targetFile, overwrite = true)
+            tempFile.delete()
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -230,6 +278,7 @@ class IntentPdfImporter(private val context: Context) {
         const val LEGACY_IMPORTED_DIR_NAME = "imported_pdfs"
         const val SAMPLE_DIR_NAME = "sample"
         const val MAX_IMPORT_PDF_BYTES = 100L * 1024L * 1024L
+        private const val TEMP_IMPORT_PREFIX = ".tmp_import_"
         private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
 
         fun sanitizePdfName(raw: String): String {

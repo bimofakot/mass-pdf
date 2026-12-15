@@ -263,8 +263,8 @@
     <string name="brightness_dialog_title">Kecerahan Layar Baca</string>
     <string name="brightness_system_desc">Mengikuti kecerahan sistem perangkat.</string>
     <string name="brightness_custom_desc">Kecerahan khusus pembaca: %1$d%%</string>
-    <string name="brightness_min_label">Redup (5%%)</string>
-    <string name="brightness_max_label">Terang (100%%)</string>
+    <string name="brightness_min_label">Redup (5%)</string>
+    <string name="brightness_max_label">Terang (100%)</string>
     <string name="brightness_reset_button">Kembalikan ke Kecerahan Sistem</string>
     <string name="bookmark_dialog_edit_title">Edit Catatan Bookmark</string>
     <string name="bookmark_dialog_add_title">Simpan Bookmark</string>

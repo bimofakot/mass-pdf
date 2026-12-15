@@ -62,6 +62,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,7 +133,7 @@ fun ReaderScreen(
     val feedback by viewModel.readerFeedback.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
-    var isSearchMode by remember(document.docKey) { mutableStateOf(false) }
+    var isSearchMode by rememberSaveable(document.docKey) { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
     var showBrightnessDialog by remember { mutableStateOf(false) }
     var showBookmarkNoteDialog by remember { mutableStateOf(false) }
@@ -149,7 +150,6 @@ fun ReaderScreen(
     }
 
     LaunchedEffect(document.docKey, initialPage) {
-        isSearchMode = false
         viewModel.openDocument(document, initialPage)
     }
 
@@ -328,11 +328,12 @@ fun ReaderScreen(
                 )
                 val scope = rememberCoroutineScope()
 
-                var panOffsetX by remember { mutableFloatStateOf(0f) }
-                var panOffsetY by remember { mutableFloatStateOf(0f) }
+                var panOffsetX by remember(state.document.docKey) { mutableFloatStateOf(0f) }
+                var panOffsetY by remember(state.document.docKey) { mutableFloatStateOf(0f) }
                 var viewportWidthPxState by remember { mutableFloatStateOf(1080f) }
                 var viewportHeightPxState by remember { mutableFloatStateOf(1920f) }
-                var activePageAspectRatio by remember { mutableFloatStateOf(0.707f) }
+                var activePageAspectRatio by remember(state.document.docKey) { mutableFloatStateOf(0.707f) }
+                var syncedScrollMode by remember(state.document.docKey) { mutableStateOf<ReaderScrollMode?>(null) }
 
                 val latestZoomScale by rememberUpdatedState(zoomScale)
                 val latestScrollMode by rememberUpdatedState(scrollMode)
@@ -352,19 +353,23 @@ fun ReaderScreen(
                 val firstVisiblePage by remember {
                     derivedStateOf { listState.firstVisibleItemIndex }
                 }
-                LaunchedEffect(firstVisiblePage, scrollMode) {
-                    if (scrollMode == ReaderScrollMode.VERTICAL) {
+                LaunchedEffect(firstVisiblePage, scrollMode, syncedScrollMode) {
+                    if (scrollMode == ReaderScrollMode.VERTICAL &&
+                        syncedScrollMode == ReaderScrollMode.VERTICAL
+                    ) {
                         viewModel.onPageVisible(firstVisiblePage)
                     }
                 }
 
-                LaunchedEffect(pagerState.currentPage, scrollMode) {
-                    if (scrollMode == ReaderScrollMode.HORIZONTAL) {
+                LaunchedEffect(pagerState.currentPage, scrollMode, syncedScrollMode) {
+                    if (scrollMode == ReaderScrollMode.HORIZONTAL &&
+                        syncedScrollMode == ReaderScrollMode.HORIZONTAL
+                    ) {
                         viewModel.onPageVisible(pagerState.currentPage)
                     }
                 }
 
-                LaunchedEffect(scrollMode) {
+                LaunchedEffect(state.document.docKey, scrollMode) {
                     panOffsetX = 0f
                     panOffsetY = 0f
                     if (scrollMode == ReaderScrollMode.VERTICAL) {
@@ -372,6 +377,7 @@ fun ReaderScreen(
                     } else {
                         pagerState.scrollToPage(currentPage)
                     }
+                    syncedScrollMode = scrollMode
                 }
 
                 fun jumpToPage(targetZeroBased: Int) {
@@ -597,6 +603,7 @@ fun ReaderScreen(
                         val maxPageHeightDp = (containerMaxHeight - 24.dp).coerceAtLeast(180.dp)
                         HorizontalPager(
                             state = pagerState,
+                            key = { pageIdx -> "${state.document.docKey}_$pageIdx" },
                             userScrollEnabled = zoomScale <= 1.02f,
                             beyondViewportPageCount = 1,
                             modifier = Modifier.fillMaxSize()
@@ -622,10 +629,9 @@ fun ReaderScreen(
                                     readerColorTheme = readerColorTheme,
                                     autoCropMargins = autoCropMargins,
                                     viewModel = viewModel,
+                                    isCurrentPage = pageIdx == currentPage,
                                     onAspectRatioResolved = { ratio ->
-                                        if (pageIdx == currentPage) {
-                                            activePageAspectRatio = ratio
-                                        }
+                                        activePageAspectRatio = ratio
                                     }
                                 )
                             }
@@ -814,6 +820,7 @@ private fun PdfPageItem(
     readerColorTheme: ReaderColorTheme,
     autoCropMargins: Boolean,
     viewModel: ReaderViewModel,
+    isCurrentPage: Boolean = false,
     onAspectRatioResolved: ((Float) -> Unit)? = null
 ) {
     var dimension by remember(pageIndex) { mutableStateOf(PdfPageDimension(595, 842)) }
@@ -843,8 +850,10 @@ private fun PdfPageItem(
         dimension.aspectRatio.coerceIn(0.35f, 3f)
     }
 
-    LaunchedEffect(activeAspectRatio) {
-        onAspectRatioResolved?.invoke(activeAspectRatio)
+    LaunchedEffect(activeAspectRatio, isCurrentPage) {
+        if (isCurrentPage) {
+            onAspectRatioResolved?.invoke(activeAspectRatio)
+        }
     }
 
     val (pageWidthDp, pageHeightDp) = if (maxHeightDp != null) {

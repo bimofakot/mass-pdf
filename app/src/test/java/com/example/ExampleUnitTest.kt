@@ -24,10 +24,10 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun `changelog catalog lists 1_3_0 first with unique versions`() {
+    fun `changelog catalog lists 1_3_1 first with unique versions`() {
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.3.0", entries.first().version)
+        assertEquals("1.3.1", entries.first().version)
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
     }
 

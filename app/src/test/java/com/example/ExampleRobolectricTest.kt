@@ -553,13 +553,13 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `version bump and offline changelog catalog reflect 1_3_0`() {
-        assertEquals("1.3.0", BuildConfig.VERSION_NAME)
-        assertEquals(10, BuildConfig.VERSION_CODE)
+    fun `version bump and offline changelog catalog reflect 1_3_1`() {
+        assertEquals("1.3.1", BuildConfig.VERSION_NAME)
+        assertEquals(11, BuildConfig.VERSION_CODE)
 
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.3.0", entries.first().version)
+        assertEquals("1.3.1", entries.first().version)
         assertTrue(entries.all { it.highlights.isNotEmpty() })
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
     }
@@ -693,5 +693,113 @@ class ExampleRobolectricTest {
         )
         assertEquals(0f, hReset.panX, 0.01f)
         assertEquals(0f, hReset.panY, 0.01f)
+    }
+
+    @Test
+    fun `deleter returns false instead of false positive when localPath parent is unreadable and content uri fails`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val deleted = PdfFileDeleter.deletePhysicalFile(
+                context = context,
+                uriString = "content://media/external/file/999999",
+                localPath = "/nonexistent_restricted_root_xyz/Download/missing.pdf"
+            )
+            assertFalse(deleted)
+        }
+    }
+
+    @Test
+    fun `syncScannedPdfs preserves newer history and avoids duplicate bookmarks on key reconciliation`() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = MassPdfDatabase.getInstance(context)
+            val repo = PdfRepository(db.massPdfDao())
+
+            val pdfFile = File(context.filesDir, "Reconcile_Dedupe.pdf").apply { writeText("%PDF-1.4\n...") }
+            val oldKey = "file_old_reconcile_key"
+            val mediaKey = "media_8881"
+            val canonicalPath = pdfFile.canonicalPath
+
+            // Insert older file_ history and newer media_ history directly
+            db.massPdfDao().upsertHistory(
+                com.example.data.local.ReadingHistoryEntity(
+                    docKey = oldKey,
+                    title = pdfFile.name,
+                    uriString = Uri.fromFile(pdfFile).toString(),
+                    localPath = canonicalPath,
+                    lastPage = 2,
+                    totalPages = 20,
+                    fileSizeBytes = pdfFile.length(),
+                    sourceLabel = "Dokumen",
+                    lastOpenedAt = 1_000L
+                )
+            )
+            db.massPdfDao().upsertHistory(
+                com.example.data.local.ReadingHistoryEntity(
+                    docKey = mediaKey,
+                    title = pdfFile.name,
+                    uriString = "content://media/external/file/8881",
+                    localPath = canonicalPath,
+                    lastPage = 14,
+                    totalPages = 20,
+                    fileSizeBytes = pdfFile.length(),
+                    sourceLabel = "Dokumen",
+                    lastOpenedAt = 5_000L
+                )
+            )
+
+            // Same page bookmarked under both keys (old has note, new has blank note)
+            repo.upsertBookmarkWithNote(
+                docKey = oldKey,
+                docTitle = pdfFile.name,
+                uriString = Uri.fromFile(pdfFile).toString(),
+                localPath = canonicalPath,
+                pageIndex = 5,
+                totalPages = 20,
+                note = "Catatan penting"
+            )
+            repo.upsertBookmarkWithNote(
+                docKey = mediaKey,
+                docTitle = pdfFile.name,
+                uriString = "content://media/external/file/8881",
+                localPath = canonicalPath,
+                pageIndex = 5,
+                totalPages = 20,
+                note = ""
+            )
+
+            val scanned = PdfDocumentItem(
+                docKey = mediaKey,
+                title = pdfFile.name,
+                uriString = "content://media/external/file/8881",
+                localPath = canonicalPath,
+                sizeBytes = pdfFile.length(),
+                lastModifiedMs = pdfFile.lastModified(),
+                folderLabel = "Dokumen"
+            )
+            repo.syncScannedPdfs(listOf(scanned), pruneExternallyDeleted = false)
+
+            val finalHistory = repo.getHistoryByKey(mediaKey)
+            assertEquals(14, finalHistory?.lastPage)
+            assertNull(repo.getHistoryByKey(oldKey))
+
+            val finalBookmarks = repo.bookmarksForDocument(mediaKey).first()
+            assertEquals(1, finalBookmarks.size)
+            assertEquals("Catatan penting", finalBookmarks.first().note)
+
+            repo.deleteDocumentEntries(mediaKey)
+            pdfFile.delete()
+        }
+    }
+
+    @Test
+    fun `brightness min and max labels render single percent sign`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val minLabel = context.getString(R.string.brightness_min_label)
+        val maxLabel = context.getString(R.string.brightness_max_label)
+        assertFalse(minLabel.contains("%%"))
+        assertFalse(maxLabel.contains("%%"))
+        assertTrue(minLabel.contains("5%"))
+        assertTrue(maxLabel.contains("100%"))
     }
 }

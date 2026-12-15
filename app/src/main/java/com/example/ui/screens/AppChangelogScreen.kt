@@ -44,6 +44,16 @@ data class ChangelogReleaseEntry(
 object AppChangelogCatalog {
     val entries: List<ChangelogReleaseEntry> = listOf(
         ChangelogReleaseEntry(
+            version = "1.3.1",
+            title = "Perbaikan Stabilitas Ruang Baca, Hapus File, & Sinkronisasi",
+            highlights = listOf(
+                "Memperbaiki penghapusan permanen tanpa izin akses penuh agar status hapus akurat dan tidak menghapus catatan file yang gagal dihapus.",
+                "Menjaga posisi halaman saat beralih antara mode Gulir Vertikal dan Geser Horizontal, serta mempertahankan pencarian teks dan dialog kata sandi saat layar berputar.",
+                "Menjamin progres halaman terakhir tetap tersimpan meski pembaca langsung ditutup cepat, serta memperbaiki tampilan label kecerahan 5%–100%.",
+                "Menyempurnakan keamanan impor PDF (menulis ke file sementara terlebih dahulu), memblokir ketukan di balik overlay loading, dan mencegah pembaruan tertunda berjalan ulang pada versi yang sudah terbaru."
+            )
+        ),
+        ChangelogReleaseEntry(
             version = "1.3.0",
             title = "Cari Teks Dalam PDF, Password, Cetak, & Panduan Merek HP",
             highlights = listOf(

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.files.DefaultPdfHelper
 import com.example.data.files.DefaultPdfStatus
 import com.example.data.files.ImportedPdfResult
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -188,17 +190,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun onAppLaunched() {
         viewModelScope.launch {
-            runCatching { intentImporter.migrateAndCleanTemporaryCaches() }
+            val migratedLegacy = runCatching {
+                intentImporter.migrateAndCleanTemporaryCaches()
+            }.getOrDefault(false)
             runCatching { updateManager.cleanupOldApkCaches() }
             val cached = runCatching {
                 withContext(Dispatchers.IO) {
                     pdfRepository.getCachedPdfsOnce().map { it.toDocumentItem() }
                 }
             }.getOrDefault(emptyList())
-            if (cached.isNotEmpty() && _scannedPdfs.value.isEmpty()) {
-                _scannedPdfs.value = cached
+            if (cached.isNotEmpty()) {
+                _scannedPdfs.update { existing -> if (existing.isEmpty()) cached else existing }
             }
-            refreshAll(forceScan = false)
+            refreshAll(forceScan = migratedLegacy)
             runCatching { checkUpdatesSilently() }
         }
     }
@@ -241,7 +245,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         pruneExternallyDeleted = hasFullAccess
                     )
                 }
-                _scannedPdfs.value = synced
+                _scannedPdfs.value = synced.distinctBy { it.docKey }
                 lastScanCompletedAtMs = System.currentTimeMillis()
                 refreshCacheStats()
                 extractMissingPageCounts(synced)
@@ -277,12 +281,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (updates.isNotEmpty() && ((index + 1) % 8 == 0 || index == pending.lastIndex)) {
                     val snapshot = updates.toMap()
-                    _scannedPdfs.value = _scannedPdfs.value.map { current ->
-                        val resolved = snapshot[current.docKey]
-                        if (resolved != null && current.pageCount <= 0) {
-                            current.copy(pageCount = resolved)
-                        } else {
-                            current
+                    _scannedPdfs.update { list ->
+                        list.map { current ->
+                            val resolved = snapshot[current.docKey]
+                            if (resolved != null && current.pageCount <= 0) {
+                                current.copy(pageCount = resolved)
+                            } else {
+                                current
+                            }
                         }
                     }
                 }
@@ -574,16 +580,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         )
                         thumbnailCache.moveThumbnail(doc.docKey, result.newDocKey)
                     }
-                    _scannedPdfs.value = _scannedPdfs.value.map { current ->
-                        if (current.docKey == doc.docKey) {
-                            current.copy(
-                                docKey = result.newDocKey,
-                                title = result.newTitle,
-                                uriString = result.newUriString,
-                                localPath = result.newLocalPath
-                            )
-                        } else {
-                            current
+                    _scannedPdfs.update { list ->
+                        list.map { current ->
+                            if (current.docKey == doc.docKey) {
+                                current.copy(
+                                    docKey = result.newDocKey,
+                                    title = result.newTitle,
+                                    uriString = result.newUriString,
+                                    localPath = result.newLocalPath
+                                )
+                            } else {
+                                current
+                            }
                         }
                     }
                     _snackbarMessage.value = "File berhasil diubah namanya menjadi '${result.newTitle}'."
@@ -610,7 +618,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     pdfRepository.deleteDocumentEntries(doc.docKey)
                     thumbnailCache.removeThumbnail(doc.docKey)
                 }
-                _scannedPdfs.value = _scannedPdfs.value.filterNot { it.docKey == doc.docKey }
+                _scannedPdfs.update { list -> list.filterNot { it.docKey == doc.docKey } }
                 refreshCacheStats()
                 _snackbarMessage.value = "File '${doc.title}' berhasil dihapus permanen."
             } else {
@@ -722,6 +730,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun resumePendingUpdateIfAllowed() {
         viewModelScope.launch {
             val pending = prefsRepository.pendingUpdate.first() ?: return@launch
+            if (!AppUpdateManager.isVersionNewer(pending.versionTag, BuildConfig.VERSION_NAME)) {
+                updateManager.clearPendingUpdate()
+                _unknownSourcesGuideInfo.value = null
+                return@launch
+            }
             val sha256 = AppUpdateManager.normalizeSha256(pending.sha256)
             if (sha256 == null) {
                 updateManager.clearPendingUpdate()
