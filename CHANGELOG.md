@@ -6,11 +6,17 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
-## [Rencana Berikutnya] — Lihat [ROADMAP.md](ROADMAP.md)
+## [1.3.0] — Cari Teks Dalam PDF (Semua Android 8–16), Password, Cetak, & Panduan Merek HP
 
-### Rencana `v1.3.0` *(Minor — Fitur Lanjutan Native & Lintas Semua Versi Android)*
-- **Pencarian teks di dalam isi PDF** yang berfungsi di seluruh versi **Android 8.0 hingga Android 16** (kombinasi native `PdfRenderer` dan parser *pure-JVM/Kotlin* tanpa pustaka `.so` sehingga tetap ringan dan kompatibel 16 KB *page size*).
-- Dukungan membuka PDF berpassword, fitur **Cetak PDF** lewat `PrintManager`, sentralisasi penuh `strings.xml`, dan panduan khusus merek ponsel populer di Indonesia.
+### Ditambahkan
+- **Pencarian Teks di Dalam Isi PDF (Android 8.0–16):** Bilah cari langsung di ruang baca (`ReaderScreen`) untuk memindai seluruh halaman PDF secara lokal (kombinasi API native Android 15+/Extension 13 dan mesin *pure-JVM* `PdfBox-Android` tanpa pustaka `.so`), lengkap dengan navigasi hasil *Sebelumnya / Berikutnya*, jumlah temuan, dan daftar cuplikan halaman hasil.
+- **Dukungan PDF Berpassword:** Dialog input kata sandi yang aman untuk membuka file PDF terenkripsi dengan `LoadParams` native di Android terbaru maupun dekripsi sesi privat sementara di perangkat Android 8–14.
+- **Cetak Dokumen PDF (`PrintManager`):** Opsi **Cetak PDF** di menu `⋮` ruang baca memakai `PrintDocumentAdapter` dengan pembacaan aliran file anti-bocor dan pembatalan cetak yang responsif.
+- **Panduan Merek HP Indonesia di Pengaturan:** Halaman panduan langkah demi langkah yang mendeteksi otomatis merek perangkat (*Samsung Auto Blocker*, *Xiaomi HyperOS/MIUI*, *OPPO/realme ColorOS*, dan *Vivo/iQOO Funtouch OS*) untuk mengatur Default PDF, izin akses semua file, dan pemasangan pembaruan APK GitHub.
+
+### Diperbaiki & Ditingkatkan
+- **Sentralisasi Penuh Teks Antarmuka:** Memindahkan seluruh teks layar, dialog, tab, dan deskripsi aksesibilitas ke `res/values/strings.xml`.
+- Memperluas cakupan pengujian unit dan Robolectric untuk pencarian teks dalam PDF, dekripsi PDF berpassword, pencetakan PDF, deteksi panduan merek HP, sinkronisasi `cached_pdfs`, catatan bookmark, dan isolasi pembersihan cache.
 
 ---
 

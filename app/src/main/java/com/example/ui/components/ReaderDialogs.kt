@@ -6,9 +6,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -24,10 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.R
 import kotlin.math.roundToInt
 
 @Composable
@@ -40,10 +50,12 @@ fun JumpToPageDialog(
     var inputText by remember { mutableStateOf(currentPageOneBased.toString()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
+    val rangeErrorMsg = stringResource(R.string.jump_dialog_range_error, totalPages)
+
     fun submit() {
         val parsed = inputText.trim().toIntOrNull()
         if (parsed == null || parsed !in 1..totalPages) {
-            errorMsg = "Masukkan angka antara 1 sampai $totalPages"
+            errorMsg = rangeErrorMsg
         } else {
             onJump(parsed - 1)
         }
@@ -51,11 +63,11 @@ fun JumpToPageDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Lompat ke Halaman") },
+        title = { Text(stringResource(R.string.jump_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Total dokumen ini $totalPages halaman.",
+                    text = stringResource(R.string.jump_dialog_total, totalPages),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -65,7 +77,7 @@ fun JumpToPageDialog(
                         inputText = value.filter { it.isDigit() }
                         errorMsg = null
                     },
-                    label = { Text("Nomor halaman") },
+                    label = { Text(stringResource(R.string.jump_dialog_label)) },
                     singleLine = true,
                     isError = errorMsg != null,
                     supportingText = errorMsg?.let { msg -> { Text(msg) } },
@@ -82,12 +94,12 @@ fun JumpToPageDialog(
                 onClick = { submit() },
                 modifier = Modifier.testTag("confirm_jump_button")
             ) {
-                Text("Buka")
+                Text(stringResource(R.string.action_open))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -107,14 +119,14 @@ fun ReaderBrightnessDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Kecerahan Layar Baca") },
+        title = { Text(stringResource(R.string.brightness_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = if (isSystem) {
-                        "Mengikuti kecerahan sistem perangkat."
+                        stringResource(R.string.brightness_system_desc)
                     } else {
-                        "Kecerahan khusus pembaca: ${(sliderVal * 100f).roundToInt()}%"
+                        stringResource(R.string.brightness_custom_desc, (sliderVal * 100f).roundToInt())
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -138,12 +150,12 @@ fun ReaderBrightnessDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Redup (5%)",
+                        text = stringResource(R.string.brightness_min_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Terang (100%)",
+                        text = stringResource(R.string.brightness_max_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -156,14 +168,14 @@ fun ReaderBrightnessDialog(
                             .fillMaxWidth()
                             .testTag("reset_system_brightness_button")
                     ) {
-                        Text("Kembalikan ke Kecerahan Sistem")
+                        Text(stringResource(R.string.brightness_reset_button))
                     }
                 }
             }
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                Text("Selesai")
+                Text(stringResource(R.string.action_done))
             }
         }
     )
@@ -188,14 +200,23 @@ fun BookmarkNoteDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (isExistingBookmark) "Edit Catatan Bookmark" else "Simpan Bookmark",
+                text = if (isExistingBookmark) {
+                    stringResource(R.string.bookmark_dialog_edit_title)
+                } else {
+                    stringResource(R.string.bookmark_dialog_add_title)
+                },
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "$docTitle • Halaman $pageOneBased dari ${totalPages.coerceAtLeast(1)}",
+                    text = stringResource(
+                        R.string.bookmark_dialog_meta,
+                        docTitle,
+                        pageOneBased,
+                        totalPages.coerceAtLeast(1)
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium
@@ -207,12 +228,18 @@ fun BookmarkNoteDialog(
                             noteText = value
                         }
                     },
-                    label = { Text("Catatan singkat (opsional)") },
-                    placeholder = { Text("Misal: Ringkasan bab 2 atau nomor rekening") },
+                    label = { Text(stringResource(R.string.bookmark_dialog_note_label)) },
+                    placeholder = { Text(stringResource(R.string.bookmark_dialog_note_placeholder)) },
                     minLines = 2,
                     maxLines = 4,
                     supportingText = {
-                        Text("${noteText.length}/$MAX_BOOKMARK_NOTE_LENGTH karakter")
+                        Text(
+                            stringResource(
+                                R.string.bookmark_dialog_char_count,
+                                noteText.length,
+                                MAX_BOOKMARK_NOTE_LENGTH
+                            )
+                        )
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
@@ -230,7 +257,7 @@ fun BookmarkNoteDialog(
                         ),
                         modifier = Modifier.testTag("delete_bookmark_from_dialog_button")
                     ) {
-                        Text("Hapus Bookmark Halaman Ini")
+                        Text(stringResource(R.string.bookmark_dialog_delete_button))
                     }
                 }
             }
@@ -240,15 +267,119 @@ fun BookmarkNoteDialog(
                 onClick = { onSave(noteText.trim()) },
                 modifier = Modifier.testTag("save_bookmark_note_button")
             ) {
-                Text("Simpan")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
 }
 
 private const val MAX_BOOKMARK_NOTE_LENGTH = 160
+
+@Composable
+fun PdfPasswordDialog(
+    docTitle: String,
+    isIncorrectPassword: Boolean,
+    onSubmit: (String) -> Unit,
+    onCancel: () -> Unit
+) {
+    var password by remember(docTitle, isIncorrectPassword) { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    fun submitIfValid() {
+        if (password.isNotEmpty()) {
+            onSubmit(password)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        icon = {
+            Icon(
+                imageVector = Icons.Outlined.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.password_dialog_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.password_dialog_desc, docTitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.password_dialog_label)) },
+                    singleLine = true,
+                    isError = isIncorrectPassword,
+                    supportingText = if (isIncorrectPassword) {
+                        { Text(stringResource(R.string.password_dialog_incorrect)) }
+                    } else {
+                        null
+                    },
+                    visualTransformation = if (passwordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { passwordVisible = !passwordVisible },
+                            modifier = Modifier.testTag("pdf_password_visibility_toggle")
+                        ) {
+                            Icon(
+                                imageVector = if (passwordVisible) {
+                                    Icons.Outlined.VisibilityOff
+                                } else {
+                                    Icons.Outlined.Visibility
+                                },
+                                contentDescription = if (passwordVisible) {
+                                    stringResource(R.string.password_dialog_hide_cd)
+                                } else {
+                                    stringResource(R.string.password_dialog_show_cd)
+                                }
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submitIfValid() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pdf_password_input")
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { submitIfValid() },
+                enabled = password.isNotEmpty(),
+                modifier = Modifier.testTag("pdf_password_submit_button")
+            ) {
+                Text(stringResource(R.string.action_open))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.testTag("pdf_password_cancel_button")
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}

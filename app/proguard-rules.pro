@@ -36,3 +36,19 @@
 -dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
 -dontwarn okhttp3.internal.platform.**
 -dontwarn okio.**
+
+# PdfBox-Android & BouncyCastle (pure-JVM text search & password decryption)
+-keep class com.tom_roush.pdfbox.** { *; }
+-keep class org.apache.pdfbox.** { *; }
+-keepclassmembers class com.tom_roush.pdfbox.util.* { *; }
+-keepclassmembers class org.apache.pdfbox.util.* { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class org.spongycastle.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn org.spongycastle.**
+-dontwarn com.gemalto.**
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn sun.java2d.**
+-dontwarn org.w3c.dom.**
+

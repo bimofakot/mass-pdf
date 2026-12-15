@@ -1,13 +1,282 @@
 <resources>
+    <!-- Identitas & Navigasi Utama -->
     <string name="app_name">Mass PDF</string>
     <string name="tab_library">Pustaka</string>
     <string name="tab_search">Cari</string>
     <string name="tab_bookmarks">Bookmark</string>
     <string name="tab_settings">Pengaturan</string>
-    <string name="search_placeholder">Ketik nama file PDF...</string>
-    <string name="share_pdf">Bagikan PDF</string>
-    <string name="default_pdf_title">Jadikan Pembuka PDF Utama</string>
-    <string name="check_updates">Cek Pembaruan</string>
+    <string name="rail_settings_label">Setelan</string>
+    <string name="open_settings_cd">Buka Pengaturan</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_open">Buka</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_done">Selesai</string>
+    <string name="action_understood">Mengerti</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_later">Nanti Saja</string>
+    <string name="action_reset">Reset</string>
+    <string name="state_active">Aktif</string>
+    <string name="state_custom">Kustom</string>
+
+    <!-- Model Label & Enum -->
+    <string name="sort_newest">Terbaru</string>
+    <string name="sort_name_asc">Nama A-Z</string>
+    <string name="sort_size_desc">Ukuran Terbesar</string>
+    <string name="view_mode_list">Daftar</string>
+    <string name="view_mode_grid">Grid Sampul</string>
+    <string name="source_all">Semua</string>
+    <string name="source_whatsapp">WhatsApp</string>
+    <string name="source_telegram">Telegram</string>
+    <string name="source_downloads">Unduhan</string>
+    <string name="source_documents">Dokumen</string>
+    <string name="source_other">Folder Lain</string>
+    <string name="quick_filter_whatsapp">WhatsApp</string>
+    <string name="quick_filter_today">Hari Ini</string>
+    <string name="quick_filter_large">&gt; 5 MB</string>
+    <string name="theme_system">Ikuti Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="reader_theme_light">Terang</string>
+    <string name="reader_theme_sepia">Sepia Hangat</string>
+    <string name="reader_theme_night">Mode Malam</string>
+    <string name="reader_theme_sepia_short">Sepia</string>
+    <string name="reader_theme_night_short">Malam</string>
+    <string name="scroll_mode_vertical">Gulir Vertikal</string>
+    <string name="scroll_mode_horizontal">Geser Horizontal</string>
+    <string name="scroll_mode_vertical_short">Gulir</string>
+    <string name="scroll_mode_horizontal_short">Geser</string>
+
+    <!-- Overlay & Dialog Umum App -->
+    <string name="overlay_downloading_update">Mengunduh &amp; memverifikasi pembaruan APK…</string>
+    <string name="dialog_doc_info_title">Info Dokumen</string>
+    <string name="dialog_unknown_sources_title">Izinkan Pemasangan Pembaruan</string>
+    <string name="dialog_unknown_sources_body">Agar Mass PDF dapat memperbarui aplikasinya ke versi %1$s, aktifkan tombol \'Izinkan dari sumber ini\' di halaman pengaturan berikut.\n\nSetelah aktif lalu Anda kembali ke sini, proses unduhan akan langsung berjalan otomatis.</string>
+    <string name="dialog_unknown_sources_confirm">Buka Pengaturan</string>
+    <string name="update_available_title">Pembaruan Tersedia</string>
+    <string name="update_version_transition">v%1$s → %2$s</string>
+    <string name="update_version_transition_with_size">v%1$s → %2$s • %3$s</string>
+    <string name="update_notes_heading">Pembaruan di versi ini:</string>
+    <string name="update_now_button">Perbarui Sekarang</string>
+    <string name="update_security_notice">Pemindaian keamanan oleh Android/Play Protect saat memasang pembaruan APK adalah wajar. Pengguna Samsung: nonaktifkan sebentar Pemblokir Otomatis jika pemasangan ditolak.</string>
+
+    <!-- Pustaka PDF (LibraryScreen) -->
+    <string name="library_title">Pustaka PDF</string>
+    <string name="library_doc_count">%1$d dokumen tersedia offline</string>
+    <string name="library_switch_to_grid_cd">Ubah ke tampilan Grid Sampul</string>
+    <string name="library_switch_to_list_cd">Ubah ke tampilan Daftar</string>
+    <string name="library_sort_cd">Urutkan dokumen</string>
+    <string name="library_refresh_cd">Pindai ulang folder PDF</string>
+    <string name="all_files_card_title">Izinkan Akses Semua File</string>
+    <string name="all_files_card_body">Agar Mass PDF bisa memindai otomatis seluruh file PDF di WhatsApp, Telegram, Unduhan, Dokumen, hingga kartu SD.</string>
+    <string name="all_files_card_btn_android11">Buka Pengaturan Izin</string>
+    <string name="all_files_card_btn_legacy">Izinkan Pemindaian</string>
+    <string name="recent_section_title">Terakhir Dibaca</string>
+    <string name="recent_see_all">Lihat Semua</string>
+    <string name="library_all_docs_heading">Semua Dokumen</string>
+    <string name="library_filtered_docs_heading">Dokumen • %1$s</string>
+    <string name="empty_library_illustration_cd">Ilustrasi belum ada file PDF</string>
+    <string name="empty_library_title_all">Belum ada dokumen PDF terdeteksi</string>
+    <string name="empty_library_title_filtered">Belum ada PDF di kategori %1$s</string>
+    <string name="empty_library_body_all">Mass PDF memindai otomatis seluruh penyimpanan ponsel dan kartu SD. Anda juga dapat membuka dokumen langsung dari WhatsApp, Telegram, atau peramban.</string>
+    <string name="empty_library_body_filtered">Coba pilih filter \'Semua\' atau tarik layar ke bawah untuk menyegarkan daftar dokumen.</string>
+    <string name="empty_library_reset_filter">Tampilkan Semua Dokumen</string>
+
+    <!-- Pencarian Dokumen (SearchScreen) -->
+    <string name="search_screen_title">Cari Dokumen</string>
+    <string name="search_screen_subtitle">Cari cepat berdasarkan nama file atau folder</string>
+    <string name="search_placeholder">Ketik nama file PDF…</string>
+    <string name="search_clear_input_cd">Hapus kata kunci</string>
+    <string name="search_recent_title">Pencarian Terakhir</string>
+    <string name="search_recent_clear_all">Hapus Semua</string>
+    <string name="search_recent_remove_cd">Hapus riwayat %1$s</string>
+    <string name="search_results_all_count">Semua Dokumen (%1$d)</string>
+    <string name="search_results_found_count">%1$d hasil ditemukan</string>
+    <string name="search_empty_title">Dokumen tidak ditemukan</string>
+    <string name="search_empty_body">Coba ubah kata kunci atau matikan filter cepat yang sedang aktif.</string>
+
+    <!-- Bookmark (BookmarksScreen) -->
+    <string name="bookmarks_title">Bookmark Halaman</string>
+    <string name="bookmarks_subtitle">Ketuk untuk melompat ke halaman atau tulis catatan penting</string>
+    <string name="bookmarks_empty_title">Belum ada bookmark tersimpan</string>
+    <string name="bookmarks_empty_body">Saat membaca dokumen, ketuk ikon Bookmark di bagian atas untuk menandai halaman &amp; menambah catatan.</string>
+    <string name="bookmarks_page_summary">Halaman %1$d dari %2$d • %3$s</string>
+    <string name="bookmarks_edit_note_cd">Tambah atau edit catatan bookmark</string>
+    <string name="bookmarks_delete_cd">Hapus bookmark</string>
+
+    <!-- Terakhir Dibaca (RecentScreen) -->
+    <string name="recent_back_cd">Kembali ke Pustaka</string>
+    <string name="recent_subtitle_empty">Lanjutkan membaca tepat dari halaman terakhir</string>
+    <string name="recent_subtitle_count">%1$d dokumen dalam riwayat baca</string>
+    <string name="recent_clear_button">Bersihkan</string>
+    <string name="recent_empty_title">Belum ada riwayat baca</string>
+    <string name="recent_empty_body">Setiap PDF yang Anda buka otomatis tersimpan di sini beserta posisi halaman terakhirnya.</string>
+    <string name="recent_remove_item_cd">Hapus riwayat %1$s</string>
+    <string name="recent_clear_dialog_title">Bersihkan Riwayat Baca?</string>
+    <string name="recent_clear_dialog_body">Semua daftar \'Terakhir Dibaca\' akan dikosongkan. File PDF asli di penyimpanan perangkat Anda tetap aman dan tidak akan terhapus.</string>
+    <string name="recent_clear_dialog_confirm">Bersihkan Riwayat</string>
+
+    <!-- Pengaturan & Riwayat Perubahan -->
+    <string name="settings_subtitle">Sesuaikan tampilan, aplikasi default, cache, dan pembaruan</string>
+    <string name="settings_theme_title">Tema Aplikasi</string>
+    <string name="settings_cache_title">Penyimpanan &amp; Cache</string>
+    <string name="settings_cache_thumbnails">Pratinjau Sampul</string>
+    <string name="settings_cache_temp_share">Salinan Sementara Berbagi</string>
+    <string name="settings_cache_updates">Sisa File Pembaruan</string>
+    <string name="settings_cache_total">Total Cache Sementara</string>
     <string name="clear_cache">Bersihkan Cache</string>
+    <string name="settings_app_icon_cd">Ikon Mass PDF</string>
+    <string name="settings_version_subtitle">Versi %1$s • Offline &amp; Ringan</string>
+    <string name="settings_package_id">Paket: %1$s</string>
+    <string name="settings_downloading_update">Sedang Mengunduh…</string>
+    <string name="settings_checking_update">Memeriksa Pembaruan…</string>
+    <string name="check_updates">Cek Pembaruan</string>
     <string name="changelog_title">Riwayat Perubahan</string>
+    <string name="changelog_back_cd">Kembali ke Pengaturan</string>
+    <string name="changelog_subtitle">Ringkasan fitur baru &amp; peningkatan Mass PDF (offline)</string>
+    <string name="changelog_installed_badge">Versi Terpasang</string>
+
+    <!-- Panduan Merek HP Indonesia -->
+    <string name="settings_brand_guides_title">Panduan Merek HP Indonesia</string>
+    <string name="settings_brand_guides_desc">Langkah praktis atur Default PDF, izin semua file, &amp; pembaruan APK untuk Samsung, Xiaomi, OPPO, dan Vivo.</string>
+    <string name="settings_brand_guides_button">Buka Panduan Merek HP</string>
+    <string name="brand_guides_title">Panduan Merek HP</string>
+    <string name="brand_guides_subtitle">Solusi setelan khusus Samsung, Xiaomi, OPPO, &amp; Vivo</string>
+    <string name="brand_guides_detected_badge">Perangkat Anda</string>
+    <string name="brand_guides_quick_actions_title">Pintasan Pengaturan Sistem</string>
+    <string name="brand_guides_quick_actions_desc">Gunakan tombol berikut untuk langsung membuka halaman pengaturan Mass PDF di ponsel Anda:</string>
+    <string name="brand_guides_open_app_info">Buka Info Aplikasi</string>
+    <string name="brand_guides_open_all_files">Izin Semua File</string>
+    <string name="brand_guides_section_default_pdf">1. Pembuka PDF Utama (Default)</string>
+    <string name="brand_guides_section_all_files">2. Izin Akses Semua File</string>
+    <string name="brand_guides_section_apk_update">3. Pembaruan APK dari GitHub</string>
+
+    <string name="brand_samsung_name">Samsung (One UI)</string>
+    <string name="brand_samsung_default_pdf">Buka Pengaturan → Aplikasi → Pilih aplikasi default → Aplikasi pembuka → pilih Mass PDF. Jika PDF langsung terbuka di Samsung Notes/Drive, buka Info Aplikasi aplikasi tersebut → Atur sebagai default → Hapus default.</string>
+    <string name="brand_samsung_all_files">Buka Pengaturan → Aplikasi → titik tiga (⋮) di pojok kanan atas → Akses khusus → Akses semua file → aktifkan Mass PDF.</string>
+    <string name="brand_samsung_apk_update">Jika pemasangan pembaruan APK ditolak oleh Samsung Auto Blocker, buka Pengaturan → Keamanan dan privasi → Pemblokir Otomatis (Auto Blocker) → nonaktifkan sementara saat memperbarui, lalu aktifkan kembali setelah selesai.</string>
+
+    <string name="brand_xiaomi_name">Xiaomi / Redmi / POCO (HyperOS &amp; MIUI)</string>
+    <string name="brand_xiaomi_default_pdf">Buka Setelan → Aplikasi → Kelola aplikasi → ketuk titik tiga (⋮) → Setelan lain → Aplikasi bawaan → pilih Mass PDF saat membuka PDF. Jika masih otomatis ke Mi Browser/WPS, buka Info aplikasi Mi Browser → Hapus default.</string>
+    <string name="brand_xiaomi_all_files">Buka Setelan → Aplikasi → Kelola aplikasi → Mass PDF → Perizinan → Akses semua file → Izinkan. Jika muncul peringatan sistem 10 detik, centang lalu ketuk Oke.</string>
+    <string name="brand_xiaomi_apk_update">Saat memasang APK pembaruan, aktifkan \'Izinkan dari sumber ini\', lalu tunggu hitung mundur peringatan keamanan HyperOS/MIUI (10 detik) sebelum mengetuk Oke. Pembaruan tetap terverifikasi SHA-256 resmi.</string>
+
+    <string name="brand_oppo_name">OPPO &amp; realme (ColorOS / realme UI)</string>
+    <string name="brand_oppo_default_pdf">Buka Pengaturan → Aplikasi → Aplikasi default → buka kembali dokumen PDF dari Pengelola File/WhatsApp lalu pilih Mass PDF dan ketuk \'Selalu\'.</string>
+    <string name="brand_oppo_all_files">Buka Pengaturan → Aplikasi → Akses aplikasi khusus → Akses semua file → cari Mass PDF dan aktifkan izinnya agar folder WhatsApp &amp; Unduhan terpindai otomatis.</string>
+    <string name="brand_oppo_apk_update">Aktifkan izin instal aplikasi dari sumber tidak dikenal untuk Mass PDF. Jika muncul pemeriksaan keamanan ColorOS, pilih \'Tetap instal\' atau lanjutkan pemasangan standar.</string>
+
+    <string name="brand_vivo_name">Vivo &amp; iQOO (Funtouch OS)</string>
+    <string name="brand_vivo_default_pdf">Buka Pengaturan → Aplikasi → Aplikasi default → atau buka Info Aplikasi pembaca PDF bawaan (WPS/Browser) → Buka secara default → Hapus preferensi default.</string>
+    <string name="brand_vivo_all_files">Buka Pengaturan → Aplikasi → Akses aplikasi khusus → Akses semua file → nyalakan sakelar untuk Mass PDF.</string>
+    <string name="brand_vivo_apk_update">Saat pembaruan APK diunduh, izinkan Mass PDF pada menu \'Instal aplikasi yang tidak dikenal\' di Pengaturan keamanan Funtouch OS lalu konfirmasi pemasangan.</string>
+
+    <!-- Komponen Kartu & Dialog Aksi PDF -->
+    <string name="pdf_thumb_cd">Pratinjau halaman pertama PDF</string>
+    <string name="pdf_cover_cd">Sampul %1$s</string>
+    <string name="default_pdf_already_cd">Sudah default</string>
+    <string name="default_pdf_active_title">Pembuka PDF Utama Aktif</string>
+    <string name="default_pdf_active_desc">Semua file PDF otomatis terbuka cepat menggunakan Mass PDF.</string>
+    <string name="default_pdf_title">Jadikan Pembuka PDF Utama</string>
+    <string name="default_pdf_not_set_desc">Saat jendela pilihan muncul, pilih Mass PDF lalu ketuk \'Selalu\' agar PDF dari WhatsApp langsung terbuka di sini.</string>
+    <string name="default_pdf_set_now">Atur Sekarang</string>
+    <string name="default_pdf_locked_title">Saat ini PDF terkunci ke aplikasi %1$s. Cara menggantinya:</string>
+    <string name="default_pdf_locked_steps">1. Ketuk tombol \'Buka Info Aplikasi\' di bawah.\n2. Pilih menu \'Buka secara default\' lalu ketuk \'Hapus default\'.</string>
+    <string name="default_pdf_open_app_info">Buka Info %1$s</string>
+    <string name="page_count_short">%1$d hal</string>
+    <string name="page_progress_short">Hal %1$d/%2$d</string>
+    <string name="page_progress_spaced">Hal %1$d / %2$d</string>
+    <string name="card_more_options_cd">Opsi lainnya untuk %1$s</string>
+    <string name="menu_open_doc">Buka Dokumen</string>
+    <string name="menu_share">Bagikan</string>
+    <string name="share_pdf">Bagikan PDF</string>
+    <string name="menu_rename">Ganti Nama</string>
+    <string name="menu_detail_info">Info Detail</string>
+    <string name="menu_delete_permanent">Hapus Permanen</string>
+    <string name="rename_dialog_title">Ganti Nama File</string>
+    <string name="rename_dialog_desc">Masukkan nama baru untuk dokumen PDF ini. Ekstensi .pdf akan ditambahkan otomatis.</string>
+    <string name="rename_dialog_label">Nama dokumen</string>
+    <string name="rename_dialog_suffix">.pdf</string>
+    <string name="rename_dialog_empty_error">Nama file tidak boleh kosong.</string>
+    <string name="info_label_filename">Nama File</string>
+    <string name="info_label_folder">Kategori Folder</string>
+    <string name="info_label_size">Ukuran Berkas</string>
+    <string name="info_label_size_short">Ukuran</string>
+    <string name="info_label_page_count">Jumlah Halaman</string>
+    <string name="info_value_pages_count">%1$d halaman</string>
+    <string name="info_value_unindexed">Belum terindeks</string>
+    <string name="info_value_unknown">Tidak diketahui</string>
+    <string name="info_label_modified">Terakhir Diubah</string>
+    <string name="info_label_progress">Progres Baca</string>
+    <string name="info_value_progress">Halaman %1$d dari %2$d</string>
+    <string name="info_label_full_path">Lokasi Penyimpanan Lengkap</string>
+    <string name="info_label_folder_path">Lokasi Folder:</string>
+    <string name="delete_dialog_title">Hapus File Permanen?</string>
+    <string name="delete_dialog_warning">Peringatan: File PDF asli di penyimpanan perangkat akan dihapus secara permanen dan tidak bisa dikembalikan.</string>
+
+    <!-- Ruang Baca (ReaderScreen, OverlayBars, SearchBar, Dialogs) -->
+    <string name="reader_opening_title">Membuka %1$s…</string>
+    <string name="reader_locked_title">Dokumen Terkunci</string>
+    <string name="reader_locked_desc">Masukkan kata sandi untuk membaca %1$s.</string>
+    <string name="reader_error_title">Dokumen Tidak Dapat Dibuka</string>
+    <string name="reader_back_home">Kembali ke Beranda</string>
+    <string name="reader_page_cd">Halaman %1$d</string>
+    <string name="reader_page_load_failed">Gagal memuat halaman %1$d</string>
+    <string name="reader_page_loading">Memuat halaman %1$d…</string>
+    <string name="reader_close_cd">Tutup pembaca PDF</string>
+    <string name="reader_search_in_pdf_cd">Cari teks dalam PDF</string>
+    <string name="reader_bookmark_edit_cd">Edit bookmark atau catatan</string>
+    <string name="reader_bookmark_add_cd">Tandai bookmark dengan catatan</string>
+    <string name="reader_overflow_cd">Menu opsi ruang baca</string>
+    <string name="reader_menu_search_text">Cari Teks dalam PDF</string>
+    <string name="reader_menu_keep_screen_on">Layar Tetap Menyala</string>
+    <string name="reader_menu_lock_rotation">Kunci Rotasi Layar</string>
+    <string name="reader_menu_auto_crop">Potong Margin Putih</string>
+    <string name="reader_menu_brightness">Kecerahan Baca</string>
+    <string name="reader_menu_print">Cetak PDF</string>
+    <string name="reader_zoom_out_cd">Perkecil tampilan</string>
+    <string name="reader_zoom_in_cd">Perbesar tampilan</string>
+    <string name="reader_zoom_percent">%1$d%%</string>
+    <string name="reader_scroll_mode_cd">Ubah mode gulir</string>
+
+    <!-- Bilah Cari Teks Dalam PDF -->
+    <string name="reader_search_close_cd">Tutup pencarian teks</string>
+    <string name="reader_search_placeholder">Cari kata di dalam PDF…</string>
+    <string name="reader_search_clear_cd">Hapus kata pencarian</string>
+    <string name="reader_search_submit_cd">Cari teks</string>
+    <string name="reader_search_hint">Ketik kata lalu tekan tombol cari untuk memindai seluruh halaman PDF.</string>
+    <string name="reader_search_progress">Memindai halaman %1$d / %2$d • %3$d temuan</string>
+    <string name="reader_search_no_matches">Tidak ada teks \"%1$s\" ditemukan di dokumen ini.</string>
+    <string name="reader_search_match_summary">%1$d / %2$d hasil (%3$d hal.)</string>
+    <string name="reader_search_prev_cd">Hasil sebelumnya</string>
+    <string name="reader_search_next_cd">Hasil berikutnya</string>
+    <string name="reader_search_hide_list_cd">Sembunyikan daftar cuplikan</string>
+    <string name="reader_search_show_list_cd">Tampilkan daftar cuplikan</string>
+    <string name="reader_search_page_badge">Hal %1$d</string>
+
+    <!-- Dialog Ruang Baca -->
+    <string name="jump_dialog_title">Lompat ke Halaman</string>
+    <string name="jump_dialog_total">Total dokumen ini %1$d halaman.</string>
+    <string name="jump_dialog_label">Nomor halaman</string>
+    <string name="jump_dialog_range_error">Masukkan angka antara 1 sampai %1$d</string>
+    <string name="brightness_dialog_title">Kecerahan Layar Baca</string>
+    <string name="brightness_system_desc">Mengikuti kecerahan sistem perangkat.</string>
+    <string name="brightness_custom_desc">Kecerahan khusus pembaca: %1$d%%</string>
+    <string name="brightness_min_label">Redup (5%%)</string>
+    <string name="brightness_max_label">Terang (100%%)</string>
+    <string name="brightness_reset_button">Kembalikan ke Kecerahan Sistem</string>
+    <string name="bookmark_dialog_edit_title">Edit Catatan Bookmark</string>
+    <string name="bookmark_dialog_add_title">Simpan Bookmark</string>
+    <string name="bookmark_dialog_meta">%1$s • Halaman %2$d dari %3$d</string>
+    <string name="bookmark_dialog_note_label">Catatan singkat (opsional)</string>
+    <string name="bookmark_dialog_note_placeholder">Misal: Ringkasan bab 2 atau nomor rekening</string>
+    <string name="bookmark_dialog_char_count">%1$d/%2$d karakter</string>
+    <string name="bookmark_dialog_delete_button">Hapus Bookmark Halaman Ini</string>
+    <string name="password_dialog_title">PDF Dilindungi Kata Sandi</string>
+    <string name="password_dialog_desc">Masukkan kata sandi untuk membuka \"%1$s\".</string>
+    <string name="password_dialog_label">Kata sandi PDF</string>
+    <string name="password_dialog_incorrect">Kata sandi salah. Silakan periksa kembali.</string>
+    <string name="password_dialog_hide_cd">Sembunyikan kata sandi</string>
+    <string name="password_dialog_show_cd">Tampilkan kata sandi</string>
 </resources>

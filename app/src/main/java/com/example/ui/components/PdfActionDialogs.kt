@@ -45,9 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.files.PdfDocumentItem
 import com.example.data.local.ReadingHistoryEntity
 import java.text.SimpleDateFormat
@@ -69,7 +71,7 @@ fun PdfCardOverflowMenu(
         onDismissRequest = onDismiss
     ) {
         DropdownMenuItem(
-            text = { Text("Buka Dokumen") },
+            text = { Text(stringResource(R.string.menu_open_doc)) },
             leadingIcon = {
                 Icon(Icons.Outlined.Description, contentDescription = null)
             },
@@ -79,7 +81,7 @@ fun PdfCardOverflowMenu(
             }
         )
         DropdownMenuItem(
-            text = { Text("Bagikan") },
+            text = { Text(stringResource(R.string.menu_share)) },
             leadingIcon = {
                 Icon(Icons.Outlined.Share, contentDescription = null)
             },
@@ -89,7 +91,7 @@ fun PdfCardOverflowMenu(
             }
         )
         DropdownMenuItem(
-            text = { Text("Ganti Nama") },
+            text = { Text(stringResource(R.string.menu_rename)) },
             leadingIcon = {
                 Icon(Icons.Outlined.Edit, contentDescription = null)
             },
@@ -100,7 +102,7 @@ fun PdfCardOverflowMenu(
             modifier = Modifier.testTag("menu_rename_pdf")
         )
         DropdownMenuItem(
-            text = { Text("Info Detail") },
+            text = { Text(stringResource(R.string.menu_detail_info)) },
             leadingIcon = {
                 Icon(Icons.Outlined.Info, contentDescription = null)
             },
@@ -114,7 +116,7 @@ fun PdfCardOverflowMenu(
         DropdownMenuItem(
             text = {
                 Text(
-                    text = "Hapus Permanen",
+                    text = stringResource(R.string.menu_delete_permanent),
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Medium
                 )
@@ -158,11 +160,11 @@ fun RenamePdfDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ganti Nama File") },
+        title = { Text(stringResource(R.string.rename_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Masukkan nama baru untuk dokumen PDF ini. Ekstensi .pdf akan ditambahkan otomatis.",
+                    text = stringResource(R.string.rename_dialog_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -171,8 +173,8 @@ fun RenamePdfDialog(
                     onValueChange = { nameInput = it },
                     singleLine = true,
                     isError = isInvalid,
-                    label = { Text("Nama dokumen") },
-                    suffix = { Text(".pdf") },
+                    label = { Text(stringResource(R.string.rename_dialog_label)) },
+                    suffix = { Text(stringResource(R.string.rename_dialog_suffix)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
@@ -188,7 +190,7 @@ fun RenamePdfDialog(
                 )
                 if (isInvalid) {
                     Text(
-                        text = "Nama file tidak boleh kosong.",
+                        text = stringResource(R.string.rename_dialog_empty_error),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -201,12 +203,12 @@ fun RenamePdfDialog(
                 enabled = !isInvalid,
                 modifier = Modifier.testTag("confirm_rename_button")
             ) {
-                Text("Simpan")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -220,7 +222,7 @@ fun PdfDetailInfoDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Info Dokumen") },
+        title = { Text(stringResource(R.string.dialog_doc_info_title)) },
         text = {
             Column(
                 modifier = Modifier
@@ -228,25 +230,40 @@ fun PdfDetailInfoDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                DetailInfoRow("Nama File", document.title)
-                DetailInfoRow("Kategori Folder", document.folderLabel)
-                DetailInfoRow("Ukuran Berkas", formatFileSize(document.sizeBytes))
+                DetailInfoRow(stringResource(R.string.info_label_filename), document.title)
+                DetailInfoRow(stringResource(R.string.info_label_folder), document.folderLabel)
+                DetailInfoRow(stringResource(R.string.info_label_size), formatFileSize(document.sizeBytes))
                 DetailInfoRow(
-                    "Jumlah Halaman",
-                    if (document.pageCount > 0) "${document.pageCount} halaman" else "Belum terindeks"
+                    stringResource(R.string.info_label_page_count),
+                    if (document.pageCount > 0) {
+                        stringResource(R.string.info_value_pages_count, document.pageCount)
+                    } else {
+                        stringResource(R.string.info_value_unindexed)
+                    }
                 )
-                DetailInfoRow("Terakhir Diubah", formatDateTimeDetailed(document.lastModifiedMs))
+                DetailInfoRow(
+                    stringResource(R.string.info_label_modified),
+                    if (document.lastModifiedMs > 0L) {
+                        formatDateTimeDetailed(document.lastModifiedMs)
+                    } else {
+                        stringResource(R.string.info_value_unknown)
+                    }
+                )
                 if (historyEntry != null && historyEntry.totalPages > 0) {
                     DetailInfoRow(
-                        "Progres Baca",
-                        "Halaman ${historyEntry.lastPage + 1} dari ${historyEntry.totalPages}"
+                        stringResource(R.string.info_label_progress),
+                        stringResource(
+                            R.string.info_value_progress,
+                            historyEntry.lastPage + 1,
+                            historyEntry.totalPages
+                        )
                     )
                 }
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Text(
-                    text = "Lokasi Penyimpanan Lengkap",
+                    text = stringResource(R.string.info_label_full_path),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -266,7 +283,7 @@ fun PdfDetailInfoDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                Text("Tutup")
+                Text(stringResource(R.string.action_close))
             }
         }
     )
@@ -298,7 +315,7 @@ fun DeletePdfConfirmDialog(
         },
         title = {
             Text(
-                text = "Hapus File Permanen?",
+                text = stringResource(R.string.delete_dialog_title),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -318,14 +335,18 @@ fun DeletePdfConfirmDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        DetailInfoRow("Nama File", document.title)
-                        DetailInfoRow("Ukuran", formatFileSize(document.sizeBytes))
+                        DetailInfoRow(stringResource(R.string.info_label_filename), document.title)
+                        DetailInfoRow(stringResource(R.string.info_label_size_short), formatFileSize(document.sizeBytes))
                         DetailInfoRow(
-                            "Jumlah Halaman",
-                            if (document.pageCount > 0) "${document.pageCount} halaman" else "Tidak diketahui"
+                            stringResource(R.string.info_label_page_count),
+                            if (document.pageCount > 0) {
+                                stringResource(R.string.info_value_pages_count, document.pageCount)
+                            } else {
+                                stringResource(R.string.info_value_unknown)
+                            }
                         )
                         Text(
-                            text = "Lokasi Folder:",
+                            text = stringResource(R.string.info_label_folder_path),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -354,7 +375,7 @@ fun DeletePdfConfirmDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Peringatan: File PDF asli di penyimpanan perangkat akan dihapus secara permanen dan tidak bisa dikembalikan.",
+                            text = stringResource(R.string.delete_dialog_warning),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             fontWeight = FontWeight.Medium
@@ -372,12 +393,12 @@ fun DeletePdfConfirmDialog(
                 ),
                 modifier = Modifier.testTag("confirm_delete_pdf_button")
             ) {
-                Text("Hapus Permanen")
+                Text(stringResource(R.string.menu_delete_permanent))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

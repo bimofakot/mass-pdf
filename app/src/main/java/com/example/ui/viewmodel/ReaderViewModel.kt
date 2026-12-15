@@ -15,6 +15,8 @@ import com.example.data.prefs.UserPreferencesRepository
 import com.example.pdf.PdfOpenResult
 import com.example.pdf.PdfPageDimension
 import com.example.pdf.PdfRenderEngine
+import com.example.pdf.PdfSearchState
+import com.example.pdf.PdfTextSearchEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +32,10 @@ import java.io.File
 sealed class ReaderUiState {
     data object Idle : ReaderUiState()
     data class Loading(val title: String) : ReaderUiState()
+    data class PasswordRequired(
+        val document: PdfDocumentItem,
+        val isIncorrectPassword: Boolean
+    ) : ReaderUiState()
     data class Ready(
         val document: PdfDocumentItem,
         val totalPages: Int,
@@ -42,6 +48,7 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     private val appContext = application.applicationContext
     private val renderEngine = PdfRenderEngine(appContext)
+    private val textSearchEngine = PdfTextSearchEngine(appContext)
     private val pdfRepository = PdfRepository(MassPdfDatabase.getInstance(appContext).massPdfDao())
     private val prefsRepository = UserPreferencesRepository(appContext)
 
@@ -89,19 +96,35 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
     private val _bookmarkedNotes = MutableStateFlow<Map<Int, String>>(emptyMap())
     val bookmarkedNotes: StateFlow<Map<Int, String>> = _bookmarkedNotes.asStateFlow()
 
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _searchState = MutableStateFlow<PdfSearchState>(PdfSearchState.Idle)
+    val searchState: StateFlow<PdfSearchState> = _searchState.asStateFlow()
+
+    private val _navigateToPageEvent = MutableStateFlow<Int?>(null)
+    val navigateToPageEvent: StateFlow<Int?> = _navigateToPageEvent.asStateFlow()
+
     private val _readerFeedback = MutableStateFlow<String?>(null)
     val readerFeedback: StateFlow<String?> = _readerFeedback.asStateFlow()
 
     private var activeDocument: PdfDocumentItem? = null
+    private var pendingPasswordDocument: PdfDocumentItem? = null
     private var activeInitialPageOverride: Int? = null
     private var totalPagesCount: Int = 0
     private var openJob: Job? = null
     private var closeJob: Job? = null
     private var bookmarkObserverJob: Job? = null
     private var saveProgressJob: Job? = null
+    private var searchJob: Job? = null
 
-    fun openDocument(item: PdfDocumentItem, initialPageOverride: Int? = null) {
-        if (activeDocument?.docKey == item.docKey &&
+    fun openDocument(
+        item: PdfDocumentItem,
+        initialPageOverride: Int? = null,
+        password: String? = null
+    ) {
+        if (password == null &&
+            activeDocument?.docKey == item.docKey &&
             activeInitialPageOverride == initialPageOverride &&
             (_uiState.value is ReaderUiState.Ready || _uiState.value is ReaderUiState.Loading)
         ) {
@@ -109,11 +132,17 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         openJob?.cancel()
+        searchJob?.cancel()
+        _searchQuery.value = ""
+        _searchState.value = PdfSearchState.Idle
+        _navigateToPageEvent.value = null
+
         val pendingClose = closeJob
         _uiState.value = ReaderUiState.Loading(item.title)
         _controlsVisible.value = true
         _zoomScale.value = MIN_ZOOM_SCALE
         activeInitialPageOverride = initialPageOverride
+        pendingPasswordDocument = item
 
         openJob = viewModelScope.launch {
             try {
@@ -126,13 +155,23 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                     runCatching { Uri.parse(it) }.getOrNull()
                 }
 
-                when (val result = renderEngine.openDocument(item.docKey, localFile, uri)) {
+                when (val result = renderEngine.openDocument(item.docKey, localFile, uri, password)) {
+                    is PdfOpenResult.PasswordRequired -> {
+                        activeDocument = null
+                        pendingPasswordDocument = item
+                        _uiState.value = ReaderUiState.PasswordRequired(
+                            document = item,
+                            isIncorrectPassword = result.isIncorrectRetry
+                        )
+                    }
                     is PdfOpenResult.Error -> {
                         activeDocument = null
+                        pendingPasswordDocument = null
                         _uiState.value = ReaderUiState.Error(result.message)
                     }
                     is PdfOpenResult.Success -> {
                         activeDocument = item
+                        pendingPasswordDocument = null
                         totalPagesCount = result.pageCount
 
                         val savedPage = initialPageOverride
@@ -156,9 +195,19 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                 throw ce
             } catch (_: Throwable) {
                 activeDocument = null
+                pendingPasswordDocument = null
                 _uiState.value = ReaderUiState.Error("Terjadi kendala saat membuka dokumen PDF ini.")
             }
         }
+    }
+
+    fun submitPassword(password: String) {
+        val doc = pendingPasswordDocument ?: return
+        openDocument(
+            item = doc,
+            initialPageOverride = activeInitialPageOverride,
+            password = password
+        )
     }
 
     private fun observeBookmarks(docKey: String) {
@@ -375,6 +424,92 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun updateSearchDraft(query: String) {
+        _searchQuery.value = query
+        if (query.trim().isEmpty()) {
+            searchJob?.cancel()
+            _searchState.value = PdfSearchState.Idle
+            _navigateToPageEvent.value = null
+        }
+    }
+
+    fun searchInDocument(query: String) {
+        _searchQuery.value = query
+        val trimmed = query.trim()
+        searchJob?.cancel()
+        if (trimmed.isEmpty()) {
+            _searchState.value = PdfSearchState.Idle
+            return
+        }
+
+        val source = renderEngine.getActiveDocumentSource()
+        if (source == null) {
+            _searchState.value = PdfSearchState.Error(
+                query = trimmed,
+                message = "Dokumen belum siap untuk dicari."
+            )
+            return
+        }
+
+        searchJob = viewModelScope.launch {
+            textSearchEngine.searchDocument(
+                source = source,
+                rawQuery = trimmed,
+                renderEngine = renderEngine
+            ).collect { state ->
+                _searchState.value = state
+                if (state is PdfSearchState.Completed && state.matches.isNotEmpty()) {
+                    val idx = state.currentMatchIndex.coerceIn(0, state.matches.lastIndex)
+                    _navigateToPageEvent.value = state.matches[idx].pageIndex
+                }
+            }
+        }
+    }
+
+    fun nextSearchMatch() {
+        val current = _searchState.value as? PdfSearchState.Completed ?: return
+        if (current.matches.isEmpty()) return
+        val nextIdx = (current.currentMatchIndex + 1) % current.matches.size
+        _searchState.value = current.copy(currentMatchIndex = nextIdx)
+        _navigateToPageEvent.value = current.matches[nextIdx].pageIndex
+    }
+
+    fun previousSearchMatch() {
+        val current = _searchState.value as? PdfSearchState.Completed ?: return
+        if (current.matches.isEmpty()) return
+        val prevIdx = if (current.currentMatchIndex <= 0) {
+            current.matches.lastIndex
+        } else {
+            current.currentMatchIndex - 1
+        }
+        _searchState.value = current.copy(currentMatchIndex = prevIdx)
+        _navigateToPageEvent.value = current.matches[prevIdx].pageIndex
+    }
+
+    fun selectSearchMatch(index: Int) {
+        val current = _searchState.value as? PdfSearchState.Completed ?: return
+        if (index !in current.matches.indices) return
+        _searchState.value = current.copy(currentMatchIndex = index)
+        _navigateToPageEvent.value = current.matches[index].pageIndex
+    }
+
+    fun clearDocumentSearch() {
+        searchJob?.cancel()
+        _searchQuery.value = ""
+        _searchState.value = PdfSearchState.Idle
+        _navigateToPageEvent.value = null
+    }
+
+    fun consumeNavigateToPageEvent() {
+        _navigateToPageEvent.value = null
+    }
+
+    fun getActivePrintSource() = renderEngine.getActiveDocumentSource()
+
+    fun reportFeedback(message: String) {
+        _readerFeedback.value = message
+    }
+
     fun consumeFeedback() {
         _readerFeedback.value = null
     }
@@ -383,13 +518,21 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
         val pendingOpen = openJob
         pendingOpen?.cancel()
         openJob = null
+        searchJob?.cancel()
+        searchJob = null
         bookmarkObserverJob?.cancel()
         saveProgressJob?.cancel()
+        val closingDocKey = activeDocument?.docKey
         activeDocument = null
+        pendingPasswordDocument = null
         activeInitialPageOverride = null
         totalPagesCount = 0
         _zoomScale.value = MIN_ZOOM_SCALE
+        _searchQuery.value = ""
+        _searchState.value = PdfSearchState.Idle
+        _navigateToPageEvent.value = null
         _uiState.value = ReaderUiState.Idle
+        textSearchEngine.clearCacheForDocument(closingDocKey)
         val previousClose = closeJob
         closeJob = viewModelScope.launch {
             previousClose?.join()
@@ -400,6 +543,8 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
 
     override fun onCleared() {
         super.onCleared()
+        searchJob?.cancel()
+        textSearchEngine.clearCacheForDocument()
         renderEngine.clearMemoryCache()
     }
 

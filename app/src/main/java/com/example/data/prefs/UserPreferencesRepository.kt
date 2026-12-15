@@ -1,6 +1,7 @@
 package com.example.data.prefs
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -9,6 +10,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.R
 import com.example.data.files.PdfLibraryViewMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -19,21 +21,21 @@ private val Context.massPdfDataStore: DataStore<Preferences> by preferencesDataS
     name = "mass_pdf_prefs"
 )
 
-enum class AppThemeMode(val label: String) {
-    SYSTEM("Ikuti Sistem"),
-    LIGHT("Terang"),
-    DARK("Gelap")
+enum class AppThemeMode(val label: String, @StringRes val labelRes: Int) {
+    SYSTEM("Ikuti Sistem", R.string.theme_system),
+    LIGHT("Terang", R.string.theme_light),
+    DARK("Gelap", R.string.theme_dark)
 }
 
-enum class ReaderColorTheme(val label: String) {
-    LIGHT("Terang"),
-    SEPIA("Sepia Hangat"),
-    NIGHT("Mode Malam")
+enum class ReaderColorTheme(val label: String, @StringRes val labelRes: Int) {
+    LIGHT("Terang", R.string.reader_theme_light),
+    SEPIA("Sepia Hangat", R.string.reader_theme_sepia),
+    NIGHT("Mode Malam", R.string.reader_theme_night)
 }
 
-enum class ReaderScrollMode(val label: String) {
-    VERTICAL("Gulir Vertikal"),
-    HORIZONTAL("Geser Horizontal")
+enum class ReaderScrollMode(val label: String, @StringRes val labelRes: Int) {
+    VERTICAL("Gulir Vertikal", R.string.scroll_mode_vertical),
+    HORIZONTAL("Geser Horizontal", R.string.scroll_mode_horizontal)
 }
 
 data class PendingUpdateData(

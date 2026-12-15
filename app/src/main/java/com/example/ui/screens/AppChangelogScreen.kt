@@ -29,9 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import com.example.R
 
 data class ChangelogReleaseEntry(
     val version: String,
@@ -41,6 +43,17 @@ data class ChangelogReleaseEntry(
 
 object AppChangelogCatalog {
     val entries: List<ChangelogReleaseEntry> = listOf(
+        ChangelogReleaseEntry(
+            version = "1.3.0",
+            title = "Cari Teks Dalam PDF, Password, Cetak, & Panduan Merek HP",
+            highlights = listOf(
+                "Pencarian kata langsung di dalam isi halaman PDF pada seluruh perangkat Android 8.0 hingga Android 16, lengkap dengan daftar cuplikan temuan, tombol hasil sebelumnya/berikutnya, dan lompat ke halaman.",
+                "Dukungan membuka dokumen PDF yang dilindungi kata sandi lewat dialog input kata sandi yang aman (bekerja baik di Android terbaru maupun perangkat Android 8–14).",
+                "Fitur Cetak PDF langsung dari menu titik tiga di ruang baca melalui layanan cetak bawaan Android.",
+                "Panduan praktis khusus pengguna HP Samsung (termasuk Auto Blocker), Xiaomi/Redmi/POCO (HyperOS/MIUI), OPPO/realme, dan Vivo/iQOO di menu Pengaturan untuk atur Default PDF, izin semua file, dan pembaruan APK.",
+                "Pemusatan penuh seluruh teks antarmuka aplikasi agar lebih rapi dan konsisten di setiap layar."
+            )
+        ),
         ChangelogReleaseEntry(
             version = "1.2.1",
             title = "Perbaikan Akurasi Zoom & Gestur Ruang Baca",
@@ -162,18 +175,18 @@ fun ChangelogScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Kembali ke Pengaturan"
+                        contentDescription = stringResource(R.string.changelog_back_cd)
                     )
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Riwayat Perubahan",
+                        text = stringResource(R.string.changelog_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Ringkasan fitur baru & peningkatan Mass PDF (offline)",
+                        text = stringResource(R.string.changelog_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -218,7 +231,7 @@ fun ChangelogScreen(
                                         color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
                                         Text(
-                                            text = "Versi Terpasang",
+                                            text = stringResource(R.string.changelog_installed_badge),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             fontWeight = FontWeight.SemiBold,

@@ -553,13 +553,13 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `version bump and offline changelog catalog reflect 1_2_1`() {
-        assertEquals("1.2.1", BuildConfig.VERSION_NAME)
-        assertEquals(9, BuildConfig.VERSION_CODE)
+    fun `version bump and offline changelog catalog reflect 1_3_0`() {
+        assertEquals("1.3.0", BuildConfig.VERSION_NAME)
+        assertEquals(10, BuildConfig.VERSION_CODE)
 
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.2.1", entries.first().version)
+        assertEquals("1.3.0", entries.first().version)
         assertTrue(entries.all { it.highlights.isNotEmpty() })
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
     }

@@ -62,12 +62,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.StringRes
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.BuildConfig
+import com.example.R
 import com.example.ui.components.formatFileSize
 import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.LibraryScreen
@@ -79,14 +82,14 @@ import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.ReaderViewModel
 
 enum class HomeTab(
-    val label: String,
+    @StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
     val testTag: String
 ) {
-    LIBRARY("Pustaka", Icons.Filled.Folder, Icons.Outlined.Folder, "tab_library"),
-    SEARCH("Cari", Icons.Filled.Search, Icons.Outlined.Search, "tab_search"),
-    BOOKMARKS("Bookmark", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "tab_bookmarks")
+    LIBRARY(R.string.tab_library, Icons.Filled.Folder, Icons.Outlined.Folder, "tab_library"),
+    SEARCH(R.string.tab_search, Icons.Filled.Search, Icons.Outlined.Search, "tab_search"),
+    BOOKMARKS(R.string.tab_bookmarks, Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder, "tab_bookmarks")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -201,16 +204,17 @@ fun MassPdfApp(
                         ) {
                             HomeTab.entries.forEach { tab ->
                                 val selected = currentTab == tab
+                                val tabLabel = stringResource(tab.labelRes)
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { currentTab = tab },
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label
+                                            contentDescription = tabLabel
                                         )
                                     },
-                                    label = { Text(tab.label) },
+                                    label = { Text(tabLabel) },
                                     modifier = Modifier.testTag(tab.testTag)
                                 )
                             }
@@ -232,16 +236,17 @@ fun MassPdfApp(
                             Spacer(modifier = Modifier.height(12.dp))
                             HomeTab.entries.forEach { tab ->
                                 val selected = currentTab == tab
+                                val tabLabel = stringResource(tab.labelRes)
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { currentTab = tab },
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label
+                                            contentDescription = tabLabel
                                         )
                                     },
-                                    label = { Text(tab.label) },
+                                    label = { Text(tabLabel) },
                                     modifier = Modifier.testTag(tab.testTag)
                                 )
                             }
@@ -252,10 +257,10 @@ fun MassPdfApp(
                                 icon = {
                                     Icon(
                                         imageVector = Icons.Outlined.Settings,
-                                        contentDescription = "Pengaturan"
+                                        contentDescription = stringResource(R.string.tab_settings)
                                     )
                                 },
-                                label = { Text("Setelan") },
+                                label = { Text(stringResource(R.string.rail_settings_label)) },
                                 modifier = Modifier
                                     .padding(bottom = 12.dp)
                                     .testTag("rail_settings_button")
@@ -366,7 +371,7 @@ fun MassPdfApp(
                     CircularProgressIndicator()
                     Text(
                         text = if (isDownloadingUpdate) {
-                            "Mengunduh & memverifikasi pembaruan APK..."
+                            stringResource(R.string.overlay_downloading_update)
                         } else {
                             importingLabel
                         },
@@ -382,11 +387,11 @@ fun MassPdfApp(
     if (errMsg != null) {
         AlertDialog(
             onDismissRequest = mainViewModel::dismissErrorDialog,
-            title = { Text("Info Dokumen") },
+            title = { Text(stringResource(R.string.dialog_doc_info_title)) },
             text = { Text(errMsg) },
             confirmButton = {
                 Button(onClick = mainViewModel::dismissErrorDialog) {
-                    Text("Mengerti")
+                    Text(stringResource(R.string.action_understood))
                 }
             }
         )
@@ -397,20 +402,23 @@ fun MassPdfApp(
     if (unknownGuide != null) {
         AlertDialog(
             onDismissRequest = mainViewModel::cancelUnknownSourcesGuide,
-            title = { Text("Izinkan Pemasangan Pembaruan") },
+            title = { Text(stringResource(R.string.dialog_unknown_sources_title)) },
             text = {
                 Text(
-                    "Agar Mass PDF dapat memperbarui aplikasinya ke versi ${unknownGuide.versionTag}, aktifkan tombol 'Izinkan dari sumber ini' di halaman pengaturan berikut.\n\nSetelah aktif lalu Anda kembali ke sini, proses unduhan akan langsung berjalan otomatis."
+                    stringResource(
+                        R.string.dialog_unknown_sources_body,
+                        unknownGuide.versionTag
+                    )
                 )
             },
             confirmButton = {
                 Button(onClick = mainViewModel::confirmOpenUnknownSourcesSettings) {
-                    Text("Buka Pengaturan")
+                    Text(stringResource(R.string.dialog_unknown_sources_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = mainViewModel::cancelUnknownSourcesGuide) {
-                    Text("Nanti Saja")
+                    Text(stringResource(R.string.action_later))
                 }
             }
         )
@@ -451,15 +459,23 @@ fun MassPdfApp(
                     }
                     Column {
                         Text(
-                            text = "Pembaruan Tersedia",
+                            text = stringResource(R.string.update_available_title),
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = buildString {
-                                append("v${BuildConfig.VERSION_NAME} → ${updateInfo.versionTag}")
-                                if (updateInfo.apkSizeBytes > 0L) {
-                                    append(" • ${formatFileSize(updateInfo.apkSizeBytes)}")
-                                }
+                            text = if (updateInfo.apkSizeBytes > 0L) {
+                                stringResource(
+                                    R.string.update_version_transition_with_size,
+                                    BuildConfig.VERSION_NAME,
+                                    updateInfo.versionTag,
+                                    formatFileSize(updateInfo.apkSizeBytes)
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.update_version_transition,
+                                    BuildConfig.VERSION_NAME,
+                                    updateInfo.versionTag
+                                )
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
@@ -478,7 +494,7 @@ fun MassPdfApp(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Pembaruan di versi ini:",
+                            text = stringResource(R.string.update_notes_heading),
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(
@@ -499,7 +515,7 @@ fun MassPdfApp(
                         .testTag("update_now_button")
                 ) {
                     Text(
-                        text = "Perbarui Sekarang",
+                        text = stringResource(R.string.update_now_button),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -516,7 +532,7 @@ fun MassPdfApp(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Pemindaian keamanan oleh Android/Play Protect saat memasang pembaruan APK adalah wajar. Pengguna Samsung: nonaktifkan sebentar Pemblokir Otomatis jika pemasangan ditolak.",
+                        text = stringResource(R.string.update_security_notice),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -133,20 +133,20 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ---
 
-### [ ] v1.3.0 [Minor] — Pencarian Teks Dalam PDF (Semua Android 8–16), Password, Cetak, & Pemolesan Akhir
+### [x] v1.3.0 [Minor] — Pencarian Teks Dalam PDF (Semua Android 8–16), Password, Cetak, & Pemolesan Akhir *(Selesai)*
 *Fokus: Menghadirkan fitur lanjutan yang bekerja konsisten di semua versi Android (8.0–16) dengan tetap menjaga ukuran APK ringan.*
 
-- [ ] **Pencarian Teks di Dalam Isi PDF — Mendukung SEMUA Versi Android (8.0–16):**
-  - [ ] Terapkan arsitektur *hybrid* bebas pustaka C/C++ `.so` (tetap patuh aturan **16 KB page size** Android 15/16):
-    - [ ] Gunakan API native `PdfRenderer.searchText` / `PdfRendererPreV` pada perangkat Android 15+ atau Android 11–14 dengan SDK Extension >= 13 bila tersedia.
-    - [ ] Gunakan pustaka *pure-JVM/Kotlin* (**`PdfBox-Android`** dengan optimasi R8/ProGuard) sebagai mesin ekstraksi & pencarian teks lintas semua versi **Android 8.0–16 (API 26–36)** sehingga fitur cari kata di dalam isi PDF beserta lompat ke halaman dan cuplikan teks match berfungsi di **seluruh HP pengguna**.
-  - [ ] Tampilkan bilah cari di dalam `ReaderScreen` dengan navigasi hasil (*Sebelumnya / Berikutnya*, daftar cuplikan halaman hasil, dan status jumlah temuan).
-- [ ] **Dukungan PDF Berpassword:**
-  - [ ] Ganti pesan penolakan `SecurityException` dengan dialog input kata sandi yang aman (gunakan `LoadParams` native pada Android 15+ / `PdfRendererPreV`, atau dekripsi *in-memory* / pesan jelas untuk perangkat lama).
-- [ ] **Cetak Dokumen PDF (`PrintManager`):**
-  - [ ] Tambah opsi **Cetak PDF** di menu `⋮` `ReaderScreen` memakai `PrintDocumentAdapter`, dengan penanganan *stream* `ParcelFileDescriptor` aman anti-bocor dan dukungan `CancellationSignal`.
-- [ ] **Pemolesan Akhir, Lokalisasi, & Panduan Merek HP Indonesia:**
-  - [ ] Sentralisasikan 100% teks antarmuka ke `res/values/strings.xml`.
-  - [ ] Lengkapi panduan spesifik merek HP populer di Indonesia (*Samsung Auto Blocker*, *Xiaomi HyperOS/MIUI*, *OPPO ColorOS*, *Vivo FuntouchOS*) untuk pengaturan Default PDF, izin semua file, dan pembaruan APK GitHub.
+- [x] **Pencarian Teks di Dalam Isi PDF — Mendukung SEMUA Versi Android (8.0–16):**
+  - [x] Terapkan arsitektur *hybrid* bebas pustaka C/C++ `.so` (tetap patuh aturan **16 KB page size** Android 15/16):
+    - [x] Gunakan API native `PdfRenderer.searchText` / `PdfRendererPreV` pada perangkat Android 15+ atau Android 11–14 dengan SDK Extension >= 13 bila tersedia.
+    - [x] Gunakan pustaka *pure-JVM/Kotlin* (**`PdfBox-Android`** dengan optimasi R8/ProGuard) sebagai mesin ekstraksi & pencarian teks lintas semua versi **Android 8.0–16 (API 26–36)** sehingga fitur cari kata di dalam isi PDF beserta lompat ke halaman dan cuplikan teks match berfungsi di **seluruh HP pengguna**.
+  - [x] Tampilkan bilah cari di dalam `ReaderScreen` dengan navigasi hasil (*Sebelumnya / Berikutnya*, daftar cuplikan halaman hasil, dan status jumlah temuan).
+- [x] **Dukungan PDF Berpassword:**
+  - [x] Ganti pesan penolakan `SecurityException` dengan dialog input kata sandi yang aman (gunakan `LoadParams` native pada Android 15+ / `PdfRendererPreV`, atau dekripsi *in-memory* / sesi privat sementara untuk perangkat lama).
+- [x] **Cetak Dokumen PDF (`PrintManager`):**
+  - [x] Tambah opsi **Cetak PDF** di menu `⋮` `ReaderScreen` memakai `PrintDocumentAdapter`, dengan penanganan *stream* `ParcelFileDescriptor` aman anti-bocor dan dukungan `CancellationSignal`.
+- [x] **Pemolesan Akhir, Lokalisasi, & Panduan Merek HP Indonesia:**
+  - [x] Sentralisasikan 100% teks antarmuka ke `res/values/strings.xml`.
+  - [x] Lengkapi panduan spesifik merek HP populer di Indonesia (*Samsung Auto Blocker*, *Xiaomi HyperOS/MIUI*, *OPPO ColorOS*, *Vivo FuntouchOS*) untuk pengaturan Default PDF, izin semua file, dan pembaruan APK GitHub.
   - [x] Hubungkan otomatisasi catatan rilis `.github/workflows/release.yml` dengan `CHANGELOG.md` agar jendela update di dalam aplikasi otomatis menampilkan catatan versi rapi.
-  - [ ] Perluas tes unit dan Robolectric untuk seluruh alur baru (`cached_pdfs`, penghapusan file, pencarian teks dalam PDF, catatan bookmark, dan pembersihan cache).
+  - [x] Perluas tes unit dan Robolectric untuk seluruh alur baru (`cached_pdfs`, penghapusan file, pencarian teks dalam PDF, catatan bookmark, dan pembersihan cache).

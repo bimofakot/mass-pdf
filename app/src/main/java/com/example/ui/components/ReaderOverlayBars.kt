@@ -35,7 +35,9 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.WbSunny
@@ -64,9 +66,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.prefs.ReaderColorTheme
 import com.example.data.prefs.ReaderScrollMode
 import kotlin.math.roundToInt
@@ -83,12 +87,14 @@ fun ReaderTopBar(
     autoCropMargins: Boolean,
     hasCustomBrightness: Boolean,
     onBack: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenJumpDialog: () -> Unit,
     onOpenBookmarkNoteDialog: () -> Unit,
     onToggleKeepScreenOn: () -> Unit,
     onToggleOrientationLock: () -> Unit,
     onToggleAutoCropMargins: () -> Unit,
     onOpenBrightnessDialog: () -> Unit,
+    onPrintDocument: () -> Unit,
     onShareDocument: () -> Unit,
     onShowDocumentInfo: () -> Unit,
     modifier: Modifier = Modifier
@@ -117,7 +123,7 @@ fun ReaderTopBar(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Tutup pembaca PDF"
+                    contentDescription = stringResource(R.string.reader_close_cd)
                 )
             }
 
@@ -143,11 +149,23 @@ fun ReaderTopBar(
                     .testTag("page_indicator_pill")
             ) {
                 Text(
-                    text = "Hal ${currentPage + 1} / $totalPages",
+                    text = stringResource(R.string.page_progress_spaced, currentPage + 1, totalPages),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                )
+            }
+
+            IconButton(
+                onClick = onOpenSearch,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("reader_search_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = stringResource(R.string.reader_search_in_pdf_cd)
                 )
             }
 
@@ -165,9 +183,9 @@ fun ReaderTopBar(
                             Icons.Outlined.BookmarkBorder
                         },
                         contentDescription = if (isBookmarked) {
-                            "Edit bookmark atau catatan"
+                            stringResource(R.string.reader_bookmark_edit_cd)
                         } else {
-                            "Tandai bookmark dengan catatan"
+                            stringResource(R.string.reader_bookmark_add_cd)
                         },
                         tint = if (isBookmarked) {
                             MaterialTheme.colorScheme.primary
@@ -195,7 +213,7 @@ fun ReaderTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
-                        contentDescription = "Menu opsi ruang baca"
+                        contentDescription = stringResource(R.string.reader_overflow_cd)
                     )
                 }
 
@@ -204,7 +222,20 @@ fun ReaderTopBar(
                     onDismissRequest = { overflowExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Layar Tetap Menyala") },
+                        text = { Text(stringResource(R.string.reader_menu_search_text)) },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Search, contentDescription = null)
+                        },
+                        onClick = {
+                            overflowExpanded = false
+                            onOpenSearch()
+                        },
+                        modifier = Modifier.testTag("menu_search_in_pdf")
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reader_menu_keep_screen_on)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = if (keepScreenOn) Icons.Filled.WbSunny else Icons.Outlined.WbSunny,
@@ -215,7 +246,7 @@ fun ReaderTopBar(
                             {
                                 Icon(
                                     imageVector = Icons.Filled.Check,
-                                    contentDescription = "Aktif",
+                                    contentDescription = stringResource(R.string.state_active),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -228,7 +259,7 @@ fun ReaderTopBar(
                     )
 
                     DropdownMenuItem(
-                        text = { Text("Kunci Rotasi Layar") },
+                        text = { Text(stringResource(R.string.reader_menu_lock_rotation)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = if (orientationLocked) {
@@ -243,7 +274,7 @@ fun ReaderTopBar(
                             {
                                 Icon(
                                     imageVector = Icons.Filled.Check,
-                                    contentDescription = "Aktif",
+                                    contentDescription = stringResource(R.string.state_active),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -256,7 +287,7 @@ fun ReaderTopBar(
                     )
 
                     DropdownMenuItem(
-                        text = { Text("Potong Margin Putih") },
+                        text = { Text(stringResource(R.string.reader_menu_auto_crop)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Outlined.Crop,
@@ -267,7 +298,7 @@ fun ReaderTopBar(
                             {
                                 Icon(
                                     imageVector = Icons.Filled.Check,
-                                    contentDescription = "Aktif",
+                                    contentDescription = stringResource(R.string.state_active),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -280,7 +311,7 @@ fun ReaderTopBar(
                     )
 
                     DropdownMenuItem(
-                        text = { Text("Kecerahan Baca") },
+                        text = { Text(stringResource(R.string.reader_menu_brightness)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = if (hasCustomBrightness) {
@@ -295,7 +326,7 @@ fun ReaderTopBar(
                             {
                                 Icon(
                                     imageVector = Icons.Filled.Check,
-                                    contentDescription = "Kustom",
+                                    contentDescription = stringResource(R.string.state_custom),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -310,7 +341,19 @@ fun ReaderTopBar(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     DropdownMenuItem(
-                        text = { Text("Bagikan PDF") },
+                        text = { Text(stringResource(R.string.reader_menu_print)) },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Print, contentDescription = null)
+                        },
+                        onClick = {
+                            overflowExpanded = false
+                            onPrintDocument()
+                        },
+                        modifier = Modifier.testTag("menu_print_pdf")
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.share_pdf)) },
                         leadingIcon = {
                             Icon(Icons.Outlined.Share, contentDescription = null)
                         },
@@ -322,7 +365,7 @@ fun ReaderTopBar(
                     )
 
                     DropdownMenuItem(
-                        text = { Text("Info Dokumen") },
+                        text = { Text(stringResource(R.string.dialog_doc_info_title)) },
                         leadingIcon = {
                             Icon(Icons.Outlined.Info, contentDescription = null)
                         },
@@ -387,7 +430,7 @@ fun ReaderBottomThumbBar(
                 shadowElevation = 4.dp
             ) {
                 Text(
-                    text = "Hal ${previewPageIndex + 1} / $totalPages",
+                    text = stringResource(R.string.page_progress_spaced, previewPageIndex + 1, totalPages),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
                     fontWeight = FontWeight.Bold,
@@ -453,7 +496,7 @@ fun ReaderBottomThumbBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ZoomOut,
-                                contentDescription = "Perkecil tampilan"
+                                contentDescription = stringResource(R.string.reader_zoom_out_cd)
                             )
                         }
 
@@ -475,7 +518,7 @@ fun ReaderBottomThumbBar(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    text = "${(zoomScale * 100f).roundToInt()}%",
+                                    text = stringResource(R.string.reader_zoom_percent, (zoomScale * 100f).roundToInt()),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = if (zoomScale > 1.02f) {
@@ -496,7 +539,7 @@ fun ReaderBottomThumbBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ZoomIn,
-                                contentDescription = "Perbesar tampilan"
+                                contentDescription = stringResource(R.string.reader_zoom_in_cd)
                             )
                         }
                     }
@@ -526,7 +569,7 @@ fun ReaderBottomThumbBar(
                                 } else {
                                     Icons.Outlined.ViewAgenda
                                 },
-                                contentDescription = "Ubah mode gulir",
+                                contentDescription = stringResource(R.string.reader_scroll_mode_cd),
                                 tint = if (isHorizontal) {
                                     MaterialTheme.colorScheme.onPrimaryContainer
                                 } else {
@@ -535,7 +578,11 @@ fun ReaderBottomThumbBar(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (isHorizontal) "Geser" else "Gulir",
+                                text = if (isHorizontal) {
+                                    stringResource(R.string.scroll_mode_horizontal_short)
+                                } else {
+                                    stringResource(R.string.scroll_mode_vertical_short)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isHorizontal) {
@@ -554,7 +601,7 @@ fun ReaderBottomThumbBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ReaderColorThemeChip(
-                        label = "Terang",
+                        label = stringResource(R.string.reader_theme_light),
                         swatchColor = Color.White,
                         selected = readerColorTheme == ReaderColorTheme.LIGHT,
                         onClick = { onSelectColorTheme(ReaderColorTheme.LIGHT) },
@@ -563,7 +610,7 @@ fun ReaderBottomThumbBar(
                             .testTag("btn_theme_light")
                     )
                     ReaderColorThemeChip(
-                        label = "Sepia",
+                        label = stringResource(R.string.reader_theme_sepia_short),
                         swatchColor = Color(0xFFFBF0D9),
                         selected = readerColorTheme == ReaderColorTheme.SEPIA,
                         onClick = { onSelectColorTheme(ReaderColorTheme.SEPIA) },
@@ -572,7 +619,7 @@ fun ReaderBottomThumbBar(
                             .testTag("btn_theme_sepia")
                     )
                     ReaderColorThemeChip(
-                        label = "Malam",
+                        label = stringResource(R.string.reader_theme_night_short),
                         swatchColor = Color(0xFF121212),
                         selected = readerColorTheme == ReaderColorTheme.NIGHT,
                         onClick = { onSelectColorTheme(ReaderColorTheme.NIGHT) },

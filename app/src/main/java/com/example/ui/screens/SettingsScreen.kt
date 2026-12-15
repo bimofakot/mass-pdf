@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
@@ -71,10 +73,19 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     var showChangelog by rememberSaveable { mutableStateOf(false) }
+    var showBrandGuides by rememberSaveable { mutableStateOf(false) }
 
     if (showChangelog) {
         ChangelogScreen(
             onBack = { showChangelog = false },
+            modifier = modifier
+        )
+        return
+    }
+
+    if (showBrandGuides) {
+        DeviceBrandGuidesScreen(
+            onBack = { showBrandGuides = false },
             modifier = modifier
         )
         return
@@ -107,17 +118,17 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Pengaturan",
+                            text = stringResource(R.string.tab_settings),
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Sesuaikan tampilan, aplikasi default, cache, dan pembaruan",
+                            text = stringResource(R.string.settings_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -145,7 +156,7 @@ fun SettingsScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Tema Aplikasi",
+                                text = stringResource(R.string.settings_theme_title),
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
@@ -166,7 +177,7 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = mode.label,
+                                    text = stringResource(mode.labelRes),
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                             }
@@ -184,7 +195,57 @@ fun SettingsScreen(
                 )
             }
 
-            // c. Manajemen Penyimpanan & Cache
+            // c. Panduan Khusus Merek HP Indonesia
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PhoneAndroid,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_brand_guides_title),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.settings_brand_guides_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            onClick = { showBrandGuides = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("open_brand_guides_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PhoneAndroid,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.settings_brand_guides_button))
+                        }
+                    }
+                }
+            }
+
+            // d. Manajemen Penyimpanan & Cache
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -207,17 +268,26 @@ fun SettingsScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Penyimpanan & Cache",
+                                text = stringResource(R.string.settings_cache_title),
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
 
-                        CacheDetailRow("Pratinjau Sampul", formatFileSize(cacheStats.thumbnailsBytes))
-                        CacheDetailRow("Salinan Sementara Berbagi", formatFileSize(cacheStats.temporaryShareBytes))
-                        CacheDetailRow("Sisa File Pembaruan", formatFileSize(cacheStats.updatesBytes))
+                        CacheDetailRow(
+                            stringResource(R.string.settings_cache_thumbnails),
+                            formatFileSize(cacheStats.thumbnailsBytes)
+                        )
+                        CacheDetailRow(
+                            stringResource(R.string.settings_cache_temp_share),
+                            formatFileSize(cacheStats.temporaryShareBytes)
+                        )
+                        CacheDetailRow(
+                            stringResource(R.string.settings_cache_updates),
+                            formatFileSize(cacheStats.updatesBytes)
+                        )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         CacheDetailRow(
-                            label = "Total Cache Sementara",
+                            label = stringResource(R.string.settings_cache_total),
                             value = formatFileSize(cacheStats.totalBytes),
                             bold = true
                         )
@@ -228,13 +298,13 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .testTag("clear_cache_button")
                         ) {
-                            Text("Bersihkan Cache")
+                            Text(stringResource(R.string.clear_cache))
                         }
                     }
                 }
             }
 
-            // d. Tentang Aplikasi, Nomor Versi & Cek Pembaruan
+            // e. Tentang Aplikasi, Nomor Versi & Cek Pembaruan
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -253,24 +323,30 @@ fun SettingsScreen(
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.ic_launcher_art_1797080671704),
-                                contentDescription = "Ikon Mass PDF",
+                                contentDescription = stringResource(R.string.settings_app_icon_cd),
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(RoundedCornerShape(12.dp))
                             )
                             Column {
                                 Text(
-                                    text = "Mass PDF",
+                                    text = stringResource(R.string.app_name),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Versi ${BuildConfig.VERSION_NAME} • Offline & Ringan",
+                                    text = stringResource(
+                                        R.string.settings_version_subtitle,
+                                        BuildConfig.VERSION_NAME
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "Paket: ${BuildConfig.APPLICATION_ID}",
+                                    text = stringResource(
+                                        R.string.settings_package_id,
+                                        BuildConfig.APPLICATION_ID
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -292,7 +368,13 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    if (isDownloadingUpdate) "Sedang Mengunduh..." else "Memeriksa Pembaruan..."
+                                    stringResource(
+                                        if (isDownloadingUpdate) {
+                                            R.string.settings_downloading_update
+                                        } else {
+                                            R.string.settings_checking_update
+                                        }
+                                    )
                                 )
                             } else {
                                 Icon(
@@ -301,7 +383,7 @@ fun SettingsScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Cek Pembaruan")
+                                Text(stringResource(R.string.check_updates))
                             }
                         }
 
@@ -317,7 +399,7 @@ fun SettingsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Riwayat Perubahan")
+                            Text(stringResource(R.string.changelog_title))
                         }
                     }
                 }

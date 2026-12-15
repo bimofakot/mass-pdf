@@ -41,6 +41,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -76,20 +77,26 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.data.files.PdfDocumentItem
 import com.example.data.prefs.ReaderColorTheme
 import com.example.data.prefs.ReaderScrollMode
 import com.example.pdf.PdfPageDimension
+import com.example.pdf.PdfPrintHelper
+import com.example.pdf.PdfPrintLaunchResult
 import com.example.pdf.PdfRenderEngine
 import com.example.ui.components.BookmarkNoteDialog
 import com.example.ui.components.JumpToPageDialog
 import com.example.ui.components.PdfDetailInfoDialog
+import com.example.ui.components.PdfPasswordDialog
 import com.example.ui.components.ReaderBottomThumbBar
 import com.example.ui.components.ReaderBrightnessDialog
+import com.example.ui.components.ReaderSearchBar
 import com.example.ui.components.ReaderTopBar
 import com.example.ui.components.ReaderZoomMath
 import com.example.ui.viewmodel.ReaderUiState
@@ -120,20 +127,29 @@ fun ReaderScreen(
     val orientationLocked by viewModel.orientationLocked.collectAsStateWithLifecycle()
     val bookmarkedPages by viewModel.bookmarkedPages.collectAsStateWithLifecycle()
     val bookmarkedNotes by viewModel.bookmarkedNotes.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchState by viewModel.searchState.collectAsStateWithLifecycle()
     val feedback by viewModel.readerFeedback.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    var isSearchMode by remember(document.docKey) { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
     var showBrightnessDialog by remember { mutableStateOf(false) }
     var showBookmarkNoteDialog by remember { mutableStateOf(false) }
     var showDocumentInfoDialog by remember { mutableStateOf(false) }
 
     BackHandler {
-        viewModel.closeDocument()
-        onClose()
+        if (isSearchMode) {
+            isSearchMode = false
+            viewModel.clearDocumentSearch()
+        } else {
+            viewModel.closeDocument()
+            onClose()
+        }
     }
 
     LaunchedEffect(document.docKey, initialPage) {
+        isSearchMode = false
         viewModel.openDocument(document, initialPage)
     }
 
@@ -219,11 +235,51 @@ fun ReaderScreen(
                 ) {
                     CircularProgressIndicator()
                     Text(
-                        text = "Membuka ${document.title}...",
+                        text = stringResource(R.string.reader_opening_title, document.title),
                         style = MaterialTheme.typography.bodyMedium,
                         color = statusTextColor
                     )
                 }
+            }
+
+            is ReaderUiState.PasswordRequired -> {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(56.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.reader_locked_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = statusTextColor
+                    )
+                    Text(
+                        text = stringResource(R.string.reader_locked_desc, state.document.title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        color = statusMutedColor
+                    )
+                }
+
+                PdfPasswordDialog(
+                    docTitle = state.document.title,
+                    isIncorrectPassword = state.isIncorrectPassword,
+                    onSubmit = { enteredPassword ->
+                        viewModel.submitPassword(enteredPassword)
+                    },
+                    onCancel = {
+                        viewModel.closeDocument()
+                        onClose()
+                    }
+                )
             }
 
             is ReaderUiState.Error -> {
@@ -241,7 +297,7 @@ fun ReaderScreen(
                         modifier = Modifier.size(56.dp)
                     )
                     Text(
-                        text = "Dokumen Tidak Dapat Dibuka",
+                        text = stringResource(R.string.reader_error_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = statusTextColor
                     )
@@ -257,7 +313,7 @@ fun ReaderScreen(
                             onClose()
                         }
                     ) {
-                        Text("Kembali ke Beranda")
+                        Text(stringResource(R.string.reader_back_home))
                     }
                 }
             }
@@ -328,6 +384,13 @@ fun ReaderScreen(
                         }
                         viewModel.onPageVisible(target)
                     }
+                }
+
+                val navigateToPageEvent by viewModel.navigateToPageEvent.collectAsStateWithLifecycle()
+                LaunchedEffect(navigateToPageEvent) {
+                    val targetPage = navigateToPageEvent ?: return@LaunchedEffect
+                    jumpToPage(targetPage)
+                    viewModel.consumeNavigateToPageEvent()
                 }
 
                 fun applyZoomAndPan(
@@ -570,9 +633,30 @@ fun ReaderScreen(
                     }
                 }
 
-                // Top Overlay Bar
+                // Top Overlay Bar (or In-PDF Search Bar)
                 AnimatedVisibility(
-                    visible = controlsVisible,
+                    visible = isSearchMode,
+                    enter = fadeIn() + slideInVertically { -it },
+                    exit = fadeOut() + slideOutVertically { -it },
+                    modifier = Modifier.align(Alignment.TopCenter)
+                ) {
+                    ReaderSearchBar(
+                        query = searchQuery,
+                        searchState = searchState,
+                        onQueryChange = viewModel::updateSearchDraft,
+                        onSubmitSearch = viewModel::searchInDocument,
+                        onPreviousMatch = viewModel::previousSearchMatch,
+                        onNextMatch = viewModel::nextSearchMatch,
+                        onSelectMatch = viewModel::selectSearchMatch,
+                        onCloseSearch = {
+                            isSearchMode = false
+                            viewModel.clearDocumentSearch()
+                        }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = controlsVisible && !isSearchMode,
                     enter = fadeIn() + slideInVertically { -it },
                     exit = fadeOut() + slideOutVertically { -it },
                     modifier = Modifier.align(Alignment.TopCenter)
@@ -593,12 +677,23 @@ fun ReaderScreen(
                             viewModel.closeDocument()
                             onClose()
                         },
+                        onOpenSearch = { isSearchMode = true },
                         onOpenJumpDialog = { showJumpDialog = true },
                         onOpenBookmarkNoteDialog = { showBookmarkNoteDialog = true },
                         onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
                         onToggleOrientationLock = viewModel::toggleOrientationLock,
                         onToggleAutoCropMargins = viewModel::toggleAutoCropMargins,
                         onOpenBrightnessDialog = { showBrightnessDialog = true },
+                        onPrintDocument = {
+                            val printRes = PdfPrintHelper.printDocument(
+                                activity = activity,
+                                documentTitle = state.document.title,
+                                source = viewModel.getActivePrintSource()
+                            )
+                            if (printRes is PdfPrintLaunchResult.Error) {
+                                viewModel.reportFeedback(printRes.message)
+                            }
+                        },
                         onShareDocument = viewModel::shareCurrentDocument,
                         onShowDocumentInfo = { showDocumentInfoDialog = true }
                     )
@@ -789,7 +884,7 @@ private fun PdfPageItem(
         if (currentBitmap != null && !currentBitmap.isRecycled) {
             Image(
                 bitmap = currentBitmap.asImageBitmap(),
-                contentDescription = "Halaman ${pageIndex + 1}",
+                contentDescription = stringResource(R.string.reader_page_cd, pageIndex + 1),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.FillBounds,
                 colorFilter = activeColorFilter
@@ -805,17 +900,17 @@ private fun PdfPageItem(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Gagal memuat halaman ${pageIndex + 1}",
+                            text = stringResource(R.string.reader_page_load_failed, pageIndex + 1),
                             style = MaterialTheme.typography.bodySmall,
                             color = placeholderTextColor
                         )
                         TextButton(onClick = { retryTrigger++ }) {
-                            Text("Coba Lagi")
+                            Text(stringResource(R.string.action_retry))
                         }
                     }
                 } else {
                     Text(
-                        text = "Memuat halaman ${pageIndex + 1}...",
+                        text = stringResource(R.string.reader_page_loading, pageIndex + 1),
                         style = MaterialTheme.typography.bodySmall,
                         color = placeholderTextColor
                     )

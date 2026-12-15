@@ -51,9 +51,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.files.PdfDocumentItem
 import com.example.data.local.ReadingHistoryEntity
 import com.example.pdf.ThumbnailCacheManager
@@ -96,7 +98,7 @@ fun RecentMiniCard(
                 if (img != null) {
                     Image(
                         bitmap = img,
-                        contentDescription = "Sampul ${entry.title}",
+                        contentDescription = stringResource(R.string.pdf_cover_cd, entry.title),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -122,7 +124,11 @@ fun RecentMiniCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Hal ${entry.lastPage + 1}/${entry.totalPages.coerceAtLeast(1)}",
+                    text = stringResource(
+                        R.string.page_progress_short,
+                        entry.lastPage + 1,
+                        entry.totalPages.coerceAtLeast(1)
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium
@@ -195,7 +201,7 @@ fun PdfDocumentGridCard(
                 if (img != null) {
                     Image(
                         bitmap = img,
-                        contentDescription = "Sampul ${item.title}",
+                        contentDescription = stringResource(R.string.pdf_cover_cd, item.title),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -243,7 +249,7 @@ fun PdfDocumentGridCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
-                                contentDescription = "Opsi lainnya untuk ${item.title}",
+                                contentDescription = stringResource(R.string.card_more_options_cd, item.title),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -278,7 +284,7 @@ fun PdfDocumentGridCard(
                 ) {
                     if (resolvedPages > 0) {
                         Text(
-                            text = "$resolvedPages hal",
+                            text = stringResource(R.string.page_count_short, resolvedPages),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

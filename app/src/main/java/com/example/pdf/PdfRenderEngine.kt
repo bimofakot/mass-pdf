@@ -5,10 +5,17 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.pdf.LoadParams
 import android.graphics.pdf.PdfRenderer
+import android.graphics.pdf.PdfRendererPreV
+import android.graphics.pdf.RenderParams
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.ext.SdkExtensions
 import android.util.LruCache
+import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresExtension
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import kotlinx.coroutines.Dispatchers
@@ -28,22 +35,165 @@ data class PdfPageDimension(
         get() = if (height > 0) width.toFloat() / height.toFloat() else 0.707f
 }
 
+data class ActivePdfSource(
+    val docKey: String,
+    val localFile: File?,
+    val uri: Uri?,
+    val password: String?,
+    val pageCount: Int,
+    val supportsNativeSearch: Boolean
+)
+
+data class NativePageSearchHit(
+    val matchCount: Int,
+    val pageText: String
+)
+
 sealed class PdfOpenResult {
     data class Success(
         val docKey: String,
         val pageCount: Int
     ) : PdfOpenResult()
 
+    data class PasswordRequired(
+        val isIncorrectRetry: Boolean = false
+    ) : PdfOpenResult()
+
     data class Error(val message: String) : PdfOpenResult()
+}
+
+private interface PdfRendererBackend {
+    val pageCount: Int
+    val supportsNativeSearch: Boolean
+    fun getPageDimension(pageIndex: Int): PdfPageDimension
+    fun renderPage(pageIndex: Int, bitmap: Bitmap)
+    fun searchPageNative(pageIndex: Int, query: String): NativePageSearchHit?
+    fun close()
+}
+
+private class LegacyPdfRendererBackend(
+    private val renderer: PdfRenderer
+) : PdfRendererBackend {
+    override val pageCount: Int
+        get() = renderer.pageCount
+
+    override val supportsNativeSearch: Boolean = false
+
+    override fun getPageDimension(pageIndex: Int): PdfPageDimension {
+        return renderer.openPage(pageIndex).use { page ->
+            PdfPageDimension(page.width, page.height)
+        }
+    }
+
+    override fun renderPage(pageIndex: Int, bitmap: Bitmap) {
+        renderer.openPage(pageIndex).use { page ->
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        }
+    }
+
+    override fun searchPageNative(pageIndex: Int, query: String): NativePageSearchHit? = null
+
+    override fun close() {
+        renderer.close()
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+private class ModernPdfRendererBackend(
+    private val renderer: PdfRenderer
+) : PdfRendererBackend {
+    override val pageCount: Int
+        get() = renderer.pageCount
+
+    override val supportsNativeSearch: Boolean = true
+
+    override fun getPageDimension(pageIndex: Int): PdfPageDimension {
+        return renderer.openPage(pageIndex).use { page ->
+            PdfPageDimension(page.width, page.height)
+        }
+    }
+
+    override fun renderPage(pageIndex: Int, bitmap: Bitmap) {
+        renderer.openPage(pageIndex).use { page ->
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        }
+    }
+
+    override fun searchPageNative(pageIndex: Int, query: String): NativePageSearchHit? {
+        if (pageIndex !in 0 until renderer.pageCount) return null
+        return renderer.openPage(pageIndex).use { page ->
+            val matches = page.searchText(query)
+            val text = if (matches.isNotEmpty()) {
+                page.textContents.joinToString(" ") { it.text }
+            } else {
+                ""
+            }
+            NativePageSearchHit(matchCount = matches.size, pageText = text)
+        }
+    }
+
+    override fun close() {
+        renderer.close()
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.R)
+@RequiresExtension(extension = Build.VERSION_CODES.S, version = 13)
+private class PreVExtensionPdfRendererBackend(
+    private val renderer: PdfRendererPreV
+) : PdfRendererBackend {
+    override val pageCount: Int
+        get() = renderer.pageCount
+
+    override val supportsNativeSearch: Boolean = true
+
+    override fun getPageDimension(pageIndex: Int): PdfPageDimension {
+        return renderer.openPage(pageIndex).use { page ->
+            PdfPageDimension(page.width, page.height)
+        }
+    }
+
+    override fun renderPage(pageIndex: Int, bitmap: Bitmap) {
+        renderer.openPage(pageIndex).use { page ->
+            val params = RenderParams.Builder(RenderParams.RENDER_MODE_FOR_DISPLAY).build()
+            page.render(bitmap, null, null, params)
+        }
+    }
+
+    override fun searchPageNative(pageIndex: Int, query: String): NativePageSearchHit? {
+        if (pageIndex !in 0 until renderer.pageCount) return null
+        return renderer.openPage(pageIndex).use { page ->
+            val matches = page.searchText(query)
+            val text = if (matches.isNotEmpty()) {
+                page.textContents.joinToString(" ") { it.text }
+            } else {
+                ""
+            }
+            NativePageSearchHit(matchCount = matches.size, pageText = text)
+        }
+    }
+
+    override fun close() {
+        renderer.close()
+    }
 }
 
 class PdfRenderEngine(private val context: Context) {
 
     private val renderMutex = Mutex()
     private var parcelFileDescriptor: ParcelFileDescriptor? = null
-    private var pdfRenderer: PdfRenderer? = null
+    private var rendererBackend: PdfRendererBackend? = null
+    private var decryptedSessionFile: File? = null
     private var currentDocKey: String = ""
+    private var currentSourceFile: File? = null
+    private var currentSourceUri: Uri? = null
+    private var currentPassword: String? = null
     private val pageDimensions = ConcurrentHashMap<Int, PdfPageDimension>()
+
+    init {
+        // Ensure no leftover decrypted temp file survives a previous abrupt process kill
+        PdfBoxSupport.clearDecryptedSessionFiles(context)
+    }
 
     private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024L).toInt()
     private val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
@@ -67,7 +217,8 @@ class PdfRenderEngine(private val context: Context) {
     suspend fun openDocument(
         docKey: String,
         localFile: File?,
-        uri: Uri?
+        uri: Uri?,
+        password: String? = null
     ): PdfOpenResult = withContext(Dispatchers.IO) {
         renderMutex.withLock {
             closeInternal()
@@ -80,6 +231,9 @@ class PdfRenderEngine(private val context: Context) {
             if (readableLocal != null) {
                 val localAttempt = openValidatedDescriptor(
                     docKey = docKey,
+                    sourceFile = readableLocal,
+                    sourceUri = uri,
+                    password = password,
                     validate = { PdfValidator.validateFile(readableLocal) },
                     openPfd = {
                         ParcelFileDescriptor.open(
@@ -88,7 +242,10 @@ class PdfRenderEngine(private val context: Context) {
                         )
                     }
                 )
-                if (localAttempt is PdfOpenResult.Success || fallbackUri == null) {
+                if (localAttempt is PdfOpenResult.Success ||
+                    localAttempt is PdfOpenResult.PasswordRequired ||
+                    fallbackUri == null
+                ) {
                     return@withLock localAttempt
                 }
             }
@@ -98,6 +255,9 @@ class PdfRenderEngine(private val context: Context) {
 
             openValidatedDescriptor(
                 docKey = docKey,
+                sourceFile = readableLocal,
+                sourceUri = targetUri,
+                password = password,
                 validate = { PdfValidator.validateUriHeader(context, targetUri) },
                 openPfd = { context.contentResolver.openFileDescriptor(targetUri, "r") }
             )
@@ -106,6 +266,9 @@ class PdfRenderEngine(private val context: Context) {
 
     private fun openValidatedDescriptor(
         docKey: String,
+        sourceFile: File?,
+        sourceUri: Uri?,
+        password: String?,
         validate: () -> PdfValidationResult,
         openPfd: () -> ParcelFileDescriptor?
     ): PdfOpenResult {
@@ -118,48 +281,97 @@ class PdfRenderEngine(private val context: Context) {
             return PdfOpenResult.Error(validation.message)
         }
 
+        var pfd: ParcelFileDescriptor? = null
+        var backend: PdfRendererBackend? = null
+        var tempDecrypted: File? = null
+
         return try {
-            val pfd = openPfd() ?: return PdfOpenResult.Error(
+            pfd = openPfd() ?: return PdfOpenResult.Error(
                 "Tidak dapat mengakses file PDF. Pastikan file masih tersedia."
             )
 
-            val renderer = PdfRenderer(pfd)
-            if (renderer.pageCount <= 0) {
-                renderer.close()
-                pfd.close()
+            backend = try {
+                createBackend(pfd, password)
+            } catch (_: SecurityException) {
+                runCatching { pfd.close() }
+                pfd = null
+
+                if (password == null) {
+                    return PdfOpenResult.PasswordRequired(isIncorrectRetry = false)
+                }
+
+                if (supportsNativePasswordLoadParams()) {
+                    return PdfOpenResult.PasswordRequired(isIncorrectRetry = true)
+                }
+
+                when (val decrypted = PdfBoxSupport.decryptToSessionFile(context, sourceFile, sourceUri, password)) {
+                    is PdfDecryptResult.IncorrectPassword -> {
+                        return PdfOpenResult.PasswordRequired(isIncorrectRetry = true)
+                    }
+                    is PdfDecryptResult.Failed -> {
+                        return PdfOpenResult.Error(decrypted.message)
+                    }
+                    is PdfDecryptResult.Decrypted -> {
+                        tempDecrypted = decrypted.tempFile
+                        val decryptedPfd = ParcelFileDescriptor.open(
+                            decrypted.tempFile,
+                            ParcelFileDescriptor.MODE_READ_ONLY
+                        )
+                        pfd = decryptedPfd
+                        LegacyPdfRendererBackend(PdfRenderer(decryptedPfd))
+                    }
+                }
+            }
+
+            if (backend.pageCount <= 0) {
+                backend.close()
+                pfd?.close()
+                tempDecrypted?.let { runCatching { it.delete() } }
                 return PdfOpenResult.Error("Dokumen PDF ini tidak memiliki halaman.")
             }
 
             parcelFileDescriptor = pfd
-            pdfRenderer = renderer
+            rendererBackend = backend
+            decryptedSessionFile = tempDecrypted
             currentDocKey = docKey
+            currentSourceFile = sourceFile
+            currentSourceUri = sourceUri
+            currentPassword = password
             pageDimensions.clear()
 
             // Pre-measure first page synchronously so initial viewport ratio is exact
-            renderer.openPage(0).use { firstPage ->
-                pageDimensions[0] = PdfPageDimension(firstPage.width, firstPage.height)
-            }
+            pageDimensions[0] = backend.getPageDimension(0)
 
             PdfOpenResult.Success(
                 docKey = docKey,
-                pageCount = renderer.pageCount
+                pageCount = backend.pageCount
             )
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
+            runCatching { backend?.close() }
+            runCatching { pfd?.close() }
+            tempDecrypted?.let { runCatching { it.delete() } }
             closeInternal()
-            PdfOpenResult.Error(
-                "PDF ini dikunci kata sandi atau terenkripsi. Mass PDF belum bisa membuka PDF berpassword."
-            )
-        } catch (e: IOException) {
+            PdfOpenResult.PasswordRequired(isIncorrectRetry = !password.isNullOrEmpty())
+        } catch (_: IOException) {
+            runCatching { backend?.close() }
+            runCatching { pfd?.close() }
+            tempDecrypted?.let { runCatching { it.delete() } }
             closeInternal()
             PdfOpenResult.Error(
                 "File PDF tidak dapat dibuka karena rusak atau formatnya tidak didukung."
             )
         } catch (_: OutOfMemoryError) {
+            runCatching { backend?.close() }
+            runCatching { pfd?.close() }
+            tempDecrypted?.let { runCatching { it.delete() } }
             closeInternal()
             PdfOpenResult.Error(
                 "Memori perangkat tidak cukup untuk membuka dokumen PDF ini."
             )
         } catch (_: Throwable) {
+            runCatching { backend?.close() }
+            runCatching { pfd?.close() }
+            tempDecrypted?.let { runCatching { it.delete() } }
             closeInternal()
             PdfOpenResult.Error(
                 "Terjadi kendala saat membuka dokumen PDF ini."
@@ -167,20 +379,77 @@ class PdfRenderEngine(private val context: Context) {
         }
     }
 
+    private fun createBackend(
+        pfd: ParcelFileDescriptor,
+        password: String?
+    ): PdfRendererBackend {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val renderer = if (!password.isNullOrEmpty()) {
+                val loadParams = LoadParams.Builder().setPassword(password).build()
+                PdfRenderer(pfd, loadParams)
+            } else {
+                PdfRenderer(pfd)
+            }
+            return ModernPdfRendererBackend(renderer)
+        }
+
+        if (isPreVExtensionAvailable()) {
+            val loadParams = LoadParams.Builder().apply {
+                if (!password.isNullOrEmpty()) {
+                    setPassword(password)
+                }
+            }.build()
+            val renderer = PdfRendererPreV(pfd, loadParams)
+            return PreVExtensionPdfRendererBackend(renderer)
+        }
+
+        return LegacyPdfRendererBackend(PdfRenderer(pfd))
+    }
+
+    private fun supportsNativePasswordLoadParams(): Boolean {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ||
+            isPreVExtensionAvailable()
+    }
+
+    private fun isPreVExtensionAvailable(): Boolean {
+        return Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
+    }
+
+    fun getActiveDocumentSource(): ActivePdfSource? {
+        val backend = rendererBackend ?: return null
+        if (currentDocKey.isBlank()) return null
+        return ActivePdfSource(
+            docKey = currentDocKey,
+            localFile = currentSourceFile,
+            uri = currentSourceUri,
+            password = currentPassword,
+            pageCount = backend.pageCount,
+            supportsNativeSearch = backend.supportsNativeSearch
+        )
+    }
+
+    suspend fun searchPageNative(pageIndex: Int, query: String): NativePageSearchHit? =
+        withContext(Dispatchers.IO) {
+            renderMutex.withLock {
+                val backend = rendererBackend ?: return@withLock null
+                if (!backend.supportsNativeSearch) return@withLock null
+                runCatching { backend.searchPageNative(pageIndex, query) }.getOrNull()
+            }
+        }
+
     suspend fun getPageDimension(pageIndex: Int): PdfPageDimension = withContext(Dispatchers.IO) {
         pageDimensions[pageIndex]?.let { return@withContext it }
         renderMutex.withLock {
             pageDimensions[pageIndex]?.let { return@withLock it }
-            val renderer = pdfRenderer ?: return@withLock PdfPageDimension(595, 842)
-            if (pageIndex !in 0 until renderer.pageCount) {
+            val backend = rendererBackend ?: return@withLock PdfPageDimension(595, 842)
+            if (pageIndex !in 0 until backend.pageCount) {
                 return@withLock PdfPageDimension(595, 842)
             }
             try {
-                renderer.openPage(pageIndex).use { page ->
-                    val dim = PdfPageDimension(page.width, page.height)
-                    pageDimensions[pageIndex] = dim
-                    dim
-                }
+                val dim = backend.getPageDimension(pageIndex)
+                pageDimensions[pageIndex] = dim
+                dim
             } catch (_: Exception) {
                 PdfPageDimension(595, 842)
             }
@@ -204,16 +473,16 @@ class PdfRenderEngine(private val context: Context) {
                 return@withLock cached
             }
 
-            val renderer = pdfRenderer ?: return@withLock null
-            if (pageIndex !in 0 until renderer.pageCount) return@withLock null
+            val backend = rendererBackend ?: return@withLock null
+            if (pageIndex !in 0 until backend.pageCount) return@withLock null
 
-            var page: PdfRenderer.Page? = null
             var rawBitmap: Bitmap? = null
             try {
-                page = renderer.openPage(pageIndex)
-                val pWidth = page.width.coerceAtLeast(1)
-                val pHeight = page.height.coerceAtLeast(1)
-                pageDimensions[pageIndex] = PdfPageDimension(pWidth, pHeight)
+                val dim = pageDimensions[pageIndex] ?: backend.getPageDimension(pageIndex).also {
+                    pageDimensions[pageIndex] = it
+                }
+                val pWidth = dim.width.coerceAtLeast(1)
+                val pHeight = dim.height.coerceAtLeast(1)
 
                 val outWidth = clampedWidth
                 val outHeight = ((outWidth.toFloat() / pWidth.toFloat()) * pHeight)
@@ -225,7 +494,7 @@ class PdfRenderEngine(private val context: Context) {
                 val canvas = Canvas(rendered)
                 // Always fill solid white before rendering so transparent PDFs remain readable in dark mode
                 canvas.drawColor(Color.WHITE)
-                page.render(rendered, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                backend.renderPage(pageIndex, rendered)
 
                 val finalBitmap = if (autoCropMargins) {
                     cropWhiteMargins(rendered)
@@ -250,11 +519,6 @@ class PdfRenderEngine(private val context: Context) {
                     rawBitmap.recycle()
                 }
                 null
-            } finally {
-                try {
-                    page?.close()
-                } catch (_: Exception) {
-                }
             }
         }
     }
@@ -271,16 +535,24 @@ class PdfRenderEngine(private val context: Context) {
 
     private fun closeInternal() {
         try {
-            pdfRenderer?.close()
+            rendererBackend?.close()
         } catch (_: Exception) {
         }
         try {
             parcelFileDescriptor?.close()
         } catch (_: Exception) {
         }
-        pdfRenderer = null
+        try {
+            decryptedSessionFile?.delete()
+        } catch (_: Exception) {
+        }
+        rendererBackend = null
         parcelFileDescriptor = null
+        decryptedSessionFile = null
         currentDocKey = ""
+        currentSourceFile = null
+        currentSourceUri = null
+        currentPassword = null
         pageDimensions.clear()
         bitmapCache.evictAll()
     }

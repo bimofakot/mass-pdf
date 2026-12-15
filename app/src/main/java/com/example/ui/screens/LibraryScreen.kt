@@ -63,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -180,12 +181,12 @@ fun LibraryScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Pustaka PDF",
+                        text = stringResource(R.string.library_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "${items.size} dokumen tersedia offline",
+                        text = stringResource(R.string.library_doc_count, items.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -204,11 +205,13 @@ fun LibraryScreen(
                             } else {
                                 Icons.AutoMirrored.Outlined.ViewList
                             },
-                            contentDescription = if (viewMode == PdfLibraryViewMode.LIST) {
-                                "Ubah ke tampilan Grid Sampul"
-                            } else {
-                                "Ubah ke tampilan Daftar"
-                            }
+                            contentDescription = stringResource(
+                                if (viewMode == PdfLibraryViewMode.LIST) {
+                                    R.string.library_switch_to_grid_cd
+                                } else {
+                                    R.string.library_switch_to_list_cd
+                                }
+                            )
                         )
                     }
 
@@ -221,7 +224,7 @@ fun LibraryScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.Sort,
-                                contentDescription = "Urutkan dokumen"
+                                contentDescription = stringResource(R.string.library_sort_cd)
                             )
                         }
                         DropdownMenu(
@@ -230,7 +233,7 @@ fun LibraryScreen(
                         ) {
                             PdfSortOption.entries.forEach { option ->
                                 DropdownMenuItem(
-                                    text = { Text(option.label) },
+                                    text = { Text(stringResource(option.labelRes)) },
                                     trailingIcon = {
                                         if (sortOption == option) {
                                             Icon(
@@ -264,7 +267,7 @@ fun LibraryScreen(
                         } else {
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Pindai ulang folder PDF"
+                                contentDescription = stringResource(R.string.library_refresh_cd)
                             )
                         }
                     }
@@ -277,7 +280,7 @@ fun LibraryScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
-                            contentDescription = "Buka Pengaturan"
+                            contentDescription = stringResource(R.string.open_settings_cd)
                         )
                     }
                 }
@@ -293,7 +296,7 @@ fun LibraryScreen(
                     FilterChip(
                         selected = sourceFilter == filter,
                         onClick = { onSourceFilterChange(filter) },
-                        label = { Text(filter.label) },
+                        label = { Text(stringResource(filter.labelRes)) },
                         modifier = Modifier.testTag("source_filter_${filter.name.lowercase()}")
                     )
                 }
@@ -357,11 +360,11 @@ fun LibraryScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Izinkan Akses Semua File",
+                                        text = stringResource(R.string.all_files_card_title),
                                         style = MaterialTheme.typography.titleSmall
                                     )
                                     Text(
-                                        text = "Agar Mass PDF bisa memindai otomatis seluruh file PDF di WhatsApp, Telegram, Unduhan, Dokumen, hingga kartu SD.",
+                                        text = stringResource(R.string.all_files_card_body),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Button(
@@ -377,11 +380,13 @@ fun LibraryScreen(
                                         modifier = Modifier.testTag("grant_all_files_button")
                                     ) {
                                         Text(
-                                            if (StoragePermissionHelper.isAndroid11OrAbove()) {
-                                                "Buka Pengaturan Izin"
-                                            } else {
-                                                "Izinkan Pemindaian"
-                                            }
+                                            stringResource(
+                                                if (StoragePermissionHelper.isAndroid11OrAbove()) {
+                                                    R.string.all_files_card_btn_android11
+                                                } else {
+                                                    R.string.all_files_card_btn_legacy
+                                                }
+                                            )
                                         )
                                     }
                                 }
@@ -407,7 +412,7 @@ fun LibraryScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Terakhir Dibaca",
+                                        text = stringResource(R.string.recent_section_title),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onBackground,
                                         fontWeight = FontWeight.Bold
@@ -416,7 +421,7 @@ fun LibraryScreen(
                                         onClick = onSeeAllRecent,
                                         modifier = Modifier.testTag("see_all_recent_button")
                                     ) {
-                                        Text("Lihat Semua")
+                                        Text(stringResource(R.string.recent_see_all))
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                             contentDescription = null,
@@ -458,9 +463,12 @@ fun LibraryScreen(
                             ) {
                                 Text(
                                     text = if (sourceFilter == PdfSourceFilter.ALL) {
-                                        "Semua Dokumen"
+                                        stringResource(R.string.library_all_docs_heading)
                                     } else {
-                                        "Dokumen • ${sourceFilter.label}"
+                                        stringResource(
+                                            R.string.library_filtered_docs_heading,
+                                            stringResource(sourceFilter.labelRes)
+                                        )
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onBackground,
@@ -471,7 +479,7 @@ fun LibraryScreen(
                                     color = MaterialTheme.colorScheme.surfaceVariant
                                 ) {
                                     Text(
-                                        text = sortOption.label,
+                                        text = stringResource(sortOption.labelRes),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -577,7 +585,7 @@ private fun EmptyLibraryState(
     ) {
         Image(
             painter = painterResource(id = R.drawable.img_empty_pdf_1797080671906),
-            contentDescription = "Ilustrasi belum ada file PDF",
+            contentDescription = stringResource(R.string.empty_library_illustration_cd),
             modifier = Modifier
                 .size(width = 210.dp, height = 158.dp)
                 .clip(RoundedCornerShape(20.dp)),
@@ -586,9 +594,12 @@ private fun EmptyLibraryState(
 
         Text(
             text = if (sourceFilter == PdfSourceFilter.ALL) {
-                "Belum ada dokumen PDF terdeteksi"
+                stringResource(R.string.empty_library_title_all)
             } else {
-                "Belum ada PDF di kategori ${sourceFilter.label}"
+                stringResource(
+                    R.string.empty_library_title_filtered,
+                    stringResource(sourceFilter.labelRes)
+                )
             },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
@@ -597,9 +608,9 @@ private fun EmptyLibraryState(
 
         Text(
             text = if (sourceFilter == PdfSourceFilter.ALL) {
-                "Mass PDF memindai otomatis seluruh penyimpanan ponsel dan kartu SD. Anda juga dapat membuka dokumen langsung dari WhatsApp, Telegram, atau peramban."
+                stringResource(R.string.empty_library_body_all)
             } else {
-                "Coba pilih filter 'Semua' atau tarik layar ke bawah untuk menyegarkan daftar dokumen."
+                stringResource(R.string.empty_library_body_filtered)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -609,7 +620,7 @@ private fun EmptyLibraryState(
         if (sourceFilter != PdfSourceFilter.ALL) {
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedButton(onClick = onResetFilter) {
-                Text("Tampilkan Semua Dokumen")
+                Text(stringResource(R.string.empty_library_reset_filter))
             }
         }
     }

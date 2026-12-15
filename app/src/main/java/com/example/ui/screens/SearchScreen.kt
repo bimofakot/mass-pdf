@@ -52,11 +52,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.files.PdfDocumentItem
 import com.example.data.files.SearchQuickFilter
 import com.example.data.local.ReadingHistoryEntity
@@ -132,12 +134,12 @@ fun SearchScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Cari Dokumen",
+                        text = stringResource(R.string.search_screen_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Cari cepat berdasarkan nama file atau folder",
+                        text = stringResource(R.string.search_screen_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -150,7 +152,7 @@ fun SearchScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Settings,
-                        contentDescription = "Buka Pengaturan"
+                        contentDescription = stringResource(R.string.open_settings_cd)
                     )
                 }
             }
@@ -164,7 +166,7 @@ fun SearchScreen(
                     .padding(horizontal = 16.dp)
                     .focusRequester(focusRequester)
                     .testTag("search_tab_input"),
-                placeholder = { Text("Ketik nama file PDF...") },
+                placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Filled.Search,
@@ -181,7 +183,7 @@ fun SearchScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
-                                contentDescription = "Hapus kata kunci"
+                                contentDescription = stringResource(R.string.search_clear_input_cd)
                             )
                         }
                     }
@@ -216,7 +218,7 @@ fun SearchScreen(
                     FilterChip(
                         selected = selected,
                         onClick = { onToggleQuickFilter(filter) },
-                        label = { Text(filter.label) },
+                        label = { Text(stringResource(filter.labelRes)) },
                         modifier = Modifier.testTag("quick_filter_${filter.name.lowercase()}")
                     )
                 }
@@ -225,7 +227,7 @@ fun SearchScreen(
                         FilterChip(
                             selected = false,
                             onClick = onClearQuickFilters,
-                            label = { Text("Reset") },
+                            label = { Text(stringResource(R.string.action_reset)) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
@@ -260,7 +262,7 @@ fun SearchScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Pencarian Terakhir",
+                                text = stringResource(R.string.search_recent_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -268,7 +270,7 @@ fun SearchScreen(
                                 onClick = onClearSearchQueries,
                                 modifier = Modifier.testTag("clear_recent_searches_button")
                             ) {
-                                Text("Hapus Semua")
+                                Text(stringResource(R.string.search_recent_clear_all))
                             }
                         }
                     }
@@ -314,7 +316,10 @@ fun SearchScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Filled.Close,
-                                                contentDescription = "Hapus riwayat $query",
+                                                contentDescription = stringResource(
+                                                    R.string.search_recent_remove_cd,
+                                                    query
+                                                ),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -329,9 +334,9 @@ fun SearchScreen(
                 item(key = "search_results_count") {
                     Text(
                         text = if (isIdleSearch) {
-                            "Semua Dokumen (${results.size})"
+                            stringResource(R.string.search_results_all_count, results.size)
                         } else {
-                            "${results.size} hasil ditemukan"
+                            stringResource(R.string.search_results_found_count, results.size)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -355,13 +360,13 @@ fun SearchScreen(
                                 modifier = Modifier.size(52.dp)
                             )
                             Text(
-                                text = "Dokumen tidak ditemukan",
+                                text = stringResource(R.string.search_empty_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Coba ubah kata kunci atau matikan filter cepat yang sedang aktif.",
+                                text = stringResource(R.string.search_empty_body),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center

@@ -49,9 +49,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.files.DefaultPdfStatus
 import com.example.data.files.PdfDocumentItem
 import com.example.data.local.ReadingHistoryEntity
@@ -94,7 +96,7 @@ fun PdfThumbnailBox(
         if (img != null) {
             Image(
                 bitmap = img,
-                contentDescription = "Pratinjau halaman pertama PDF",
+                contentDescription = stringResource(R.string.pdf_thumb_cd),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -135,18 +137,18 @@ fun DefaultPdfHandlerCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = "Sudah default",
+                        contentDescription = stringResource(R.string.default_pdf_already_cd),
                         tint = fg
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Pembuka PDF Utama Aktif",
+                            text = stringResource(R.string.default_pdf_active_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = fg,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Semua file PDF otomatis terbuka cepat menggunakan Mass PDF.",
+                            text = stringResource(R.string.default_pdf_active_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = fg.copy(alpha = 0.9f)
                         )
@@ -176,13 +178,13 @@ fun DefaultPdfHandlerCard(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Jadikan Pembuka PDF Utama",
+                            text = stringResource(R.string.default_pdf_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Text(
-                        text = "Saat jendela pilihan muncul, pilih Mass PDF lalu ketuk 'Selalu' agar PDF dari WhatsApp langsung terbuka di sini.",
+                        text = stringResource(R.string.default_pdf_not_set_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -196,7 +198,7 @@ fun DefaultPdfHandlerCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Atur Sekarang")
+                        Text(stringResource(R.string.default_pdf_set_now))
                     }
                 }
             }
@@ -223,13 +225,13 @@ fun DefaultPdfHandlerCard(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Jadikan Pembuka PDF Utama",
+                            text = stringResource(R.string.default_pdf_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Text(
-                        text = "Saat ini PDF terkunci ke aplikasi ${status.appLabel}. Cara menggantinya:",
+                        text = stringResource(R.string.default_pdf_locked_title, status.appLabel),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium,
@@ -237,7 +239,7 @@ fun DefaultPdfHandlerCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "1. Ketuk tombol 'Buka Info Aplikasi' di bawah.\n2. Pilih menu 'Buka secara default' lalu ketuk 'Hapus default'.",
+                        text = stringResource(R.string.default_pdf_locked_steps),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -246,7 +248,7 @@ fun DefaultPdfHandlerCard(
                         onClick = onActionClick,
                         modifier = Modifier.align(Alignment.End)
                     ) {
-                        Text("Buka Info ${status.appLabel}")
+                        Text(stringResource(R.string.default_pdf_open_app_info, status.appLabel))
                     }
                 }
             }
@@ -346,10 +348,16 @@ fun PdfDocumentListCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
+                    val pageShortLabel = if (resolvedPages > 0) {
+                        stringResource(R.string.page_count_short, resolvedPages)
+                    } else {
+                        null
+                    }
                     Text(
                         text = buildString {
-                            if (resolvedPages > 0) {
-                                append("$resolvedPages hal • ")
+                            if (pageShortLabel != null) {
+                                append(pageShortLabel)
+                                append(" • ")
                             }
                             append(formatFileSize(item.sizeBytes))
                             val date = formatDateShort(item.lastModifiedMs)
@@ -377,7 +385,11 @@ fun PdfDocumentListCard(
                                 .clip(RoundedCornerShape(2.dp))
                         )
                         Text(
-                            text = "Hal ${readingHistory.lastPage + 1}/${readingHistory.totalPages}",
+                            text = stringResource(
+                                R.string.page_progress_short,
+                                readingHistory.lastPage + 1,
+                                readingHistory.totalPages
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
@@ -395,7 +407,7 @@ fun PdfDocumentListCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
-                        contentDescription = "Opsi lainnya untuk ${item.title}",
+                        contentDescription = stringResource(R.string.card_more_options_cd, item.title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

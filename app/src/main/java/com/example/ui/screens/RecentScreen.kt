@@ -46,10 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.ReadingHistoryEntity
 import com.example.pdf.ThumbnailCacheManager
 import com.example.ui.components.PdfThumbnailBox
@@ -94,21 +96,21 @@ fun RecentScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Kembali ke Pustaka"
+                        contentDescription = stringResource(R.string.recent_back_cd)
                     )
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Terakhir Dibaca",
+                        text = stringResource(R.string.recent_section_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = if (history.isEmpty()) {
-                            "Lanjutkan membaca tepat dari halaman terakhir"
+                            stringResource(R.string.recent_subtitle_empty)
                         } else {
-                            "${history.size} dokumen dalam riwayat baca"
+                            stringResource(R.string.recent_subtitle_count, history.size)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -126,7 +128,7 @@ fun RecentScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Bersihkan")
+                        Text(stringResource(R.string.recent_clear_button))
                     }
                 }
             }
@@ -149,11 +151,11 @@ fun RecentScreen(
                             modifier = Modifier.size(56.dp)
                         )
                         Text(
-                            text = "Belum ada riwayat baca",
+                            text = stringResource(R.string.recent_empty_title),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Setiap PDF yang Anda buka otomatis tersimpan di sini beserta posisi halaman terakhirnya.",
+                            text = stringResource(R.string.recent_empty_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -217,7 +219,11 @@ fun RecentScreen(
                                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
                                         ) {
                                             Text(
-                                                text = "Hal ${entry.lastPage + 1}/${entry.totalPages.coerceAtLeast(1)}",
+                                                text = stringResource(
+                                                    R.string.page_progress_short,
+                                                    entry.lastPage + 1,
+                                                    entry.totalPages.coerceAtLeast(1)
+                                                ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 fontWeight = FontWeight.Medium,
@@ -246,7 +252,10 @@ fun RecentScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Hapus riwayat ${entry.title}",
+                                        contentDescription = stringResource(
+                                            R.string.recent_remove_item_cd,
+                                            entry.title
+                                        ),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -263,11 +272,9 @@ fun RecentScreen(
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            title = { Text("Bersihkan Riwayat Baca?") },
+            title = { Text(stringResource(R.string.recent_clear_dialog_title)) },
             text = {
-                Text(
-                    "Semua daftar 'Terakhir Dibaca' akan dikosongkan. File PDF asli di penyimpanan perangkat Anda tetap aman dan tidak akan terhapus."
-                )
+                Text(stringResource(R.string.recent_clear_dialog_body))
             },
             confirmButton = {
                 Button(
@@ -277,12 +284,12 @@ fun RecentScreen(
                     },
                     modifier = Modifier.testTag("confirm_clear_history_button")
                 ) {
-                    Text("Bersihkan Riwayat")
+                    Text(stringResource(R.string.recent_clear_dialog_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
-                    Text("Batal")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )

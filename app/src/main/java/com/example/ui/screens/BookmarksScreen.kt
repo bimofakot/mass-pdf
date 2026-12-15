@@ -39,9 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.BookmarkEntity
 import com.example.ui.components.BookmarkNoteDialog
 import com.example.ui.components.formatDateShort
@@ -75,12 +77,12 @@ fun BookmarksScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Bookmark Halaman",
+                        text = stringResource(R.string.bookmarks_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Ketuk untuk melompat ke halaman atau tulis catatan penting",
+                        text = stringResource(R.string.bookmarks_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -93,7 +95,7 @@ fun BookmarksScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Settings,
-                        contentDescription = "Buka Pengaturan"
+                        contentDescription = stringResource(R.string.open_settings_cd)
                     )
                 }
             }
@@ -116,11 +118,11 @@ fun BookmarksScreen(
                             modifier = Modifier.size(56.dp)
                         )
                         Text(
-                            text = "Belum ada bookmark tersimpan",
+                            text = stringResource(R.string.bookmarks_empty_title),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Saat membaca dokumen, ketuk ikon Bookmark di bagian atas untuk menandai halaman & menambah catatan.",
+                            text = stringResource(R.string.bookmarks_empty_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -179,7 +181,12 @@ fun BookmarksScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Halaman ${bookmark.pageIndex + 1} dari ${bookmark.totalPages.coerceAtLeast(1)} • ${formatDateShort(bookmark.createdAt)}",
+                                        text = stringResource(
+                                            R.string.bookmarks_page_summary,
+                                            bookmark.pageIndex + 1,
+                                            bookmark.totalPages.coerceAtLeast(1),
+                                            formatDateShort(bookmark.createdAt)
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -209,7 +216,7 @@ fun BookmarksScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.EditNote,
-                                        contentDescription = "Tambah atau edit catatan bookmark",
+                                        contentDescription = stringResource(R.string.bookmarks_edit_note_cd),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -222,7 +229,7 @@ fun BookmarksScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Hapus bookmark",
+                                        contentDescription = stringResource(R.string.bookmarks_delete_cd),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
