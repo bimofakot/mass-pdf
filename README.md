@@ -3,11 +3,11 @@
   <img src=".github/assets/banner.svg" width="100%" alt="Mass PDF - Pembaca PDF Android Native" />
 
   <p>
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=18&duration=2800&pause=1100&color=38BDF8&center=true&vCenter=true&width=760&height=34&lines=%E2%9A%A1+Buka+PDF+WhatsApp+dalam+1+ketukan+%E2%80%A2+Tanpa+iklan;%F0%9F%8C%99+Mode+Baca+Malam+%23121212+%E2%80%A2+Nyaman+di+mata;%F0%9F%94%92+100%25+Offline+%26+Open+Source+%E2%80%A2+Ukuran+%7E3+MB" alt="Mass PDF Highlights" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=18&duration=2800&pause=1100&color=38BDF8&center=true&vCenter=true&width=760&height=34&lines=%E2%9A%A1+Buka+PDF+WhatsApp+dalam+1+ketukan+%E2%80%A2+Tanpa+iklan;%F0%9F%8C%99+Mode+Baca+Malam+%23121212+%E2%80%A2+Nyaman+di+mata;%F0%9F%94%92+100%25+Offline+%26+Open+Source+%E2%80%A2+Bebas+Pustaka+.so+(16+KB+Ready)" alt="Mass PDF Highlights" />
   </p>
 
   <p>
-    <strong>Pembaca PDF Android native yang ringan (~3 MB), cepat, bebas iklan, dan 100% offline — nyaman untuk dokumen WhatsApp, materi kuliah, dan berkas kerja.</strong>
+    <strong>Pembaca PDF Android native yang ringan, cepat, bebas iklan, bebas pustaka C/C++ (<code>.so</code>), dan 100% offline — nyaman untuk dokumen WhatsApp, materi kuliah, dan berkas kerja.</strong>
   </p>
 
   <p>
@@ -47,7 +47,7 @@
   <p><em>Alur penggunaan: Beranda &amp; WhatsApp PDF → Layar Baca Toolbar Ibu Jari → Mode Baca Malam (#121212) → Cek Update GitHub.</em></p>
   <br />
   <img src=".github/assets/showcase.svg" width="100%" alt="Pratinjau 4 Layar Antarmuka Mass PDF" />
-  <p><em>Tampilan 4 layar utama: Beranda Daftar PDF, Layar Baca Penuh, Mode Baca Malam (#121212), dan Pengaturan Update.</em></p>
+  <p><em>Tampilan 4 layar utama: Pustaka PDF, Layar Baca Penuh, Mode Baca Malam (#121212), dan Pengaturan Update.</em></p>
 </div>
 
 ---
@@ -127,7 +127,7 @@
   <img src=".github/assets/architecture.svg" width="100%" alt="Diagram Alur Data dan Arsitektur Mass PDF" />
 </div>
 
-* **Package ID:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`)
+* **Package ID:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`, kompatibel Android 8.0–16)
 * **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, Single-Activity, Edge-to-Edge, & *Display Cutout*
 * **Mesin PDF & Pencarian:** Hybrid native `PdfRenderer` / `PdfRendererPreV` + pure-JVM `PdfBox-Android` (ekstraksi teks & dekripsi password lintas API 26–36) + `PrintManager`
 * **Penyimpanan & Jaringan:** Room Database (`cached_pdfs`, `reading_history`, `bookmarks`), Preferences DataStore, Retrofit, OkHttp, & Moshi Codegen
@@ -138,13 +138,13 @@
 <br />
 <pre><code>app/src/main/java/com/example/
 ├── MainActivity.kt        # Entry point Single-Activity &amp; penanganan ACTION_VIEW
-├── pdf/                   # PdfRenderEngine, PdfTextSearchEngine, PdfBoxSupport, PdfPrintHelper, ThumbnailCacheManager
+├── pdf/                   # PdfRenderEngine, PdfTextSearchEngine, PdfBoxSupport, PdfPrintHelper, PdfValidator, ThumbnailCacheManager
 ├── data/
 │   ├── files/             # Pemindai internal/SD Card, importer saved_pdfs, renamer/deleter, FileProvider, DefaultPdfHelper
 │   ├── local/             # Room Database, Entity &amp; DAO (riwayat, bookmark + catatan, indeks cached_pdfs)
 │   └── prefs/             # DataStore Preferences (tema, preferensi baca, ETag, status pembaruan)
 ├── ui/                    # Layar Compose (Pustaka, Cari, Bookmark, Terakhir, Pengaturan, Panduan Merek, Changelog, Reader) &amp; ViewModel
-└── update/                # GitHubUpdateApi (@Keep), AppUpdateManager, UpdateInstallReceiver, validasi SHA-256 &amp; APK</code></pre>
+└── update/                # GitHubUpdateApi (@Keep), AppUpdateManager (PackageInstaller.Session), UpdateInstallReceiver, validasi SHA-256 &amp; APK</code></pre>
 </details>
 
 <details>

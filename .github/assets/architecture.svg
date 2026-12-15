@@ -49,8 +49,8 @@
     <text x="24" y="29" fill="#7DD3FC" font-family="monospace" font-size="11" font-weight="700">INPUT URI</text>
     <text x="14" y="56" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Sumber PDF</text>
     <text x="14" y="76" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• WhatsApp (ACTION_VIEW)</text>
-    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• MediaStore (Unduhan)</text>
-    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• File Picker &amp; Tautan Web</text>
+    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Scanner Internal &amp; SD Card</text>
+    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Tautan Web (HTTPS)</text>
   </g>
 
   <!-- Arrow 1 -> 2 -->
@@ -63,8 +63,8 @@
     <text x="24" y="29" fill="#BFDBFE" font-family="monospace" font-size="11" font-weight="700">KEAMANAN FILE</text>
     <text x="14" y="56" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="15" font-weight="800">PdfValidator &amp; Impor</text>
     <text x="14" y="76" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Cek header 5-byte %PDF-</text>
-    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Salin aman ke cache privat</text>
-    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Auto-hapus salinan &gt; 7 hari</text>
+    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Simpan permanen (saved_pdfs)</text>
+    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Batas 100 MB &amp; anti-traversal</text>
   </g>
 
   <!-- Arrow 2 -> 3 -->
@@ -76,9 +76,9 @@
     <rect x="14" y="14" width="128" height="22" rx="6" fill="#1D4ED8" />
     <text x="24" y="29" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="700">MESIN RENDER</text>
     <text x="14" y="56" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="15" font-weight="800">PdfRenderEngine</text>
-    <text x="14" y="76" fill="#DBEAFE" font-family="system-ui, sans-serif" font-size="12">• Android PdfRenderer + Mutex</text>
-    <text x="14" y="94" fill="#DBEAFE" font-family="system-ui, sans-serif" font-size="12">• LruCache (batas 2048px)</text>
-    <text x="14" y="112" fill="#DBEAFE" font-family="system-ui, sans-serif" font-size="12">• Thumbnail 120x160px lazy</text>
+    <text x="14" y="76" fill="#DBEAFE" font-family="system-ui, sans-serif" font-size="12">• PdfRenderer + Mutex + PdfBox</text>
+    <text x="14" y="94" fill="#DBEAFE" font-family="system-ui, sans-serif" font-size="12">• Low-RAM Guard (1440/2048px)</text>
+    <text x="14" y="112" fill="#DBEAFE" font-family="system-ui, sans-serif" font-size="12">• Cari Teks, Password, &amp; Cetak</text>
   </g>
 
   <!-- Arrow 3 -> 4 -->
@@ -90,9 +90,9 @@
     <rect x="14" y="14" width="112" height="22" rx="6" fill="#15803D" fill-opacity="0.5" />
     <text x="24" y="29" fill="#BBF7D0" font-family="monospace" font-size="11" font-weight="700">UI &amp; LOKAL DB</text>
     <text x="14" y="56" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Compose M3 + Room</text>
-    <text x="14" y="76" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Zoom, Mode Malam #121212</text>
-    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Simpan halaman &amp; bookmark</text>
-    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Bagikan via FileProvider</text>
+    <text x="14" y="76" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Terang, Sepia, Malam #121212</text>
+    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Riwayat, Bookmark, &amp; Catatan</text>
+    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Indeks cached_pdfs &amp; Share</text>
   </g>
 
   <!-- LANE 2: GITHUB SELF-UPDATE -->
@@ -120,8 +120,8 @@
 
   <g transform="translate(824, 270)">
     <rect width="336" height="80" rx="12" fill="url(#cardGlass)" stroke="#4ADE80" stroke-opacity="0.35" />
-    <text x="16" y="28" fill="#4ADE80" font-family="system-ui, sans-serif" font-size="13.5" font-weight="800">3. Pasang Aman via FileProvider</text>
-    <text x="16" y="49" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Izin Install Unknown Apps + auto-hapus APK sisa</text>
-    <text x="16" y="66" fill="#94A3B8" font-family="monospace" font-size="10.5">com.massbim.masspdf.fileprovider</text>
+    <text x="16" y="28" fill="#4ADE80" font-family="system-ui, sans-serif" font-size="13.5" font-weight="800">3. Pasang via PackageInstaller</text>
+    <text x="16" y="49" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Session native + fallback FileProvider</text>
+    <text x="16" y="66" fill="#94A3B8" font-family="monospace" font-size="10.5">UpdateInstallReceiver • Auto-Cleanup</text>
   </g>
 </svg>

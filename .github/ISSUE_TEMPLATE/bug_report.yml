@@ -34,8 +34,8 @@ body:
     id: app_version
     attributes:
       label: "Versi Mass PDF"
-      description: "Bisa dilihat di tab Pengaturan bagian bawah."
-      placeholder: "Contoh: 1.0.0"
+      description: "Bisa dilihat di halaman Pengaturan bagian bawah."
+      placeholder: "Contoh: 1.3.2"
     validations:
       required: true
 
@@ -44,6 +44,7 @@ body:
     attributes:
       label: "Versi Android"
       options:
+        - "Android 16"
         - "Android 15"
         - "Android 14"
         - "Android 13"
@@ -68,10 +69,10 @@ body:
       label: "Sumber Dokumen PDF (jika terkait pembukaan file)"
       options:
         - "Tidak terkait file tertentu"
-        - "Folder Unduhan / Dokumen (Beranda)"
-        - "WhatsApp / Aplikasi Chat"
-        - "Tautan Web (http/https)"
-        - "Tombol Buka File (Pengelola File)"
+        - "Tab Pustaka (Hasil Pemindaian Otomatis)"
+        - "Tab Cari / Terakhir Dibaca / Bookmark"
+        - "WhatsApp / Telegram / Aplikasi Lain"
+        - "Tautan Web (https)"
 
   - type: textarea
     id: extra_notes

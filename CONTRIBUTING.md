@@ -7,11 +7,11 @@ Terima kasih sudah tertarik ikut mengembangkan **Mass PDF**! Kontribusi dalam be
 ## Arsitektur Singkat Proyek
 
 Sebelum mengubah kode, kenali struktur utama Mass PDF:
-- **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, arsitektur Single-Activity (`MainActivity`), tampilan *edge-to-edge*.
-- **Mesin PDF & Thumbnail:** `app/src/main/java/com/example/pdf/` (`PdfRenderEngine` berbasis `android.graphics.pdf.PdfRenderer` + `Mutex`, `PdfValidator`, `ThumbnailCacheManager`).
-- **Penyimpanan & Pemindai:** `app/src/main/java/com/example/data/` (Room Database, DataStore Preferences, `MediaStore.Files` scanner, `IntentPdfImporter`, `FileProvider`).
-- **Antarmuka & ViewModel:** `app/src/main/java/com/example/ui/` (4 tab utama + `ReaderScreen`).
-- **Auto-Update:** `app/src/main/java/com/example/update/` (Retrofit + Moshi dengan `@Keep`, `OkHttp` privat, verifikasi wajib `SHA-256` & tanda tangan APK).
+- **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, arsitektur Single-Activity (`MainActivity`), tampilan *edge-to-edge* & *adaptive layout*.
+- **Mesin PDF & Thumbnail:** `app/src/main/java/com/example/pdf/` (`PdfRenderEngine` berbasis `PdfRenderer` + `Mutex`, `PdfTextSearchEngine` + `PdfBoxSupport`, `PdfPrintHelper`, `PdfValidator`, `ThumbnailCacheManager`).
+- **Penyimpanan & Pemindai:** `app/src/main/java/com/example/data/` (Room Database `reading_history`/`bookmarks`/`cached_pdfs`, DataStore Preferences, `PdfFileScanner`/`PdfFileRenamer`/`PdfFileDeleter`, `IntentPdfImporter` ke `saved_pdfs`, `FileProvider`).
+- **Antarmuka & ViewModel:** `app/src/main/java/com/example/ui/` (3 tab utama *Pustaka, Cari, Bookmark*, `RecentScreen`, `SettingsScreen`, `DeviceBrandGuidesScreen`, `AppChangelogScreen`, & `ReaderScreen`).
+- **Auto-Update:** `app/src/main/java/com/example/update/` (Retrofit + Moshi Codegen dengan `@Keep`, `OkHttp` privat, `PackageInstaller.Session`, verifikasi wajib `SHA-256` & tanda tangan APK).
 
 ---
 
