@@ -7,11 +7,11 @@ Terima kasih sudah tertarik ikut mengembangkan **Mass PDF**! Kontribusi dalam be
 ## Arsitektur Singkat Proyek
 
 Sebelum mengubah kode, kenali struktur utama Mass PDF:
-- **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, arsitektur Single-Activity (`MainActivity`), tampilan *edge-to-edge* & *adaptive layout*.
-- **Mesin PDF & Thumbnail:** `app/src/main/java/com/example/pdf/` (`PdfRenderEngine` berbasis `PdfRenderer` + `Mutex`, `PdfTextSearchEngine` + `PdfBoxSupport`, `PdfPrintHelper`, `PdfValidator`, `ThumbnailCacheManager`).
-- **Penyimpanan & Pemindai:** `app/src/main/java/com/example/data/` (Room Database `reading_history`/`bookmarks`/`cached_pdfs`, DataStore Preferences, `PdfFileScanner`/`PdfFileRenamer`/`PdfFileDeleter`, `IntentPdfImporter` ke `saved_pdfs`, `FileProvider`).
-- **Antarmuka & ViewModel:** `app/src/main/java/com/example/ui/` (3 tab utama *Pustaka, Cari, Bookmark*, `RecentScreen`, `SettingsScreen`, `DeviceBrandGuidesScreen`, `AppChangelogScreen`, & `ReaderScreen`).
-- **Auto-Update:** `app/src/main/java/com/example/update/` (Retrofit + Moshi Codegen dengan `@Keep`, `OkHttp` privat, `PackageInstaller.Session`, verifikasi wajib `SHA-256` & tanda tangan APK).
+- **Bahasa, UI & Navigasi:** 100% Kotlin, Jetpack Compose Material 3, `AppContainer` DI, *Navigation Compose* (`MassPdfRoute`), *edge-to-edge* & *adaptive layout*.
+- **Mesin PDF & Thumbnail:** `app/src/main/java/com/massbim/masspdf/pdf/` (`PdfRenderEngine` berbasis `PdfRenderer` + `Mutex`, `PdfTextSearchEngine` + `PdfBoxSupport`, `PdfPrintHelper`, `PdfValidator`, `ThumbnailCacheManager`).
+- **Penyimpanan & Pemindai:** `app/src/main/java/com/massbim/masspdf/data/` (Room Database `reading_history`/`bookmarks`/`cached_pdfs` + migrasi & skema `app/schemas/`, DataStore Preferences, `PdfFileScanner`/`PdfFileRenamer`/`PdfFileDeleter`, `IntentPdfImporter` ke `saved_pdfs`, `FileProvider`).
+- **Antarmuka & ViewModel:** `app/src/main/java/com/massbim/masspdf/ui/` (3 tab utama *Pustaka, Cari, Bookmark*, `RecentScreen`, `SettingsScreen`, `DeviceBrandGuidesScreen`, `AppChangelogScreen`, `ReaderScreen`, & `MainViewModel`/`ReaderViewModel`).
+- **Auto-Update:** `app/src/main/java/com/massbim/masspdf/update/` (Retrofit + Moshi Codegen dengan `@Keep`, `OkHttp` privat, `ReleaseNotesParser`, `ApkIntegrityVerifier`, `PackageInstaller.Session`, `UpdateInstallReceiver`).
 
 ---
 
@@ -33,17 +33,17 @@ Sebelum mengubah kode, kenali struktur utama Mass PDF:
 
 3. **Siapkan Lingkungan Build**
    - Pastikan **JDK 17** dan **Android SDK 35** (`minSdk = 26`, `targetSdk = 35`) sudah terpasang di Android Studio atau terminal.
-   - Uji build debug dan unit test sebelum mengajukan perubahan:
+   - Uji format kode, analisis statis, build debug, dan unit test sebelum mengajukan perubahan:
      ```bash
+     ./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest
      ./gradlew assembleDebug
-     ./gradlew :app:testDebugUnitTest
      ```
 
 4. **Aturan Penting Saat Mengubah Kode**
-   - Gunakan Bahasa Indonesia yang hangat dan ramah pemula untuk teks UI, dialog, dan pesan kesalahan.
+   - Sediakan teks UI secara dwibahasa pada `res/values/strings.xml` (Indonesia) dan `res/values-en/strings.xml` (Inggris) dengan kunci yang identik.
    - Jangan menyertakan berkas *keystore* (`.jks` / `.keystore`), `.env`, atau kunci rahasia apa pun.
    - **Jangan menaikkan `versionName` atau `versionCode`** di `app/build.gradle.kts` dalam Pull Request (penentuan versi rilis dikelola khusus oleh pengelola saat siap menerbitkan APK).
-   - Pastikan seluruh kode baru menjaga aksesibilitas (`contentDescription`, target sentuh minimal `48.dp`) dan kompatibilitas R8/ProGuard.
+   - Pastikan seluruh kode baru menjaga aksesibilitas (`contentDescription`, target sentuh minimal `48.dp`), panjang file di bawah 500 baris, dan kompatibilitas R8/ProGuard.
 
 5. **Ajukan Pull Request**
    - Push branch ke repositori fork Anda lalu buka **Pull Request** ke branch `main` di `bimofakot/mass-pdf`.

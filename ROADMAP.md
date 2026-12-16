@@ -19,7 +19,15 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ---
 
-## Riwayat Rilis & Pencapaian (v1.0.0 – v1.3.2)
+## Riwayat Rilis & Pencapaian (v1.0.0 – v1.4.0)
+
+### [x] v1.4.0 [Minor] — Dukungan Bahasa Inggris, Arsitektur Modern, & Standar Kualitas Industri *(Selesai)*
+- [x] Menyelaraskan seluruh kode sumber dan pengujian ke paket resmi `com.massbim.masspdf` dengan *manual dependency injection* (`AppContainer`, `ViewModelFactories`, `DispatcherProvider`).
+- [x] Mengalihkan perutean layar ke **Navigation Compose** *type-safe* (`MassPdfRoute`) dengan dukungan *Predictive Back* Android 14+ serta memecah file berukuran besar menjadi modul di bawah 500 baris.
+- [x] Menambahkan lokalisasi **Bahasa Inggris** (`values-en/strings.xml`) berparitas 100% dan konfigurasi bahasa per aplikasi (`locales_config.xml`).
+- [x] Mengaktifkan ekspor skema Room (`exportSchema = true`, `2.json`) + uji migrasi v1→v2, `ktlintCheck`, `detekt` (`maxIssues: 0`), `lintDebug`, pengujian `MockWebServer` + **Compose UI**, serta workflow GitHub Actions CI, Dependabot, dan `CODEOWNERS`.
+
+---
 
 ### [x] v1.3.2 [Patch] — Perbaikan Validasi Stream, Ganti Nama Scoped Storage, Thumbnail, & Isolasi Ruang Baca *(Selesai)*
 - [x] Menambahkan *fallback* `DocumentsContract` dan `MediaStore` (`DISPLAY_NAME`) pada `PdfFileRenamer` serta deduplikasi bookmark saat perubahan `docKey` di `renameDocumentEntries`.
@@ -152,4 +160,4 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ## Rencana Pengembangan Berikutnya
 
-*Seluruh target peta jalan hingga **`v1.3.2`** telah selesai dikerjakan dan diverifikasi. Fitur tambahan untuk **`v1.4.0`** dapat ditambahkan di sini sesuai kebutuhan pengguna.*
+*Seluruh target peta jalan hingga **`v1.4.0`** telah selesai dikerjakan dan diverifikasi. Fitur tambahan untuk **`v1.5.0`** dapat ditambahkan di sini sesuai kebutuhan pengguna.*

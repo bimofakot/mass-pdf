@@ -35,7 +35,7 @@ body:
     attributes:
       label: "Versi Mass PDF"
       description: "Bisa dilihat di halaman Pengaturan bagian bawah."
-      placeholder: "Contoh: 1.3.2"
+      placeholder: "Contoh: 1.4.0"
     validations:
       required: true
 

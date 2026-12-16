@@ -1,0 +1,500 @@
+<resources>
+    <!-- Identity & Primary Navigation -->
+    <string name="app_name">Mass PDF</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_bookmarks">Bookmarks</string>
+    <string name="tab_settings">Settings</string>
+    <string name="rail_settings_label">Settings</string>
+    <string name="open_settings_cd">Open Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_open">Open</string>
+    <string name="action_close">Close</string>
+    <string name="action_done">Done</string>
+    <string name="action_understood">Got it</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_later">Later</string>
+    <string name="action_reset">Reset</string>
+    <string name="state_active">Active</string>
+    <string name="state_custom">Custom</string>
+
+    <!-- Model Labels & Enums -->
+    <string name="sort_newest">Newest</string>
+    <string name="sort_name_asc">Name A-Z</string>
+    <string name="sort_size_desc">Largest Size</string>
+    <string name="view_mode_list">List</string>
+    <string name="view_mode_grid">Cover Grid</string>
+    <string name="source_all">All</string>
+    <string name="source_whatsapp">WhatsApp</string>
+    <string name="source_telegram">Telegram</string>
+    <string name="source_downloads">Downloads</string>
+    <string name="source_documents">Documents</string>
+    <string name="source_other">Other Folders</string>
+    <string name="quick_filter_whatsapp">WhatsApp</string>
+    <string name="quick_filter_today">Today</string>
+    <string name="quick_filter_large">&gt; 5 MB</string>
+    <string name="theme_system">Follow System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="reader_theme_light">Light</string>
+    <string name="reader_theme_sepia">Warm Sepia</string>
+    <string name="reader_theme_night">Night Mode</string>
+    <string name="reader_theme_sepia_short">Sepia</string>
+    <string name="reader_theme_night_short">Night</string>
+    <string name="scroll_mode_vertical">Vertical Scroll</string>
+    <string name="scroll_mode_horizontal">Horizontal Swipe</string>
+    <string name="scroll_mode_vertical_short">Scroll</string>
+    <string name="scroll_mode_horizontal_short">Swipe</string>
+
+    <!-- Canonical Folder Labels -->
+    <string name="folder_label_whatsapp">WhatsApp</string>
+    <string name="folder_label_telegram">Telegram</string>
+    <string name="folder_label_downloads">Downloads</string>
+    <string name="folder_label_documents">Documents</string>
+    <string name="folder_label_sd_card">SD Card</string>
+    <string name="folder_label_saved">Saved</string>
+    <string name="folder_label_picked">Selected</string>
+    <string name="folder_label_web_link">Web Link</string>
+    <string name="folder_label_sample">Sample</string>
+    <string name="folder_label_storage">Storage</string>
+    <string name="folder_label_bookmark">Bookmarks</string>
+
+    <!-- App Overlays & Dialogs -->
+    <string name="overlay_downloading_update">Downloading &amp; verifying APK update…</string>
+    <string name="dialog_doc_info_title">Document Info</string>
+    <string name="dialog_unknown_sources_title">Allow Update Installation</string>
+    <string name="dialog_unknown_sources_body">To update Mass PDF to version %1$s, turn on \'Allow from this source\' on the next settings screen.\n\nOnce enabled and you return here, the download will start automatically.</string>
+    <string name="dialog_unknown_sources_confirm">Open Settings</string>
+    <string name="update_available_title">Update Available</string>
+    <string name="update_version_transition">v%1$s → %2$s</string>
+    <string name="update_version_transition_with_size">v%1$s → %2$s • %3$s</string>
+    <string name="update_notes_heading">What\'s new in this version:</string>
+    <string name="update_now_button">Update Now</string>
+    <string name="update_security_notice">Android/Play Protect scanning when installing an APK update is normal. Samsung users: temporarily turn off Auto Blocker if installation is blocked.</string>
+
+    <!-- PDF Library (LibraryScreen) -->
+    <string name="library_title">PDF Library</string>
+    <string name="library_doc_count">%1$d documents available offline</string>
+    <string name="library_switch_to_grid_cd">Switch to Cover Grid view</string>
+    <string name="library_switch_to_list_cd">Switch to List view</string>
+    <string name="library_sort_cd">Sort documents</string>
+    <string name="library_refresh_cd">Rescan PDF folders</string>
+    <string name="all_files_card_title">Allow All Files Access</string>
+    <string name="all_files_card_body">Lets Mass PDF automatically index PDFs across WhatsApp, Telegram, Downloads, Documents, and SD cards.</string>
+    <string name="all_files_card_btn_android11">Open Permission Settings</string>
+    <string name="all_files_card_btn_legacy">Allow Scanning</string>
+    <string name="recent_section_title">Recently Read</string>
+    <string name="recent_see_all">See All</string>
+    <string name="library_all_docs_heading">All Documents</string>
+    <string name="library_filtered_docs_heading">Documents • %1$s</string>
+    <string name="empty_library_illustration_cd">No PDF files illustration</string>
+    <string name="empty_library_title_all">No PDF documents detected</string>
+    <string name="empty_library_title_filtered">No PDFs in %1$s</string>
+    <string name="empty_library_body_all">Mass PDF automatically scans device storage and SD cards. You can also open PDFs directly from WhatsApp, Telegram, or your browser.</string>
+    <string name="empty_library_body_filtered">Try selecting \'All\' or pull down to refresh the document list.</string>
+    <string name="empty_library_reset_filter">Show All Documents</string>
+
+    <!-- Search Documents (SearchScreen) -->
+    <string name="search_screen_title">Search Documents</string>
+    <string name="search_screen_subtitle">Quickly filter by file name or folder</string>
+    <string name="search_placeholder">Type a PDF file name…</string>
+    <string name="search_clear_input_cd">Clear search query</string>
+    <string name="search_recent_title">Recent Searches</string>
+    <string name="search_recent_clear_all">Clear All</string>
+    <string name="search_recent_remove_cd">Remove %1$s from history</string>
+    <string name="search_results_all_count">All Documents (%1$d)</string>
+    <string name="search_results_found_count">%1$d results found</string>
+    <string name="search_empty_title">No matching documents</string>
+    <string name="search_empty_body">Try another keyword or clear active quick filters.</string>
+
+    <!-- Bookmarks (BookmarksScreen) -->
+    <string name="bookmarks_title">Page Bookmarks</string>
+    <string name="bookmarks_subtitle">Tap to jump to a page or add important notes</string>
+    <string name="bookmarks_empty_title">No bookmarks saved yet</string>
+    <string name="bookmarks_empty_body">While reading, tap the Bookmark icon at the top to mark a page &amp; add notes.</string>
+    <string name="bookmarks_page_summary">Page %1$d of %2$d • %3$s</string>
+    <string name="bookmarks_edit_note_cd">Add or edit bookmark note</string>
+    <string name="bookmarks_delete_cd">Delete bookmark</string>
+
+    <!-- Recently Read (RecentScreen) -->
+    <string name="recent_back_cd">Back to Library</string>
+    <string name="recent_subtitle_empty">Resume reading right from your last page</string>
+    <string name="recent_subtitle_count">%1$d documents in reading history</string>
+    <string name="recent_clear_button">Clear</string>
+    <string name="recent_empty_title">No reading history yet</string>
+    <string name="recent_empty_body">Every PDF you open is saved here along with your last read page.</string>
+    <string name="recent_remove_item_cd">Remove %1$s from history</string>
+    <string name="recent_clear_dialog_title">Clear Reading History?</string>
+    <string name="recent_clear_dialog_body">All entries in \'Recently Read\' will be cleared. Your original PDF files on device storage remain safe and untouched.</string>
+    <string name="recent_clear_dialog_confirm">Clear History</string>
+
+    <!-- Settings & Changelog -->
+    <string name="settings_subtitle">Customize appearance, default handler, cache, and updates</string>
+    <string name="settings_theme_title">App Theme</string>
+    <string name="settings_cache_title">Storage &amp; Cache</string>
+    <string name="settings_cache_thumbnails">Cover Thumbnails</string>
+    <string name="settings_cache_temp_share">Temporary Share Copies</string>
+    <string name="settings_cache_updates">Leftover Update Files</string>
+    <string name="settings_cache_total">Total Temporary Cache</string>
+    <string name="clear_cache">Clear Cache</string>
+    <string name="settings_app_icon_cd">Mass PDF icon</string>
+    <string name="settings_version_subtitle">Version %1$s • Offline &amp; Lightweight</string>
+    <string name="settings_package_id">Package: %1$s</string>
+    <string name="settings_downloading_update">Downloading…</string>
+    <string name="settings_checking_update">Checking for Updates…</string>
+    <string name="check_updates">Check for Updates</string>
+    <string name="changelog_title">Changelog</string>
+    <string name="changelog_back_cd">Back to Settings</string>
+    <string name="changelog_subtitle">Summary of new features &amp; improvements (offline)</string>
+    <string name="changelog_installed_badge">Installed</string>
+
+    <!-- Device Brand Setup Guides -->
+    <string name="settings_brand_guides_title">Device Brand Setup Guides</string>
+    <string name="settings_brand_guides_desc">Practical steps for Default PDF, All Files permission, &amp; APK updates on Samsung, Xiaomi, OPPO, and Vivo.</string>
+    <string name="settings_brand_guides_button">Open Brand Guides</string>
+    <string name="brand_guides_title">Device Brand Guides</string>
+    <string name="brand_guides_subtitle">Device-specific steps for Samsung, Xiaomi, OPPO, &amp; Vivo</string>
+    <string name="brand_guides_detected_badge">Your Device</string>
+    <string name="brand_guides_quick_actions_title">System Settings Shortcuts</string>
+    <string name="brand_guides_quick_actions_desc">Use these shortcuts to jump directly to Mass PDF system settings:</string>
+    <string name="brand_guides_open_app_info">Open App Info</string>
+    <string name="brand_guides_open_all_files">All Files Permission</string>
+    <string name="brand_guides_section_default_pdf">1. Default PDF Viewer</string>
+    <string name="brand_guides_section_all_files">2. All Files Access Permission</string>
+    <string name="brand_guides_section_apk_update">3. APK Updates from GitHub</string>
+
+    <string name="brand_samsung_name">Samsung (One UI)</string>
+    <string name="brand_samsung_default_pdf">Open Settings → Apps → Choose default apps → Opening links / PDF → pick Mass PDF. If PDFs open directly in Samsung Notes/Drive, open that app\'s App Info → Set as default → Clear defaults.</string>
+    <string name="brand_samsung_all_files">Open Settings → Apps → three dots (⋮) at top right → Special access → All files access → turn on Mass PDF.</string>
+    <string name="brand_samsung_apk_update">If an APK update is blocked by Samsung Auto Blocker, open Settings → Security and privacy → Auto Blocker → turn it off briefly while updating, then turn it back on.</string>
+
+    <string name="brand_xiaomi_name">Xiaomi / Redmi / POCO (HyperOS &amp; MIUI)</string>
+    <string name="brand_xiaomi_default_pdf">Open Settings → Apps → Manage apps → tap three dots (⋮) → Other settings → Default apps → choose Mass PDF when opening PDFs. If Mi Browser/WPS still opens automatically, open Mi Browser App Info → Clear defaults.</string>
+    <string name="brand_xiaomi_all_files">Open Settings → Apps → Manage apps → Mass PDF → Permissions → All files access → Allow. If a 10-second warning prompt appears, check the box and tap OK.</string>
+    <string name="brand_xiaomi_apk_update">When installing an update APK, enable \'Allow from this source\' and wait out the HyperOS/MIUI 10-second security countdown before tapping OK. All updates are SHA-256 verified.</string>
+
+    <string name="brand_oppo_name">OPPO &amp; realme (ColorOS / realme UI)</string>
+    <string name="brand_oppo_default_pdf">Open Settings → Apps → Default apps → reopen a PDF from Files or WhatsApp, select Mass PDF, and tap \'Always\'.</string>
+    <string name="brand_oppo_all_files">Open Settings → Apps → Special app access → All files access → find Mass PDF and enable it so WhatsApp &amp; Downloads scan automatically.</string>
+    <string name="brand_oppo_apk_update">Allow installing apps from unknown sources for Mass PDF. If ColorOS security scan prompts, tap \'Install anyway\' or proceed with standard installation.</string>
+
+    <string name="brand_vivo_name">Vivo &amp; iQOO (Funtouch OS)</string>
+    <string name="brand_vivo_default_pdf">Open Settings → Apps → Default apps → or open the built-in PDF viewer (WPS/Browser) App Info → Open by default → Clear default preferences.</string>
+    <string name="brand_vivo_all_files">Open Settings → Apps → Special app access → All files access → switch on access for Mass PDF.</string>
+    <string name="brand_vivo_apk_update">Once the update APK finishes downloading, allow Mass PDF under \'Install unknown apps\' in Funtouch OS security settings and confirm.</string>
+
+    <!-- Document Cards & Action Dialogs -->
+    <string name="pdf_thumb_cd">First page preview</string>
+    <string name="pdf_cover_cd">Cover of %1$s</string>
+    <string name="default_pdf_already_cd">Already default</string>
+    <string name="default_pdf_active_title">Default PDF Viewer Active</string>
+    <string name="default_pdf_active_desc">All PDF files open automatically and quickly in Mass PDF.</string>
+    <string name="default_pdf_title">Set as Default PDF Viewer</string>
+    <string name="default_pdf_not_set_desc">When the system chooser appears, select Mass PDF and tap \'Always\' so PDFs from WhatsApp open directly here.</string>
+    <string name="default_pdf_set_now">Set Now</string>
+    <string name="default_pdf_locked_title">PDFs are currently locked to %1$s. To switch:</string>
+    <string name="default_pdf_locked_steps">1. Tap \'Open App Info\' below.\n2. Open \'Open by default\' and tap \'Clear defaults\'.</string>
+    <string name="default_pdf_open_app_info">Open %1$s Info</string>
+    <string name="page_count_short">%1$d pg</string>
+    <string name="page_progress_short">Pg %1$d/%2$d</string>
+    <string name="page_progress_spaced">Pg %1$d / %2$d</string>
+    <string name="card_more_options_cd">More options for %1$s</string>
+    <string name="menu_open_doc">Open Document</string>
+    <string name="menu_share">Share</string>
+    <string name="share_pdf">Share PDF</string>
+    <string name="menu_rename">Rename</string>
+    <string name="menu_detail_info">Details</string>
+    <string name="menu_delete_permanent">Delete Permanently</string>
+    <string name="rename_dialog_title">Rename File</string>
+    <string name="rename_dialog_desc">Enter a new name for this PDF document. The .pdf extension is added automatically.</string>
+    <string name="rename_dialog_label">Document name</string>
+    <string name="rename_dialog_suffix">.pdf</string>
+    <string name="rename_dialog_empty_error">File name cannot be empty.</string>
+    <string name="info_label_filename">File Name</string>
+    <string name="info_label_folder">Folder Category</string>
+    <string name="info_label_size">File Size</string>
+    <string name="info_label_size_short">Size</string>
+    <string name="info_label_page_count">Page Count</string>
+    <string name="info_value_pages_count">%1$d pages</string>
+    <string name="info_value_unindexed">Not indexed yet</string>
+    <string name="info_value_unknown">Unknown</string>
+    <string name="info_label_modified">Last Modified</string>
+    <string name="info_label_progress">Reading Progress</string>
+    <string name="info_value_progress">Page %1$d of %2$d</string>
+    <string name="info_label_full_path">Full Storage Path</string>
+    <string name="info_label_folder_path">Folder Location:</string>
+    <string name="delete_dialog_title">Delete File Permanently?</string>
+    <string name="delete_dialog_warning">Warning: The original PDF file on device storage will be permanently deleted and cannot be recovered.</string>
+
+    <!-- Default Sample PDF -->
+    <string name="sample_pdf_title">Mass PDF — Sample Document</string>
+    <string name="sample_pdf_line1">When the app chooser appears, select Mass PDF and tap \'Always\'.</string>
+    <string name="sample_pdf_line2">After that, PDFs from WhatsApp or Downloads open here automatically.</string>
+
+    <!-- Reader Workspace -->
+    <string name="reader_opening_title">Opening %1$s…</string>
+    <string name="reader_locked_title">Locked Document</string>
+    <string name="reader_locked_desc">Enter the password to read %1$s.</string>
+    <string name="reader_error_title">Cannot Open Document</string>
+    <string name="reader_back_home">Back to Home</string>
+    <string name="reader_page_cd">Page %1$d</string>
+    <string name="reader_page_load_failed">Failed to load page %1$d</string>
+    <string name="reader_page_loading">Loading page %1$d…</string>
+    <string name="reader_close_cd">Close PDF reader</string>
+    <string name="reader_search_in_pdf_cd">Search text in PDF</string>
+    <string name="reader_bookmark_edit_cd">Edit bookmark or note</string>
+    <string name="reader_bookmark_add_cd">Bookmark page with note</string>
+    <string name="reader_overflow_cd">Reader options menu</string>
+    <string name="reader_menu_search_text">Search Text in PDF</string>
+    <string name="reader_menu_keep_screen_on">Keep Screen On</string>
+    <string name="reader_menu_lock_rotation">Lock Screen Rotation</string>
+    <string name="reader_menu_auto_crop">Auto-Crop White Margins</string>
+    <string name="reader_menu_brightness">Reading Brightness</string>
+    <string name="reader_menu_print">Print PDF</string>
+    <string name="reader_zoom_out_cd">Zoom out</string>
+    <string name="reader_zoom_in_cd">Zoom in</string>
+    <string name="reader_zoom_percent">%1$d%%</string>
+    <string name="reader_scroll_mode_cd">Switch scroll mode</string>
+
+    <!-- In-PDF Text Search Bar -->
+    <string name="reader_search_close_cd">Close text search</string>
+    <string name="reader_search_placeholder">Search words inside PDF…</string>
+    <string name="reader_search_clear_cd">Clear search text</string>
+    <string name="reader_search_submit_cd">Search text</string>
+    <string name="reader_search_hint">Type a keyword and press search to scan all PDF pages.</string>
+    <string name="reader_search_progress">Scanning page %1$d / %2$d • %3$d hits</string>
+    <string name="reader_search_no_matches">No matches for \"%1$s\" in this document.</string>
+    <string name="reader_search_match_summary">%1$d / %2$d matches (%3$d pg.)</string>
+    <string name="reader_search_prev_cd">Previous match</string>
+    <string name="reader_search_next_cd">Next match</string>
+    <string name="reader_search_hide_list_cd">Hide match snippets</string>
+    <string name="reader_search_show_list_cd">Show match snippets</string>
+    <string name="reader_search_page_badge">Pg %1$d</string>
+
+    <!-- Reader Dialogs -->
+    <string name="jump_dialog_title">Jump to Page</string>
+    <string name="jump_dialog_total">This document has %1$d pages.</string>
+    <string name="jump_dialog_label">Page number</string>
+    <string name="jump_dialog_range_error">Enter a number between 1 and %1$d</string>
+    <string name="brightness_dialog_title">Reader Screen Brightness</string>
+    <string name="brightness_system_desc">Following device system brightness.</string>
+    <string name="brightness_custom_desc">Custom reader brightness: %1$d%%</string>
+    <string name="brightness_min_label">Dim (5%)</string>
+    <string name="brightness_max_label">Bright (100%)</string>
+    <string name="brightness_reset_button">Restore System Brightness</string>
+    <string name="bookmark_dialog_edit_title">Edit Bookmark Note</string>
+    <string name="bookmark_dialog_add_title">Save Bookmark</string>
+    <string name="bookmark_dialog_meta">%1$s • Page %2$d of %3$d</string>
+    <string name="bookmark_dialog_note_label">Short note (optional)</string>
+    <string name="bookmark_dialog_note_placeholder">E.g. Chapter 2 summary or invoice number</string>
+    <string name="bookmark_dialog_char_count">%1$d/%2$d characters</string>
+    <string name="bookmark_dialog_delete_button">Delete Bookmark for This Page</string>
+    <string name="password_dialog_title">Password-Protected PDF</string>
+    <string name="password_dialog_desc">Enter the password to open \"%1$s\".</string>
+    <string name="password_dialog_label">PDF password</string>
+    <string name="password_dialog_incorrect">Incorrect password. Please check and try again.</string>
+    <string name="password_dialog_hide_cd">Hide password</string>
+    <string name="password_dialog_show_cd">Show password</string>
+
+    <!-- Validation, Errors & Feedback -->
+    <string name="error_pdf_not_found">PDF file was not found or has been moved.</string>
+    <string name="error_pdf_empty">This PDF file is empty (0 bytes) and cannot be opened.</string>
+    <string name="error_pdf_invalid_format">Invalid file format. Make sure this is an undamaged PDF document.</string>
+    <string name="error_pdf_read_failed">Failed to read PDF file. It may be corrupted or inaccessible.</string>
+    <string name="error_pdf_invalid_or_corrupt">This file is not a valid PDF document or is corrupted.</string>
+    <string name="error_pdf_no_read_permission">Permission to read this file was not granted.</string>
+    <string name="error_pdf_security_denied">System denied access permission to this PDF file.</string>
+    <string name="error_pdf_cannot_open_reselect">Unable to open this PDF file. Please select it again.</string>
+
+    <string name="error_pdf_source_unreadable">PDF document source could not be accessed.</string>
+    <string name="error_pdf_decrypt_failed">Failed to unlock encrypted PDF with that password.</string>
+    <string name="error_pdf_decrypt_oom">Not enough device memory to decrypt this PDF.</string>
+    <string name="error_pdf_cannot_decrypt">This encrypted PDF document could not be decrypted.</string>
+
+    <string name="error_print_reader_not_ready">Reader screen is not ready to print yet.</string>
+    <string name="error_print_doc_not_ready">PDF document is not ready to print yet.</string>
+    <string name="error_print_service_unavailable">Android Print service is unavailable on this device.</string>
+    <string name="error_print_dialog_failed">Failed to open the system print dialog.</string>
+    <string name="print_default_job_name">PDF Document</string>
+    <string name="error_print_destination_missing">Print destination is unavailable.</string>
+    <string name="error_print_doc_unreadable">PDF file could not be read for printing.</string>
+    <string name="error_print_oom">Not enough device memory to print this document.</string>
+    <string name="error_print_write_failed">An error occurred while preparing the document for printing.</string>
+
+    <string name="error_search_oom">Device memory ran low while scanning PDF text.</string>
+    <string name="error_search_failed">Failed to search text inside this PDF document.</string>
+    <string name="search_match_page_fallback">Match on page %1$d</string>
+
+    <string name="error_open_source_missing">PDF document source was not found.</string>
+    <string name="error_open_read_failed">Failed to read PDF document.</string>
+    <string name="error_open_access_unavailable">Cannot access the PDF file. Make sure it still exists.</string>
+    <string name="error_open_empty_pages">This PDF document contains no pages.</string>
+    <string name="error_open_corrupt_or_unsupported">Cannot open PDF because it is corrupted or unsupported.</string>
+    <string name="error_open_oom">Not enough device memory to open this PDF document.</string>
+    <string name="error_open_generic">Something went wrong while opening this PDF document.</string>
+
+    <string name="error_import_http_cleartext">Unencrypted HTTP links are blocked for security. Use an HTTPS link.</string>
+    <string name="error_import_unknown_scheme">Unsupported link or file source.</string>
+    <string name="error_import_unsafe_filename">Invalid or unsafe file name.</string>
+    <string name="error_import_sender_unreadable">Cannot read PDF file from the sending app.</string>
+    <string name="error_import_save_failed">Failed to save PDF file into app storage.</string>
+    <string name="error_import_size_limit">PDF file exceeds the %1$d MB limit.</string>
+    <string name="error_import_sender_permission">File access permission from the sending app was denied.</string>
+    <string name="error_import_copy_failed">Failed to copy PDF file. Make sure it has not been deleted.</string>
+    <string name="error_import_invalid_url_name">Invalid PDF link file name.</string>
+    <string name="error_import_http_code">Failed to download PDF from web link (HTTP %1$d).</string>
+    <string name="error_import_redirect_http">Redirect to an unencrypted HTTP URL was blocked for security.</string>
+    <string name="error_import_empty_web_body">Web link returned an empty PDF response.</string>
+    <string name="error_import_download_save_failed">Failed to save downloaded PDF file.</string>
+    <string name="error_import_network">Unable to download PDF. Check your internet connection and try again.</string>
+
+    <string name="error_rename_empty">File name cannot be empty.</string>
+    <string name="error_rename_invalid">Invalid file name.</string>
+    <string name="error_rename_source_missing">Original PDF file was not found in storage.</string>
+    <string name="error_rename_invalid_parent">Invalid parent storage folder.</string>
+    <string name="error_rename_unsafe_chars">File name contains unsafe characters.</string>
+    <string name="error_rename_exists">A file named \'%1$s\' already exists in the same folder.</string>
+    <string name="error_rename_permission">Failed to rename file. Check storage permissions.</string>
+    <string name="error_rename_provider_unsupported">Document provider does not support renaming.</string>
+    <string name="error_rename_provider_denied">Permission to rename this document was denied.</string>
+    <string name="error_rename_provider_failed">Failed to rename document in this storage provider.</string>
+    <string name="error_rename_scoped_storage">Android restricts renaming files from other apps. Enable All Files Access in Settings.</string>
+    <string name="error_rename_mediastore_failed">Failed to rename document in MediaStore.</string>
+    <string name="error_rename_inaccessible">File location cannot be accessed for renaming.</string>
+
+    <string name="error_update_no_apk">Version %1$s is available, but no APK asset is attached to this release yet.</string>
+    <string name="error_update_untrusted_url">Update download URL is not from an official GitHub domain.</string>
+    <string name="error_update_missing_sha">Release %1$s does not include a SHA-256 security checksum.</string>
+    <string name="update_default_notes">Mass PDF %1$s brings stability, security, and performance improvements.</string>
+    <string name="error_update_rate_limit">GitHub rate limit reached (HTTP %1$d). Please try again in a few minutes.</string>
+    <string name="error_update_network">Unable to connect to GitHub. Check your internet connection and try again.</string>
+    <string name="error_update_generic_code">Unable to check for updates right now (HTTP %1$d).</string>
+    <string name="error_update_invalid_download_url">Download link is invalid or unencrypted.</string>
+    <string name="error_update_sha_aborted">SHA-256 security checksum is unavailable. Installation aborted.</string>
+    <string name="error_update_invalid_filename">Invalid update file name.</string>
+    <string name="error_update_download_http">Failed to download update file (HTTP %1$d).</string>
+    <string name="error_update_redirect_untrusted">Download redirect to an untrusted domain was blocked.</string>
+    <string name="error_update_empty_body">Server returned an empty update file.</string>
+    <string name="error_update_size_exceeded">Update file size exceeds the safety limit.</string>
+    <string name="error_update_download_interrupted">Update download failed or was interrupted. Please try again later.</string>
+    <string name="error_update_file_corrupt">Update file is empty or corrupted. Please try downloading again.</string>
+    <string name="error_update_sha_mismatch">SHA-256 security verification failed. The downloaded file may be corrupted.</string>
+    <string name="error_update_package_mismatch">APK package does not match official Mass PDF (%1$s).</string>
+    <string name="error_update_signature_mismatch">APK digital signature does not match the installed app.</string>
+
+    <string name="importing_preparing_pdf">Preparing PDF document…</string>
+    <string name="importing_downloading_link">Downloading PDF from link…</string>
+    <string name="importing_opening_pdf">Opening PDF document…</string>
+    <string name="error_picked_pdf_unreadable">Failed to read the selected PDF file.</string>
+    <string name="error_preparing_pdf">Something went wrong while preparing the PDF document.</string>
+    <string name="error_share_prepare_failed">Failed to prepare PDF file for sharing.</string>
+    <string name="msg_history_cleared">Reading history cleared successfully.</string>
+    <string name="msg_bookmark_note_updated">Bookmark note updated.</string>
+    <string name="msg_bookmark_note_deleted">Bookmark note deleted.</string>
+    <string name="msg_rename_success">File renamed to \'%1$s\'.</string>
+    <string name="msg_delete_success">File \'%1$s\' permanently deleted.</string>
+    <string name="msg_delete_failed">Failed to delete \'%1$s\'. Check storage permissions.</string>
+    <string name="msg_cache_cleared">Temporary cache cleared. Your PDF files remain safe.</string>
+    <string name="msg_already_default_pdf">Mass PDF is already your default PDF viewer.</string>
+    <string name="msg_chooser_open_failed">Unable to open the app chooser dialog.</string>
+    <string name="msg_app_info_open_failed">Failed to open app info for %1$s.</string>
+    <string name="msg_update_up_to_date">Your Mass PDF app is up to date.</string>
+    <string name="msg_update_check_failed">Failed to check for updates. Please try again later.</string>
+    <string name="msg_unknown_sources_open_failed">Failed to open unknown app install settings.</string>
+    <string name="msg_downloading_version">Downloading update %1$s…</string>
+    <string name="error_installer_launch_failed">Update file is ready, but failed to launch Android package installer.</string>
+    <string name="error_update_download_generic">An error occurred while downloading the APK update.</string>
+
+    <string name="reader_feedback_scroll_mode">Reading mode: %1$s</string>
+    <string name="reader_feedback_autocrop_on">Auto-crop white margins enabled</string>
+    <string name="reader_feedback_autocrop_off">Auto-crop white margins disabled</string>
+    <string name="reader_feedback_keep_screen_on">Keep screen on enabled</string>
+    <string name="reader_feedback_keep_screen_off">Keep screen on disabled</string>
+    <string name="reader_feedback_rotation_locked">Screen rotation locked</string>
+    <string name="reader_feedback_rotation_unlocked">Screen rotation unlocked</string>
+    <string name="reader_feedback_bookmark_added">Page %1$d added to Bookmarks</string>
+    <string name="reader_feedback_bookmark_removed">Bookmark on page %1$d removed</string>
+    <string name="reader_feedback_bookmark_note_saved">Bookmark &amp; note for page %1$d saved</string>
+    <string name="reader_feedback_bookmark_saved">Bookmark for page %1$d saved</string>
+    <string name="reader_feedback_share_failed">Failed to share this PDF file.</string>
+    <string name="reader_feedback_search_not_ready">Document is not ready for searching yet.</string>
+
+    <!-- Offline Changelog Catalog -->
+    <string name="changelog_1_4_0_title">Industry-Standard Architecture, Type-Safe Navigation, &amp; Bilingual ID/EN</string>
+    <string name="changelog_1_4_0_h1">Full migration to the com.massbim.masspdf namespace with a structured DI container, type-safe Navigation Compose, Predictive Back support, and Baseline Profile runtime optimization.</string>
+    <string name="changelog_1_4_0_h2">Complete Indonesian and English localization supporting Android Per-App Language settings.</string>
+    <string name="changelog_1_4_0_h3">Refactored large modules into concise ktlint/Detekt-clean files, enabled exported Room schema verification, and tightened FileProvider path exposure.</string>
+    <string name="changelog_1_4_0_h4">Added unit, Room migration, MockWebServer update, and Compose UI verification tests alongside GitHub CI automation.</string>
+
+    <string name="changelog_1_3_2_title">Scoped Storage Rename, Thumbnail Recovery, &amp; Reader Isolation</string>
+    <string name="changelog_1_3_2_h1">Added DocumentsContract and MediaStore fallbacks for renaming files without All Files Access and prevented duplicate bookmarks on docKey changes.</string>
+    <string name="changelog_1_3_2_h2">Hardened PDF header validation for chunked streams and added atomic writes plus self-healing for corrupted thumbnail cache files.</string>
+    <string name="changelog_1_3_2_h3">Isolated per-document reader dialogs and scroll positions across rotation, prevented keyboard pop-up during search rotation, and closed print descriptors safely.</string>
+    <string name="changelog_1_3_2_h4">Downloaded APK updates to staged temp files first and validated release tag formatting before loading release notes.</string>
+
+    <string name="changelog_1_3_1_title">Reader Stability, Permanent Delete Accuracy, &amp; Sync Fixes</string>
+    <string name="changelog_1_3_1_h1">Improved Scoped Storage permanent deletion accuracy and index reconciliation for recent history and bookmarks.</string>
+    <string name="changelog_1_3_1_h2">Preserved active page across Vertical ↔ Horizontal mode switches and kept text search and password dialogs intact during rotation.</string>
+    <string name="changelog_1_3_1_h3" formatted="false">Ensured reading progress saves reliably on fast exit and fixed 5%–100% brightness label display.</string>
+    <string name="changelog_1_3_1_h4">Secured PDF imports with staged temp files, blocked touches behind loading overlays, and skipped pending updates when already up to date.</string>
+
+    <string name="changelog_1_3_0_title">In-PDF Text Search, Passwords, Print, &amp; Device Brand Guides</string>
+    <string name="changelog_1_3_0_h1">Local in-PDF text search across all Android 8.0–16 devices with snippet lists, next/previous navigation, and direct page jumps.</string>
+    <string name="changelog_1_3_0_h2">Secure password input support for encrypted PDFs using native LoadParams on recent Android and session decryption on Android 8–14.</string>
+    <string name="changelog_1_3_0_h3">Direct PDF printing from the reader overflow menu via Android\'s native PrintManager.</string>
+    <string name="changelog_1_3_0_h4">Device-specific guides for Samsung (including Auto Blocker), Xiaomi/Redmi/POCO (HyperOS/MIUI), OPPO/realme, and Vivo/iQOO.</string>
+    <string name="changelog_1_3_0_h5">Centralized UI copy into string resources for consistent presentation across every screen.</string>
+
+    <string name="changelog_1_2_1_title">Reader Zoom Accuracy &amp; Gesture Polish</string>
+    <string name="changelog_1_2_1_h1">Fixed focal-point zooming during pinch gestures, double-taps, and - / 100% / + zoom buttons.</string>
+    <string name="changelog_1_2_1_h2">Eliminated sudden page jumps while zooming in both Vertical Scroll and Horizontal Swipe modes.</string>
+    <string name="changelog_1_2_1_h3">Refined touch slop separation and single-finger panning while zoomed in.</string>
+
+    <string name="changelog_1_2_0_title">Reader Overhaul, Warm Sepia, &amp; Bookmark Notes</string>
+    <string name="changelog_1_2_0_h1">Cleaner reader top bar displaying full titles, a page jump pill, Bookmark (+ notes), and an overflow menu for advanced options.</string>
+    <string name="changelog_1_2_0_h2">Compact floating thumb bar with a fast page scrubber bubble, Zoom controls, quick theme switcher, and scroll mode toggle.</string>
+    <string name="changelog_1_2_0_h3">Added Warm Sepia theme with book-cream paper tones and espresso ink alongside Light and Night themes.</string>
+    <string name="changelog_1_2_0_h4">Added Auto-Crop White Margins, per-reader brightness slider, and landscape display cutout safety.</string>
+    <string name="changelog_1_2_0_h5">Support for writing and editing short notes on every page bookmark.</string>
+
+    <string name="changelog_1_1_1_title">Stuck Loading Fix &amp; Faster Folder Scanning</string>
+    <string name="changelog_1_1_1_h1">Resolved stuck loading indicators in both the Library and the PDF Reader.</string>
+    <string name="changelog_1_1_1_h2">Eliminated duplicate startup scans and skipped non-PDF media folders for faster discovery.</string>
+    <string name="changelog_1_1_1_h3">Guaranteed loading overlays terminate cleanly on memory pressure or network errors.</string>
+    <string name="changelog_1_1_1_h4">Prevented bookmark launches from overwriting reading history file sizes with 0 KB.</string>
+
+    <string name="changelog_1_1_0_title">3-Tab Navigation, Instant Search, &amp; Pro Library</string>
+    <string name="changelog_1_1_0_h1">Spacious 3-tab navigation (Library, Search, Bookmarks) on phones, switching automatically to a NavigationRail on tablets/foldables.</string>
+    <string name="changelog_1_1_0_h2">Moved Settings to a clean top-right gear action with BackHandler support.</string>
+    <string name="changelog_1_1_0_h3">Search tab auto-opens the keyboard, dismisses it on scroll, and adds quick filters and local search history.</string>
+    <string name="changelog_1_1_0_h4">Added Recently Read carousel plus a dedicated full-history screen without touching original PDFs.</string>
+    <string name="changelog_1_1_0_h5">Added List ↔ Cover Grid toggle, source filter chips, Pull-to-Refresh, and shimmer placeholders.</string>
+    <string name="changelog_1_1_0_h6">Added document overflow menu for Rename, Detailed Info, Share, and Permanent Delete with explicit confirmation.</string>
+    <string name="changelog_1_1_0_h7">Refreshed high-contrast Light and OLED Dark themes plus offline Changelog viewer.</string>
+
+    <string name="changelog_1_0_4_title">Streamlined In-App Updates</string>
+    <string name="changelog_1_0_4_h1">Switched APK installation to Android\'s native PackageInstaller session flow.</string>
+    <string name="changelog_1_0_4_h2">Filtered release notes cleanly to hide technical markdown and boilerplate.</string>
+    <string name="changelog_1_0_4_h3">Added clear guidance on built-in Android security checks during APK updates.</string>
+
+    <string name="changelog_1_0_3_title">Clean &amp; Informative Release Notes</string>
+    <string name="changelog_1_0_3_h1">Displayed installed-to-latest version comparison inside the update sheet.</string>
+    <string name="changelog_1_0_3_h2">Showed readable release summaries fetched cleanly for each version.</string>
+
+    <string name="changelog_1_0_2_title">Reliable GitHub Update Checks</string>
+    <string name="changelog_1_0_2_h1">Persisted latest release metadata locally across 304 Not Modified responses.</string>
+    <string name="changelog_1_0_2_h2">Added automatic GitHub web fallback if API requests are rate-limited.</string>
+    <string name="changelog_1_0_2_h3">Added clear loading overlays during APK download and SHA-256 verification.</string>
+
+    <string name="changelog_1_0_1_title">Full Storage Scan &amp; Low-RAM Optimization</string>
+    <string name="changelog_1_0_1_h1">Scanned WhatsApp, Telegram, Downloads, Documents, and removable SD cards automatically.</string>
+    <string name="changelog_1_0_1_h2">Strictly isolated temporary caches from permanently saved PDF documents.</string>
+    <string name="changelog_1_0_1_h3">Added Room cached_pdfs indexing and Low-RAM memory protections for 2–3 GB devices.</string>
+
+    <string name="changelog_1_0_0_title">Initial Mass PDF Release</string>
+    <string name="changelog_1_0_0_h1">Lightweight offline PDF reader powered by Android\'s native PdfRenderer.</string>
+    <string name="changelog_1_0_0_h2">Direct opening from WhatsApp/browsers, Night Reading mode, pinch-to-zoom, and page bookmarks.</string>
+    <string name="changelog_1_0_0_h3">Self-contained GitHub Releases updater with mandatory SHA-256 verification.</string>
+</resources>

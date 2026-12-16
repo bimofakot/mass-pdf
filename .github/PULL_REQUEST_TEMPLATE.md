@@ -11,6 +11,7 @@
 
 ## Daftar Periksa Pengujian
 - [ ] Proyek berhasil dikompilasi (`./gradlew assembleDebug`)
+- [ ] Pemeriksaan kualitas lulus (`./gradlew ktlintCheck detekt lintDebug`)
 - [ ] Pengujian unit berjalan tanpa error (`./gradlew :app:testDebugUnitTest`)
 - [ ] Tampilan diuji pada tema Terang dan Gelap (jika mengubah UI)
 - [ ] Tidak mengubah `versionName` / `versionCode` dan tidak menyertakan file sensitif (`.jks`, `.keystore`)

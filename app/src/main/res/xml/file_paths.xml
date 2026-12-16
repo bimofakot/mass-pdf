@@ -1,27 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path
+        name="saved_pdfs"
+        path="saved_pdfs/" />
     <cache-path
-        name="cache_root"
-        path="." />
-    <cache-path
-        name="imported_pdfs"
-        path="imported_pdfs/" />
+        name="shared_pdfs"
+        path="shared_pdfs/" />
     <cache-path
         name="sample_pdfs"
         path="sample/" />
     <cache-path
         name="updates"
         path="updates/" />
-    <files-path
-        name="files_root"
-        path="." />
-    <files-path
-        name="saved_pdfs"
-        path="saved_pdfs/" />
-    <external-path
-        name="external_files"
-        path="." />
-    <external-cache-path
-        name="external_cache"
-        path="." />
 </paths>

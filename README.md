@@ -20,7 +20,8 @@
     <a href="https://github.com/bimofakot/mass-pdf/releases/latest"><img src="https://img.shields.io/github/v/release/bimofakot/mass-pdf?label=Rilis&color=0F172A&style=for-the-badge" alt="Rilis Terbaru" /></a>
     <a href="https://github.com/bimofakot/mass-pdf/releases"><img src="https://img.shields.io/github/downloads/bimofakot/mass-pdf/total?label=Unduhan&color=1D4ED8&style=for-the-badge" alt="Total Unduhan" /></a>
     <a href="https://github.com/bimofakot/mass-pdf/stargazers"><img src="https://img.shields.io/github/stars/bimofakot/mass-pdf?label=Stars&color=F59E0B&style=for-the-badge" alt="GitHub Stars" /></a>
-    <a href="https://github.com/bimofakot/mass-pdf/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/bimofakot/mass-pdf/release.yml?branch=main&label=Build&style=for-the-badge" alt="Status Build" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/bimofakot/mass-pdf/ci.yml?branch=main&label=CI&style=for-the-badge" alt="Status CI" /></a>
+    <a href="https://github.com/bimofakot/mass-pdf/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/bimofakot/mass-pdf/release.yml?branch=main&label=Release&style=for-the-badge" alt="Status Rilis" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/Lisensi-GPLv3-15803D?style=for-the-badge" alt="Lisensi GNU GPLv3" /></a>
   </p>
 
@@ -127,34 +128,36 @@
   <img src=".github/assets/architecture.svg" width="100%" alt="Diagram Alur Data dan Arsitektur Mass PDF" />
 </div>
 
-* **Package ID:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`, kompatibel Android 8.0–16)
-* **Bahasa & UI:** 100% Kotlin, Jetpack Compose Material 3, Single-Activity, Edge-to-Edge, & *Display Cutout*
+* **Package ID & DI:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`, kompatibel Android 8.0–16) dengan `AppContainer` DI & `DispatcherProvider`
+* **Bahasa, UI & Navigasi:** 100% Kotlin, Jetpack Compose Material 3, dwibahasa **Indonesia & Inggris** (*Per-App Language*), Single-Activity, **Navigation Compose** *type-safe*, *Edge-to-Edge*, *Display Cutout*, & *Predictive Back*
 * **Mesin PDF & Pencarian:** Hybrid native `PdfRenderer` / `PdfRendererPreV` + pure-JVM `PdfBox-Android` (ekstraksi teks & dekripsi password lintas API 26–36) + `PrintManager`
-* **Penyimpanan & Jaringan:** Room Database (`cached_pdfs`, `reading_history`, `bookmarks`), Preferences DataStore, Retrofit, OkHttp, & Moshi Codegen
-* **Otomatisasi Build:** GitHub Actions (JDK 17, optimasi R8/ProGuard, penandatanganan rilis, & verifikasi `SHA-256`)
+* **Penyimpanan & Jaringan:** Room Database dengan ekspor skema & migrasi teruji (`cached_pdfs`, `reading_history`, `bookmarks`), Preferences DataStore, Retrofit, OkHttp, & Moshi Codegen
+* **Kualitas & Otomatisasi CI/CD:** GitHub Actions CI (`ktlintCheck`, `detekt`, `lintDebug`, unit/migrasi/`MockWebServer`/Compose UI test) + rilis otomatis R8/ProGuard & checksum `SHA-256`
 
 <details>
 <summary><strong>🗂️ Peta Struktur Paket Kode Sumber</strong></summary>
 <br />
-<pre><code>app/src/main/java/com/example/
+<pre><code>app/src/main/java/com/massbim/masspdf/
+├── MassPdfApplication.kt  # Inisialisasi AppContainer &amp; PDFBox
 ├── MainActivity.kt        # Entry point Single-Activity &amp; penanganan ACTION_VIEW
+├── di/                    # AppContainer, ViewModelFactories, DispatcherProvider
 ├── pdf/                   # PdfRenderEngine, PdfTextSearchEngine, PdfBoxSupport, PdfPrintHelper, PdfValidator, ThumbnailCacheManager
 ├── data/
 │   ├── files/             # Pemindai internal/SD Card, importer saved_pdfs, renamer/deleter, FileProvider, DefaultPdfHelper
-│   ├── local/             # Room Database, Entity &amp; DAO (riwayat, bookmark + catatan, indeks cached_pdfs)
+│   ├── local/             # Room Database (v2 + MIGRATION_1_2 + exported schema), Entity &amp; DAO
 │   └── prefs/             # DataStore Preferences (tema, preferensi baca, ETag, status pembaruan)
-├── ui/                    # Layar Compose (Pustaka, Cari, Bookmark, Terakhir, Pengaturan, Panduan Merek, Changelog, Reader) &amp; ViewModel
-└── update/                # GitHubUpdateApi (@Keep), AppUpdateManager (PackageInstaller.Session), UpdateInstallReceiver, validasi SHA-256 &amp; APK</code></pre>
+├── ui/                    # Navigation Compose (MassPdfRoute), layar Compose, ViewModel, &amp; komponen M3
+└── update/                # GitHubUpdateApi (@Keep), AppUpdateManager, ReleaseNotesParser, ApkIntegrityVerifier, UpdateInstallReceiver</code></pre>
 </details>
 
 <details>
 <summary><strong>🛠️ Kompilasi Manual &amp; Alur Rilis Otomatis</strong></summary>
 <br />
-<p><strong>Prasyarat:</strong> JDK 17 dan Android SDK 35 (<code>minSdk = 26</code>, <code>targetSdk = 35</code>, <code>compileSdk = 35</code>).</p>
+<p><strong>Prasyarat:</strong> JDK 17 dan Android SDK 35 (<code>minSdk = 26</code>, `targetSdk = 35`, `compileSdk = 35`).</p>
 <pre><code>git clone https://github.com/bimofakot/mass-pdf.git
 cd mass-pdf
-./gradlew assembleDebug
-./gradlew :app:testDebugUnitTest</code></pre>
+./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest
+./gradlew assembleDebug</code></pre>
 <p>Perintah <code>./gradlew assembleDebug</code> langsung berjalan tanpa memerlukan keystore rilis. Untuk membangun rilis bertanda tangan secara lokal (<code>./gradlew assembleRelease</code>), atur 4 <em>environment variable</em>: <code>KEYSTORE_FILE</code>, <code>SIGNING_STORE_PASSWORD</code>, <code>SIGNING_KEY_ALIAS</code>, dan <code>SIGNING_KEY_PASSWORD</code>.</p>
 <p>Ingin ikut berkontribusi? Baca panduan lengkap di <code>CONTRIBUTING.md</code> pada bagian dokumentasi di bawah sebelum membuka Pull Request.</p>
 <p><em>Otomatisasi Rilis:</em> Setiap kali <code>versionName</code> di <code>app/build.gradle.kts</code> dinaikkan dan di-push ke branch <code>main</code>, GitHub Actions otomatis membuat tag <code>v&lt;versionName&gt;</code>, membangun APK rilis bertanda tangan, dan menerbitkan <code>Mass-PDF-Terbaru.apk</code> beserta <code>Mass-PDF-Terbaru.apk.sha256</code> ke GitHub Releases.</p>
@@ -192,7 +195,7 @@ Tidak. PDF yang dibuka dari aplikasi luar atau tautan web disimpan aman secara t
 
 ## 🤝 Dokumentasi, Kontribusi & Keamanan
 
-- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk riwayat penyelesaian bertahap (`v1.0.0` hingga `v1.3.2`).
+- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk riwayat penyelesaian bertahap (`v1.0.0` hingga `v1.4.0`).
 - **Catatan Perubahan:** Daftar rilis resmi dan perbaikan tiap versi tersedia di [**CHANGELOG.md**](CHANGELOG.md).
 - **Panduan Kontribusi:** Baca [**CONTRIBUTING.md**](CONTRIBUTING.md) untuk tata cara fork, branch, uji build, dan pengajuan Pull Request.
 - **Kode Etik Komunitas:** Seluruh interaksi di repositori ini mengikuti [**CODE_OF_CONDUCT.md**](CODE_OF_CONDUCT.md) (*Contributor Covenant v2.1*).

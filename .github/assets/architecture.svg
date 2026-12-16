@@ -90,9 +90,9 @@
     <rect x="14" y="14" width="112" height="22" rx="6" fill="#15803D" fill-opacity="0.5" />
     <text x="24" y="29" fill="#BBF7D0" font-family="monospace" font-size="11" font-weight="700">UI &amp; LOKAL DB</text>
     <text x="14" y="56" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="15" font-weight="800">Compose M3 + Room</text>
-    <text x="14" y="76" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Terang, Sepia, Malam #121212</text>
-    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Riwayat, Bookmark, &amp; Catatan</text>
-    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Indeks cached_pdfs &amp; Share</text>
+    <text x="14" y="76" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• AppContainer DI + NavCompose</text>
+    <text x="14" y="94" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Dwibahasa ID/EN &amp; Tema Baca</text>
+    <text x="14" y="112" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Room v2 Schema + Bookmark</text>
   </g>
 
   <!-- LANE 2: GITHUB SELF-UPDATE -->

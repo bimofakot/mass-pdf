@@ -6,6 +6,19 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.4.0] — Dukungan Bahasa Inggris, Arsitektur Modern, & Standar Kualitas Industri
+
+### Ditambahkan
+- **Dukungan Bahasa Inggris Penuh (`values-en`) & Per-App Language:** Aplikasi kini mendukung **Bahasa Indonesia** maupun **Bahasa Inggris** secara menyeluruh sesuai bahasa sistem atau pengaturan bahasa per aplikasi Android (`locales_config.xml`).
+- **Navigasi Type-Safe & Predictive Back Android 14+:** Perpindahan antar layar kini menggunakan **Navigation Compose** (`@Serializable` `MassPdfRoute`) dengan dukungan *Predictive Back*, pembersihan state ruang baca yang rapi, serta arsitektur **AppContainer DI** dan `DispatcherProvider`.
+- **Standarisasi Kualitas & CI Otomatis GitHub:** Integrasi penuh **ktlint**, **Detekt** (`maxIssues: 0`), **Android Lint**, ekspor skema Room (`schemas/.../2.json`) + uji migrasi v1→v2, serta alur **GitHub Actions CI**, **Dependabot**, dan **CODEOWNERS**.
+
+### Diperbaiki & Ditingkatkan
+- **Migrasi Paket Resmi & Modularisasi File:** Seluruh kode sumber dan pengujian diselaraskan ke paket resmi `com.massbim.masspdf`, memisahkan komponen besar (*Reader*, *PdfRenderEngine*, *AppUpdateManager*, dan *Library*) menjadi modul ringkas di bawah 500 baris per file.
+- **Perluasan Pengujian Otomatis:** Penambahan pengujian `MockWebServer` untuk alur cek rilis/ETag/SHA-256 `AppUpdateManager`, uji migrasi skema Room v1→v2, serta pengujian antarmuka **Jetpack Compose UI** untuk layar utama dan Pengaturan.
+
+---
+
 ## [1.3.2] — Perbaikan Validasi Stream, Ganti Nama Scoped Storage, Cache Thumbnail, & Isolasi Ruang Baca
 
 ### Diperbaiki & Ditingkatkan

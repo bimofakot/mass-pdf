@@ -48,6 +48,19 @@
     <string name="scroll_mode_vertical_short">Gulir</string>
     <string name="scroll_mode_horizontal_short">Geser</string>
 
+    <!-- Label Folder Kanonik -->
+    <string name="folder_label_whatsapp">WhatsApp</string>
+    <string name="folder_label_telegram">Telegram</string>
+    <string name="folder_label_downloads">Unduhan</string>
+    <string name="folder_label_documents">Dokumen</string>
+    <string name="folder_label_sd_card">SD Card</string>
+    <string name="folder_label_saved">Tersimpan</string>
+    <string name="folder_label_picked">Dipilih</string>
+    <string name="folder_label_web_link">Dari Tautan Web</string>
+    <string name="folder_label_sample">Contoh</string>
+    <string name="folder_label_storage">Penyimpanan</string>
+    <string name="folder_label_bookmark">Bookmark</string>
+
     <!-- Overlay & Dialog Umum App -->
     <string name="overlay_downloading_update">Mengunduh &amp; memverifikasi pembaruan APK…</string>
     <string name="dialog_doc_info_title">Info Dokumen</string>
@@ -215,6 +228,11 @@
     <string name="delete_dialog_title">Hapus File Permanen?</string>
     <string name="delete_dialog_warning">Peringatan: File PDF asli di penyimpanan perangkat akan dihapus secara permanen dan tidak bisa dikembalikan.</string>
 
+    <!-- Dokumen Contoh Default -->
+    <string name="sample_pdf_title">Mass PDF — Dokumen Contoh</string>
+    <string name="sample_pdf_line1">Jika jendela pilihan aplikasi muncul, pilih Mass PDF lalu ketuk \'Selalu\'.</string>
+    <string name="sample_pdf_line2">Setelah itu, file PDF dari WhatsApp atau Unduhan otomatis terbuka di sini.</string>
+
     <!-- Ruang Baca (ReaderScreen, OverlayBars, SearchBar, Dialogs) -->
     <string name="reader_opening_title">Membuka %1$s…</string>
     <string name="reader_locked_title">Dokumen Terkunci</string>
@@ -279,4 +297,204 @@
     <string name="password_dialog_incorrect">Kata sandi salah. Silakan periksa kembali.</string>
     <string name="password_dialog_hide_cd">Sembunyikan kata sandi</string>
     <string name="password_dialog_show_cd">Tampilkan kata sandi</string>
+
+    <!-- Pesan Validasi, Kesalahan, & Umpan Balik -->
+    <string name="error_pdf_not_found">File PDF tidak ditemukan atau sudah dipindahkan.</string>
+    <string name="error_pdf_empty">File PDF ini kosong (0 byte) sehingga tidak bisa dibuka.</string>
+    <string name="error_pdf_invalid_format">Format file tidak valid. Pastikan file ini benar-benar dokumen PDF yang tidak rusak.</string>
+    <string name="error_pdf_read_failed">Gagal membaca file PDF. File mungkin rusak atau tidak dapat diakses.</string>
+    <string name="error_pdf_invalid_or_corrupt">File ini bukan dokumen PDF yang valid atau isinya rusak.</string>
+    <string name="error_pdf_no_read_permission">Aplikasi tidak mendapat izin membaca file ini.</string>
+    <string name="error_pdf_security_denied">Izin akses ke file PDF ditolak oleh sistem.</string>
+    <string name="error_pdf_cannot_open_reselect">Tidak dapat membuka file PDF ini. Coba pilih ulang file-nya.</string>
+
+    <string name="error_pdf_source_unreadable">Sumber dokumen PDF tidak dapat diakses.</string>
+    <string name="error_pdf_decrypt_failed">Gagal membuka PDF terenkripsi dengan kata sandi tersebut.</string>
+    <string name="error_pdf_decrypt_oom">Memori perangkat tidak cukup untuk mendekripsi PDF ini.</string>
+    <string name="error_pdf_cannot_decrypt">Dokumen PDF terenkripsi ini tidak dapat didekripsi.</string>
+
+    <string name="error_print_reader_not_ready">Layar pembaca belum siap untuk mencetak.</string>
+    <string name="error_print_doc_not_ready">Dokumen PDF belum siap untuk dicetak.</string>
+    <string name="error_print_service_unavailable">Layanan cetak Android tidak tersedia di perangkat ini.</string>
+    <string name="error_print_dialog_failed">Gagal membuka dialog cetak sistem.</string>
+    <string name="print_default_job_name">Dokumen PDF</string>
+    <string name="error_print_destination_missing">Tujuan cetak tidak tersedia.</string>
+    <string name="error_print_doc_unreadable">File PDF tidak dapat dibaca untuk dicetak.</string>
+    <string name="error_print_oom">Memori perangkat tidak cukup untuk mencetak dokumen ini.</string>
+    <string name="error_print_write_failed">Terjadi kesalahan saat menyiapkan dokumen untuk dicetak.</string>
+
+    <string name="error_search_oom">Memori perangkat penuh saat memindai teks PDF ini.</string>
+    <string name="error_search_failed">Gagal mencari teks di dalam dokumen PDF ini.</string>
+    <string name="search_match_page_fallback">Cocok di halaman %1$d</string>
+
+    <string name="error_open_source_missing">Sumber dokumen PDF tidak ditemukan.</string>
+    <string name="error_open_read_failed">Gagal membaca dokumen PDF.</string>
+    <string name="error_open_access_unavailable">Tidak dapat mengakses file PDF. Pastikan file masih tersedia.</string>
+    <string name="error_open_empty_pages">Dokumen PDF ini tidak memiliki halaman.</string>
+    <string name="error_open_corrupt_or_unsupported">File PDF tidak dapat dibuka karena rusak atau formatnya tidak didukung.</string>
+    <string name="error_open_oom">Memori perangkat tidak cukup untuk membuka dokumen PDF ini.</string>
+    <string name="error_open_generic">Terjadi kendala saat membuka dokumen PDF ini.</string>
+
+    <string name="error_import_http_cleartext">Tautan HTTP tidak terenkripsi tidak didukung demi keamanan. Gunakan tautan HTTPS.</string>
+    <string name="error_import_unknown_scheme">Tautan atau sumber file tidak dikenali oleh Mass PDF.</string>
+    <string name="error_import_unsafe_filename">Nama file tidak valid atau tidak aman.</string>
+    <string name="error_import_sender_unreadable">Tidak dapat membaca file PDF dari aplikasi pengirim.</string>
+    <string name="error_import_save_failed">Gagal menyimpan file PDF ke penyimpanan aplikasi.</string>
+    <string name="error_import_size_limit">Ukuran file PDF melebihi batas maksimal %1$d MB.</string>
+    <string name="error_import_sender_permission">Izin akses file dari aplikasi pengirim ditolak.</string>
+    <string name="error_import_copy_failed">Gagal menyalin file PDF. Pastikan file belum terhapus.</string>
+    <string name="error_import_invalid_url_name">Nama tautan file PDF tidak valid.</string>
+    <string name="error_import_http_code">Gagal mengunduh PDF dari tautan web (kode %1$d).</string>
+    <string name="error_import_redirect_http">Pengalihan ke tautan HTTP tidak terenkripsi diblokir demi keamanan.</string>
+    <string name="error_import_empty_web_body">Tautan web tidak mengirimkan isi file PDF.</string>
+    <string name="error_import_download_save_failed">Gagal menyimpan file PDF yang diunduh.</string>
+    <string name="error_import_network">Tidak bisa mengunduh PDF. Periksa koneksi internet Anda lalu coba lagi.</string>
+
+    <string name="error_rename_empty">Nama file tidak boleh kosong.</string>
+    <string name="error_rename_invalid">Nama file tidak valid.</string>
+    <string name="error_rename_source_missing">File PDF asli tidak ditemukan di penyimpanan.</string>
+    <string name="error_rename_invalid_parent">Folder penyimpanan file tidak valid.</string>
+    <string name="error_rename_unsafe_chars">Nama file mengandung karakter tidak aman.</string>
+    <string name="error_rename_exists">File bernama \'%1$s\' sudah ada di folder yang sama.</string>
+    <string name="error_rename_permission">Gagal mengganti nama file. Periksa izin penyimpanan aplikasi.</string>
+    <string name="error_rename_provider_unsupported">Penyedia dokumen tidak mendukung penggantian nama.</string>
+    <string name="error_rename_provider_denied">Izin untuk mengganti nama dokumen pada penyimpanan ini ditolak.</string>
+    <string name="error_rename_provider_failed">Gagal mengganti nama dokumen pada penyimpanan ini.</string>
+    <string name="error_rename_scoped_storage">Android membatasi ganti nama file dari aplikasi lain. Aktifkan izin Akses Semua File di Pengaturan.</string>
+    <string name="error_rename_mediastore_failed">Gagal mengganti nama dokumen di MediaStore.</string>
+    <string name="error_rename_inaccessible">Lokasi file tidak dapat diakses untuk diganti namanya.</string>
+
+    <string name="error_update_no_apk">Versi baru (%1$s) tersedia, namun file APK belum diunggah di rilis ini.</string>
+    <string name="error_update_untrusted_url">Tautan unduhan pembaruan tidak berasal dari domain GitHub resmi.</string>
+    <string name="error_update_missing_sha">Rilis %1$s tidak menyertakan checksum keamanan SHA-256.</string>
+    <string name="update_default_notes">Pembaruan Mass PDF %1$s membawa peningkatan stabilitas, keamanan, dan performa aplikasi.</string>
+    <string name="error_update_rate_limit">Batas permintaan GitHub tercapai (kode %1$d). Coba lagi beberapa menit lagi.</string>
+    <string name="error_update_network">Tidak dapat terhubung ke GitHub. Pastikan internet aktif lalu coba lagi.</string>
+    <string name="error_update_generic_code">Belum bisa memeriksa pembaruan sekarang (kode %1$d).</string>
+    <string name="error_update_invalid_download_url">Tautan unduhan tidak valid atau tidak terenkripsi.</string>
+    <string name="error_update_sha_aborted">Checksum keamanan SHA-256 tidak tersedia. Pemasangan dibatalkan.</string>
+    <string name="error_update_invalid_filename">Nama file pembaruan tidak valid.</string>
+    <string name="error_update_download_http">Gagal mengunduh file pembaruan (kode %1$d).</string>
+    <string name="error_update_redirect_untrusted">Pengalihan unduhan ke domain tidak dikenal diblokir.</string>
+    <string name="error_update_empty_body">Server tidak mengirimkan isi file pembaruan.</string>
+    <string name="error_update_size_exceeded">Ukuran file pembaruan melebihi batas aman.</string>
+    <string name="error_update_download_interrupted">Pengunduhan file pembaruan gagal atau terputus. Coba lagi nanti.</string>
+    <string name="error_update_file_corrupt">File pembaruan kosong atau rusak. Silakan coba unduh ulang.</string>
+    <string name="error_update_sha_mismatch">Pemeriksaan keamanan SHA-256 gagal. File unduhan mungkin tidak utuh.</string>
+    <string name="error_update_package_mismatch">File APK tidak cocok dengan paket resmi Mass PDF (%1$s).</string>
+    <string name="error_update_signature_mismatch">Tanda tangan digital APK tidak cocok dengan aplikasi terpasang.</string>
+
+    <string name="importing_preparing_pdf">Menyiapkan dokumen PDF…</string>
+    <string name="importing_downloading_link">Mengunduh dokumen PDF dari tautan…</string>
+    <string name="importing_opening_pdf">Membuka dokumen PDF…</string>
+    <string name="error_picked_pdf_unreadable">Gagal membaca file PDF yang dipilih.</string>
+    <string name="error_preparing_pdf">Terjadi kendala saat menyiapkan dokumen PDF.</string>
+    <string name="error_share_prepare_failed">Gagal menyiapkan file PDF untuk dibagikan.</string>
+    <string name="msg_history_cleared">Riwayat terakhir dibaca berhasil dibersihkan.</string>
+    <string name="msg_bookmark_note_updated">Catatan bookmark diperbarui.</string>
+    <string name="msg_bookmark_note_deleted">Catatan bookmark dihapus.</string>
+    <string name="msg_rename_success">File berhasil diubah namanya menjadi \'%1$s\'.</string>
+    <string name="msg_delete_success">File \'%1$s\' berhasil dihapus permanen.</string>
+    <string name="msg_delete_failed">Gagal menghapus file \'%1$s\'. Periksa izin penyimpanan.</string>
+    <string name="msg_cache_cleared">Cache sementara berhasil dibersihkan. File PDF Anda tetap aman.</string>
+    <string name="msg_already_default_pdf">Mass PDF sudah menjadi pembuka PDF utama Anda.</string>
+    <string name="msg_chooser_open_failed">Tidak dapat membuka jendela pilihan aplikasi.</string>
+    <string name="msg_app_info_open_failed">Gagal membuka info aplikasi %1$s.</string>
+    <string name="msg_update_up_to_date">Mass PDF Anda sudah menggunakan versi terbaru.</string>
+    <string name="msg_update_check_failed">Gagal memeriksa pembaruan. Coba lagi nanti.</string>
+    <string name="msg_unknown_sources_open_failed">Gagal membuka pengaturan izin pasang aplikasi.</string>
+    <string name="msg_downloading_version">Mengunduh pembaruan %1$s…</string>
+    <string name="error_installer_launch_failed">File pembaruan siap, tetapi gagal membuka pemasang aplikasi Android.</string>
+    <string name="error_update_download_generic">Terjadi kendala saat mengunduh pembaruan APK.</string>
+
+    <string name="reader_feedback_scroll_mode">Mode baca: %1$s</string>
+    <string name="reader_feedback_autocrop_on">Potong margin putih diaktifkan</string>
+    <string name="reader_feedback_autocrop_off">Potong margin putih dimatikan</string>
+    <string name="reader_feedback_keep_screen_on">Layar tetap menyala diaktifkan</string>
+    <string name="reader_feedback_keep_screen_off">Layar tetap menyala dimatikan</string>
+    <string name="reader_feedback_rotation_locked">Rotasi layar dikunci</string>
+    <string name="reader_feedback_rotation_unlocked">Kunci rotasi dilepas</string>
+    <string name="reader_feedback_bookmark_added">Halaman %1$d ditambahkan ke Bookmark</string>
+    <string name="reader_feedback_bookmark_removed">Bookmark halaman %1$d dihapus</string>
+    <string name="reader_feedback_bookmark_note_saved">Bookmark &amp; catatan halaman %1$d disimpan</string>
+    <string name="reader_feedback_bookmark_saved">Bookmark halaman %1$d disimpan</string>
+    <string name="reader_feedback_share_failed">Gagal membagikan file PDF ini.</string>
+    <string name="reader_feedback_search_not_ready">Dokumen belum siap untuk dicari.</string>
+
+    <!-- Katalog Riwayat Perubahan (Offline) -->
+    <string name="changelog_1_4_0_title">Arsitektur Standar Industri, Navigasi Tipe-Aman, &amp; Bilingual ID/EN</string>
+    <string name="changelog_1_4_0_h1">Migrasi penuh namespace aplikasi ke com.massbim.masspdf disertai wadah dependensi terstruktur, Navigation Compose tipe-aman, dukungan Predictive Back, dan Baseline Profile.</string>
+    <string name="changelog_1_4_0_h2">Dukungan penuh bahasa Indonesia dan bahasa Inggris otomatis mengikuti setelan sistem (Per-App Language).</string>
+    <string name="changelog_1_4_0_h3">Pemecahan modul besar menjadi komponen ringkas berstandar ktlint dan Detekt, ekspor skema Room DB teruji migrasi, serta pembatasan FileProvider yang lebih ketat.</string>
+    <string name="changelog_1_4_0_h4">Penambahan rangkaian uji unit, migrasi skema Room, MockWebServer pembaruan APK, dan uji UI Compose.</string>
+
+    <string name="changelog_1_3_2_title">Perbaikan Ganti Nama Scoped Storage, Thumbnail, &amp; Isolasi Ruang Baca</string>
+    <string name="changelog_1_3_2_h1">Menambahkan dukungan fallback sistem saat mengganti nama file tanpa izin akses semua file serta mencegah duplikasi bookmark ketika kunci dokumen berubah.</string>
+    <string name="changelog_1_3_2_h2">Membuat pembacaan validasi PDF tahan terhadap aliran data bertahap dan memulihkan otomatis thumbnail sampul yang rusak melalui penyimpanan sementara atomik.</string>
+    <string name="changelog_1_3_2_h3">Mengisolasi dialog dan posisi halaman per dokumen, menjaga keyboard pencarian tidak muncul mendadak saat layar diputar, serta memastikan penutupan berkas cetak selesai sebelum callback sistem.</string>
+    <string name="changelog_1_3_2_h4">Mengunduh pembaruan APK ke file sementara terlebih dahulu dan memvalidasi format tag rilis sebelum memuat catatan pembaruan.</string>
+
+    <string name="changelog_1_3_1_title">Perbaikan Stabilitas Ruang Baca, Hapus File, &amp; Sinkronisasi</string>
+    <string name="changelog_1_3_1_h1">Memperbaiki penghapusan permanen tanpa izin akses penuh agar status hapus akurat dan tidak menghapus catatan file yang gagal dihapus.</string>
+    <string name="changelog_1_3_1_h2">Menjaga posisi halaman saat beralih antara mode Gulir Vertikal dan Geser Horizontal, serta mempertahankan pencarian teks dan dialog kata sandi saat layar berputar.</string>
+    <string name="changelog_1_3_1_h3" formatted="false">Menjamin progres halaman terakhir tetap tersimpan meski pembaca langsung ditutup cepat, serta memperbaiki tampilan label kecerahan 5%–100%.</string>
+    <string name="changelog_1_3_1_h4">Menyempurnakan keamanan impor PDF (menulis ke file sementara terlebih dahulu), memblokir ketukan di balik overlay loading, dan mencegah pembaruan tertunda berjalan ulang pada versi yang sudah terbaru.</string>
+
+    <string name="changelog_1_3_0_title">Cari Teks Dalam PDF, Password, Cetak, &amp; Panduan Merek HP</string>
+    <string name="changelog_1_3_0_h1">Pencarian kata langsung di dalam isi halaman PDF pada seluruh perangkat Android 8.0 hingga Android 16, lengkap dengan daftar cuplikan temuan, tombol hasil sebelumnya/berikutnya, dan lompat ke halaman.</string>
+    <string name="changelog_1_3_0_h2">Dukungan membuka dokumen PDF yang dilindungi kata sandi lewat dialog input kata sandi yang aman (bekerja baik di Android terbaru maupun perangkat Android 8–14).</string>
+    <string name="changelog_1_3_0_h3">Fitur Cetak PDF langsung dari menu titik tiga di ruang baca melalui layanan cetak bawaan Android.</string>
+    <string name="changelog_1_3_0_h4">Panduan praktis khusus pengguna HP Samsung (termasuk Auto Blocker), Xiaomi/Redmi/POCO (HyperOS/MIUI), OPPO/realme, dan Vivo/iQOO di menu Pengaturan untuk atur Default PDF, izin semua file, dan pembaruan APK.</string>
+    <string name="changelog_1_3_0_h5">Pemusatan penuh seluruh teks antarmuka aplikasi agar lebih rapi dan konsisten di setiap layar.</string>
+
+    <string name="changelog_1_2_1_title">Perbaikan Akurasi Zoom &amp; Gestur Ruang Baca</string>
+    <string name="changelog_1_2_1_h1">Memperbaiki bug zoom agar selalu mengunci titik fokus tepat di bawah jari saat mencubit, mengetuk dua kali, maupun memakai tombol - / 100% / +.</string>
+    <string name="changelog_1_2_1_h2">Menghilangkan efek halaman bergeser atau melompat mendadak saat melakukan zoom pada mode gulir Vertikal maupun Geser Horizontal.</string>
+    <string name="changelog_1_2_1_h3">Memperhalus pemisahan antara ketukan, gulir satu jari saat diperbesar, dan penyelarasan ukuran halaman agar proporsi PDF tetap presisi.</string>
+
+    <string name="changelog_1_2_0_title">Rombakan Ruang Baca, Mode Sepia, &amp; Catatan Bookmark</string>
+    <string name="changelog_1_2_0_h1">Tata letak ruang baca lebih lega: nama file PDF terbaca jelas di header atas bersama pil halaman, tombol Bookmark + catatan, dan menu titik tiga untuk opsi lanjutan.</string>
+    <string name="changelog_1_2_0_h2">Bilah jempol melayang baru di bagian bawah dengan slider lompat halaman cepat beserta gelembung nomor halaman, tombol Zoom (- / 100% / +), serta pengalih cepat mode gulir Vertikal atau Geser Horizontal.</string>
+    <string name="changelog_1_2_0_h3">Mode Sepia Hangat dengan latar krem kertas buku dan tinta cokelat lembut untuk kenyamanan membaca jangka panjang, melengkapi Mode Terang dan Mode Malam.</string>
+    <string name="changelog_1_2_0_h4">Fitur Potong Margin Putih otomatis, pengatur kecerahan layar khusus baca, dan perlindungan poni kamera (display cutout) saat membaca mendatar.</string>
+    <string name="changelog_1_2_0_h5">Dukungan menulis dan mengedit catatan singkat pada setiap Bookmark baik langsung dari ruang baca maupun dari tab Bookmark.</string>
+
+    <string name="changelog_1_1_1_title">Perbaikan Bug Loading Terjebak &amp; Pindai Lebih Cepat</string>
+    <string name="changelog_1_1_1_h1">Memperbaiki bug indikator loading di Pustaka maupun ruang baca yang kadang terus berputar dan tidak berhenti.</string>
+    <string name="changelog_1_1_1_h2">Mencegah pemindaian ganda saat membuka aplikasi serta mempercepat pindai folder dengan melewati folder foto/video/stiker yang tidak berisi PDF.</string>
+    <string name="changelog_1_1_1_h3">Menjamin seluruh overlay unduhan, impor tautan, dan pembukaan PDF selalu berhenti rapi bila terjadi kendala memori atau jaringan.</string>
+    <string name="changelog_1_1_1_h4">Menjaga nama PDF dan data ukuran file pada Riwayat Terakhir Dibaca tidak tertimpa 0 KB saat dibuka lewat Bookmark.</string>
+
+    <string name="changelog_1_1_0_title">Navigasi 3 Tab, Pencarian Instan, &amp; Pustaka Pro</string>
+    <string name="changelog_1_1_0_h1">Navigasi lebih lapang dengan 3 tab utama (Pustaka, Cari, Bookmark) di ponsel, dan otomatis menjadi bilah samping di tablet atau layar lipat.</string>
+    <string name="changelog_1_1_0_h2">Menu Pengaturan kini praktis diakses dari ikon gerigi di pojok kanan atas.</string>
+    <string name="changelog_1_1_0_h3">Tab Cari otomatis membuka keyboard saat disentuh, menutup keyboard saat daftar digulir, serta punya filter cepat (WhatsApp, Hari Ini, &gt; 5 MB) dan riwayat pencarian.</string>
+    <string name="changelog_1_1_0_h4">Bagian Terakhir Dibaca hadir di paling atas Pustaka bersama halaman Lihat Semua dan tombol bersihkan riwayat tanpa menyentuh file PDF asli.</string>
+    <string name="changelog_1_1_0_h5">Tampilan Daftar dapat diubah ke Grid Sampul, lengkap dengan filter sumber folder, tarik untuk menyegarkan (Pull-to-Refresh), dan animasi shimmer saat memindai.</string>
+    <string name="changelog_1_1_0_h6">Menu titik tiga pada setiap file untuk Ganti Nama, Info Detail lokasi penyimpanan, Bagikan, dan Hapus Permanen dengan dialog konfirmasi yang jelas.</string>
+    <string name="changelog_1_1_0_h7">Penyegaran warna kontras tinggi untuk Mode Terang dan Mode Gelap OLED, serta penampil Riwayat Perubahan offline.</string>
+
+    <string name="changelog_1_0_4_title">Pemasangan Pembaruan Lebih Praktis</string>
+    <string name="changelog_1_0_4_h1">Pemasangan pembaruan aplikasi memakai pemasang bawaan Android langsung tanpa membungkus ulang file.</string>
+    <string name="changelog_1_0_4_h2">Catatan rilis pembaruan disaring agar bebas dari teks teknis yang membingungkan.</string>
+    <string name="changelog_1_0_4_h3">Penjelasan singkat terkait pemindaian keamanan bawaan sistem Android saat memperbarui.</string>
+
+    <string name="changelog_1_0_3_title">Catatan Pembaruan Rapi &amp; Informatif</string>
+    <string name="changelog_1_0_3_h1">Menampilkan perbandingan versi terpasang dan versi terbaru pada jendela pembaruan.</string>
+    <string name="changelog_1_0_3_h2">Menampilkan ringkasan perubahan berbahasa Indonesia yang rapi pada popup pembaruan.</string>
+
+    <string name="changelog_1_0_2_title">Perbaikan Pembaruan Otomatis</string>
+    <string name="changelog_1_0_2_h1">Pengingat pembaruan tetap tersimpan di perangkat hingga versi baru terpasang.</string>
+    <string name="changelog_1_0_2_h2">Jalur cadangan otomatis jika pemeriksaan pembaruan sedang padat.</string>
+    <string name="changelog_1_0_2_h3">Indikator proses saat mengunduh dan memverifikasi keaslian APK pembaruan.</string>
+
+    <string name="changelog_1_0_1_title">Pemindaian Menyeluruh &amp; Hemat RAM</string>
+    <string name="changelog_1_0_1_h1">Pemindaian otomatis seluruh folder WhatsApp, Telegram, Unduhan, Dokumen, dan kartu SD.</string>
+    <string name="changelog_1_0_1_h2">Pemisahan tegas antara cache sementara dan dokumen PDF tersimpan agar file Anda selalu aman.</string>
+    <string name="changelog_1_0_1_h3">Indeks cepat database lokal dan optimasi hemat memori untuk HP dengan RAM 2–3 GB.</string>
+
+    <string name="changelog_1_0_0_title">Rilis Awal Mass PDF</string>
+    <string name="changelog_1_0_0_h1">Pembaca PDF offline ringan berbasis mesin render native Android.</string>
+    <string name="changelog_1_0_0_h2">Dukungan buka langsung dari WhatsApp/peramban, Mode Baca Malam, pinch-to-zoom, dan Bookmark halaman.</string>
+    <string name="changelog_1_0_0_h3">Pemeriksa pembaruan mandiri lengkap dengan verifikasi keamanan SHA-256.</string>
 </resources>

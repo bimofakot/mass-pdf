@@ -1,0 +1,55 @@
+complexity:
+  LongMethod:
+    active: true
+    allowedLines: 140
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    active: true
+    allowedFunctionParameters: 8
+    allowedConstructorParameters: 10
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: true
+    allowedFunctionsPerFile: 20
+    allowedFunctionsPerClass: 20
+    allowedFunctionsPerInterface: 30
+    allowedFunctionsPerObject: 15
+    ignorePrivate: true
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 20
+    ignoreAnnotated: ['Composable']
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 5
+
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: true
+    maxLineLength: 120
+    excludeCommentStatements: true
+  ReturnCount:
+    active: true
+    max: 6
+    excludeGuardClauses: true
+  UnusedPrivateProperty:
+    active: true
+  UnusedParameter:
+    active: true
+
+potential-bugs:
+  ImplicitDefaultLocale:
+    active: true
+  UnreachableCode:
+    active: true
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    active: true
+    constantPattern: '[A-Z][A-Za-z0-9_]*'

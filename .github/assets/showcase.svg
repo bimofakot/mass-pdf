@@ -110,7 +110,7 @@
     <text x="28" y="163" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="10">📱 Panduan Merek HP Indonesia</text>
 
     <rect x="16" y="188" width="203" height="86" rx="10" fill="#00497D" fill-opacity="0.55" stroke="#3B82F6" />
-    <text x="28" y="210" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700">Mass PDF v1.3.2</text>
+    <text x="28" y="210" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700">Mass PDF v1.4.0</text>
     <text x="28" y="226" fill="#9ECAFF" font-family="system-ui, sans-serif" font-size="9">Terhubung ke GitHub Releases</text>
     <rect x="28" y="238" width="179" height="24" rx="12" fill="url(#accentBlue)" />
     <text x="117" y="254" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700">🔄 Cek Pembaruan Sekarang</text>
