@@ -128,7 +128,7 @@
   <img src=".github/assets/architecture.svg" width="100%" alt="Diagram Alur Data dan Arsitektur Mass PDF" />
 </div>
 
-* **Package ID & DI:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`, kompatibel Android 8.0–16) dengan `AppContainer` DI & `DispatcherProvider`
+* **Package ID & DI:** `com.massbim.masspdf` (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 37`, kompatibel Android 8.0–16) dengan `AppContainer` DI & `DispatcherProvider`
 * **Bahasa, UI & Navigasi:** 100% Kotlin, Jetpack Compose Material 3, dwibahasa **Indonesia & Inggris** (*Per-App Language*), Single-Activity, **Navigation Compose** *type-safe*, *Edge-to-Edge*, *Display Cutout*, & *Predictive Back*
 * **Mesin PDF & Pencarian:** Hybrid native `PdfRenderer` / `PdfRendererPreV` + pure-JVM `PdfBox-Android` (ekstraksi teks & dekripsi password lintas API 26–36) + `PrintManager`
 * **Penyimpanan & Jaringan:** Room Database dengan ekspor skema & migrasi teruji (`cached_pdfs`, `reading_history`, `bookmarks`), Preferences DataStore, Retrofit, OkHttp, & Moshi Codegen
@@ -151,16 +151,14 @@
 </details>
 
 <details>
-<summary><strong>🛠️ Kompilasi Manual &amp; Alur Rilis Otomatis</strong></summary>
+<summary><strong>🛠️ Kompilasi Manual &amp; Alur Rilis</strong></summary>
 <br />
-<p><strong>Prasyarat:</strong> JDK 21 dan Android SDK 35 (<code>minSdk = 26</code>, <code>targetSdk = 35</code>, <code>compileSdk = 35</code>).</p>
+<p><strong>Prasyarat:</strong> JDK 21 dan Android SDK 37 (<code>minSdk = 26</code>, <code>targetSdk = 35</code>, <code>compileSdk = 37</code>).</p>
 <pre><code>git clone https://github.com/bimofakot/mass-pdf.git
 cd mass-pdf
 ./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest
 ./gradlew assembleDebug</code></pre>
-<p>Perintah <code>./gradlew assembleDebug</code> langsung berjalan tanpa memerlukan keystore rilis. Untuk membangun rilis bertanda tangan secara lokal (<code>./gradlew assembleRelease</code>), atur 4 <em>environment variable</em>: <code>KEYSTORE_FILE</code>, <code>SIGNING_STORE_PASSWORD</code>, <code>SIGNING_KEY_ALIAS</code>, dan <code>SIGNING_KEY_PASSWORD</code>.</p>
-<p>Ingin ikut berkontribusi? Baca panduan lengkap di <code>CONTRIBUTING.md</code> pada bagian dokumentasi di bawah sebelum membuka Pull Request.</p>
-<p><em>Otomatisasi Rilis:</em> Setiap kali versi di <code>version.properties</code> dinaikkan dan di-push ke branch <code>main</code>, GitHub Actions otomatis menghitung <code>versionName</code> &amp; <code>versionCode</code>, membuat tag <code>v&lt;versionName&gt;</code>, membangun APK rilis bertanda tangan, dan menerbitkan <code>Mass-PDF-Terbaru.apk</code> beserta <code>Mass-PDF-Terbaru.apk.sha256</code> ke GitHub Releases.</p>
+<p>Perintah <code>./gradlew assembleDebug</code> langsung berjalan tanpa keystore rilis. Untuk panduan build rilis bertanda tangan, penomoran versi, dan rilis otomatis GitHub Actions, lihat <a href="docs/RELEASING.md"><code>docs/RELEASING.md</code></a>. Panduan kontribusi tersedia di <a href="CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>.</p>
 </details>
 
 ---
@@ -195,11 +193,12 @@ Tidak. PDF yang dibuka dari aplikasi luar atau tautan web disimpan aman secara t
 
 ## 🤝 Dokumentasi, Kontribusi & Keamanan
 
-- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk riwayat penyelesaian bertahap (`v1.0.0` hingga `v1.4.1`).
+- **Peta Jalan Pengembangan:** Lihat [**ROADMAP.md**](ROADMAP.md) untuk rencana pengembangan mendatang dan ringkasan pencapaian proyek.
 - **Catatan Perubahan:** Daftar rilis resmi dan perbaikan tiap versi tersedia di [**CHANGELOG.md**](CHANGELOG.md).
+- **Standar Versi & Alur Rilis:** Aturan `version.properties`, `versionCode`, dan rilis GitHub Actions dijelaskan di [**docs/RELEASING.md**](docs/RELEASING.md).
 - **Panduan Kontribusi:** Baca [**CONTRIBUTING.md**](CONTRIBUTING.md) untuk tata cara fork, branch, uji build, dan pengajuan Pull Request.
 - **Kode Etik Komunitas:** Seluruh interaksi di repositori ini mengikuti [**CODE_OF_CONDUCT.md**](CODE_OF_CONDUCT.md) (*Contributor Covenant v2.1*).
-- **Aksesibilitas:** Detail dukungan kontras Material 3, mode malam `#121212`, ergonomi satu ibu jari, dan TalkBack tersedia di [**ACCESSIBILITY.md**](ACCESSIBILITY.md).
+- **Aksesibilitas:** Detail dukungan kontras Material 3, mode malam `#121212`, ergonomi satu ibu jari, dan TalkBack tersedia di [**docs/ACCESSIBILITY.md**](docs/ACCESSIBILITY.md).
 - **Kebijakan Keamanan:** Menemukan celah keamanan? **Jangan** laporkan di GitHub Issues publik—lihat [**SECURITY.md**](SECURITY.md) dan kirimkan secara privat ke **`bimo@massbim.my.id`** (respons awal 2–3 hari kerja).
 
 <div align="center">
