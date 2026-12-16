@@ -44,7 +44,6 @@ google-services.json
 
 # AI Studio & local build outputs
 .build-outputs/
-.aistudio/
 
 # Android Studio / IntelliJ IDEA
 *.iml

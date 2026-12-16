@@ -19,6 +19,7 @@ import com.massbim.masspdf.data.local.BookmarkEntity
 import com.massbim.masspdf.data.local.ReadingHistoryEntity
 import com.massbim.masspdf.data.prefs.AppThemeMode
 import com.massbim.masspdf.pdf.ThumbnailCacheManager
+import com.massbim.masspdf.ui.screens.AppChangelogCatalog
 import com.massbim.masspdf.ui.screens.BookmarksScreen
 import com.massbim.masspdf.ui.screens.ChangelogScreen
 import com.massbim.masspdf.ui.screens.LibraryScreen
@@ -187,15 +188,21 @@ class MassPdfComposeUiTest {
     }
 
     @Test
-    fun changelogScreen_highlightsInstalledVersion140() {
+    fun changelogScreen_highlightsInstalledVersion() {
         composeRule.setContent {
             MassPdfTheme {
                 ChangelogScreen(onBack = {})
             }
         }
 
-        assertEquals("1.4.0", BuildConfig.VERSION_NAME)
-        composeRule.onNodeWithTag("changelog_card_1.4.0").assertIsDisplayed()
+        val semVerRegex = Regex("""^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$""")
+        assertTrue(semVerRegex.matches(BuildConfig.VERSION_NAME))
+        val parts = BuildConfig.VERSION_NAME.split(".").map { it.toInt() }
+        val baseVersionCode = (parts[0] * 1_000_000) + (parts[1] * 10_000) + (parts[2] * 100)
+        assertTrue(BuildConfig.VERSION_CODE in baseVersionCode..(baseVersionCode + 99))
+        assertTrue(BuildConfig.VERSION_CODE >= 1_040_000)
+        assertEquals(AppChangelogCatalog.entries.first().version, BuildConfig.VERSION_NAME)
+        composeRule.onNodeWithTag("changelog_card_${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.changelog_installed_badge)).assertIsDisplayed()
     }
 }

@@ -1,3 +1,6 @@
+import java.io.StringReader
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -7,6 +10,40 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+val versionPropsText = providers
+    .fileContents(rootProject.layout.projectDirectory.file("version.properties"))
+    .asText
+    .get()
+val versionProps = Properties().apply { load(StringReader(versionPropsText)) }
+
+val appVersionMajor = versionProps.getProperty("VERSION_MAJOR")?.trim()?.toInt()
+    ?: error("VERSION_MAJOR tidak ditemukan di version.properties")
+val appVersionMinor = versionProps.getProperty("VERSION_MINOR")?.trim()?.toInt()
+    ?: error("VERSION_MINOR tidak ditemukan di version.properties")
+val appVersionPatch = versionProps.getProperty("VERSION_PATCH")?.trim()?.toInt()
+    ?: error("VERSION_PATCH tidak ditemukan di version.properties")
+val appVersionBuild = versionProps.getProperty("VERSION_BUILD")?.trim()?.toInt() ?: 0
+
+require(appVersionMajor in 1..2000) {
+    "VERSION_MAJOR harus berada di rentang 1..2000 (saat ini: $appVersionMajor)"
+}
+require(appVersionMinor in 0..99) {
+    "VERSION_MINOR harus berada di rentang 0..99 (saat ini: $appVersionMinor)"
+}
+require(appVersionPatch in 0..99) {
+    "VERSION_PATCH harus berada di rentang 0..99 (saat ini: $appVersionPatch)"
+}
+require(appVersionBuild in 0..99) {
+    "VERSION_BUILD harus berada di rentang 0..99 (saat ini: $appVersionBuild)"
+}
+
+val computedVersionCode =
+    (appVersionMajor * 1_000_000) +
+        (appVersionMinor * 10_000) +
+        (appVersionPatch * 100) +
+        appVersionBuild
+val computedVersionName = "$appVersionMajor.$appVersionMinor.$appVersionPatch"
+
 android {
     namespace = "com.massbim.masspdf"
     compileSdk = 35
@@ -15,8 +52,8 @@ android {
         applicationId = "com.massbim.masspdf"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.4.0"
+        versionCode = computedVersionCode
+        versionName = computedVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -65,7 +102,14 @@ android {
         compose = true
         buildConfig = true
     }
-    testOptions { unitTests { isIncludeAndroidResources = true } }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "1536m"
+            }
+        }
+    }
     sourceSets {
         getByName("test").assets.directories.add("$projectDir/schemas")
     }

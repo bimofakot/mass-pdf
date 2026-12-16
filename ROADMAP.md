@@ -8,9 +8,9 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 - **Distribusi Mandiri via GitHub Releases (Non-Play Store):** Aplikasi tidak ditargetkan ke Google Play Store sehingga dioptimalkan memakai izin akses penuh (`MANAGE_EXTERNAL_STORAGE` di Android 11–16 dan izin penyimpanan standar di Android 8.0–10) untuk membaca seluruh file PDF di HP secara otomatis.
 - **Tanpa Tombol Pilih File Manual:** Tombol melayang *"Buka File"* dan tombol *"Pilih File PDF"* dihapus karena seluruh PDF di ponsel sudah dipindai otomatis. Penerimaan PDF dari WhatsApp, Telegram, atau aplikasi lain tetap aktif melalui intent *"Buka dengan"*.
-- **Penamaan Versi (*Semantic Versioning* `MAJOR.MINOR.PATCH`):**
-  - `PATCH` (`1.0.x`) untuk perbaikan bug, pengamanan, dan fondasi penyimpanan/performa.
-  - `MINOR` (`1.x.0`) untuk penambahan fitur baru dan pembaruan antarmuka utama.
+- **Penamaan & Penomoran Versi (`version.properties` sebagai *Single Source of Truth*):**
+  - `versionName` mengikuti *Semantic Versioning* murni `MAJOR.MINOR.PATCH` tanpa nol di depan (mis. `1.4.0`, `1.10.0`).
+  - `versionCode` dihitung otomatis di Gradle dengan skema slot 2 digit (`x.yy.zz.bb`): `(MAJOR × 1.000.000) + (MINOR × 10.000) + (PATCH × 100) + BUILD` agar aman dari tabrakan nomor dan tetap jauh di bawah batas Google Play (`2.100.000.000`). Panduan lengkapnya tercantum pada bagian [**Standar Penomoran Versi & Alur Rilis**](#standar-penomoran-versi--alur-rilis) di bawah.
 - **Target Perangkat Indonesia:** Optimal dari HP RAM kecil 2–3 GB berlayar sempit (`320dp–360dp`) hingga tablet/layar lipat (`>= 600dp`), serta patuh penuh pada standar Android 15/16 (bebas pustaka native `.so` sehingga otomatis lolos ukuran halaman memori **16 KB**, mendukung *Edge-to-Edge*, *Display Cutout*, dan *Predictive Back*).
 - **Dua Jalur Changelog:**
   1. **`CHANGELOG.md` di GitHub:** Dokumentasi rilis lengkap untuk repositori dan sumber catatan pembaruan (*Release Notes*) pada fitur pembaruan otomatis aplikasi.
@@ -155,6 +155,48 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 - [x] Mode Baca Malam (`#121212`) dengan kanvas dasar putih solid agar PDF transparan tetap terbaca.
 - [x] Pengaturan tema aplikasi (Sistem / Terang / Gelap), deteksi pembuka PDF default, dan pembaruan mandiri dari GitHub Releases.
 - [x] Penguatan keamanan hasil audit awal (penghapusan izin/dependensi tak terpakai, penolakan HTTP cleartext, batas impor 100 MB, sanitasi *path traversal*, verifikasi SHA-256 & sertifikat APK, dan tes Robolectric dasar).
+
+---
+
+## Standar Penomoran Versi & Alur Rilis
+
+Agar nomor versi di Android, GitHub Releases, pengecekan pembaruan dalam aplikasi, dan `CHANGELOG.md` selalu sinkron tanpa salah ketik manual, Mass PDF menggunakan berkas tunggal **`version.properties`** di root repositori.
+
+### 1. Aturan `versionName` vs `versionCode`
+
+| Komponen | Format & Sumber | Contoh | Aturan Penting |
+| :--- | :--- | :--- | :--- |
+| **`versionName`** | `MAJOR.MINOR.PATCH` *(SemVer murni, tanpa nol di depan)* | `1.4.0`, `1.4.1`, `1.10.0` | Dipakai untuk tampilan pengguna, `CHANGELOG.md`, tag GitHub (`v1.4.0`), dan pembanding `ReleaseNotesParser.isVersionNewer`. Jangan menulis nol di depan seperti `1.04.0`. |
+| **`versionCode`** | `(MAJOR × 1.000.000) + (MINOR × 10.000) + (PATCH × 100) + BUILD` | `1040000`, `1040100`, `1100000` | Bilangan bulat wajib-naik untuk sistem Android & Google Play (maks. `2.100.000.000`). Slot 2 digit per segmen (`0..99`) mencegah tabrakan seperti `1.10.0` vs `2.0.0`. |
+
+- **Kenapa tidak memakai rumus 1 digit (`x.y.z`)?** Rumus 1 digit (`MAJOR*100 + MINOR*10 + PATCH`) akan bertabrakan saat `MINOR` atau `PATCH` mencapai angka `10` (misal `1.10.0` bernilai `200`, sama dengan `2.0.0`).
+- **Fungsi `VERSION_BUILD` (`0..99`):** Tetap `0` untuk rilis normal. Hanya dinaikkan (`1`, `2`, dst.) jika perlu membangun ulang APK atau mengunggah ulang build pada `versionName` yang sama tanpa menurunkan `versionCode`.
+- **Riwayat transisi:** Pada rilis `v1.4.0`, `versionCode` beralih dari `13` ke `1040000`. Karena `1040000 > 13`, pembaruan bagi pengguna lama tetap berjalan mulus tanpa error *downgrade*.
+- **Keamanan Gradle Configuration Cache:** `app/build.gradle.kts` membaca `version.properties` melalui `providers.fileContents(...)` dan memvalidasi rentang (`MAJOR 1..2000`, `MINOR/PATCH/BUILD 0..99`) agar perubahan file langsung terdeteksi tanpa merusak `org.gradle.configuration-cache=true`. Versi aplikasi **tidak** disimpan di `gradle/libs.versions.toml` karena berkas tersebut khusus untuk dependensi dan plugin.
+
+### 2. Tabel Contoh Konversi
+
+| `VERSION_MAJOR` | `VERSION_MINOR` | `VERSION_PATCH` | `VERSION_BUILD` | `versionName` | `versionCode` | Tag GitHub |
+| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
+| `1` | `4` | `0` | `0` | `1.4.0` | `1040000` | `v1.4.0` |
+| `1` | `4` | `1` | `0` | `1.4.1` | `1040100` | `v1.4.1` |
+| `1` | `4` | `1` | `1` | `1.4.1` *(re-build)* | `1040101` | — |
+| `1` | `10` | `0` | `0` | `1.10.0` | `1100000` | `v1.10.0` |
+| `2` | `0` | `0` | `0` | `2.0.0` | `2000000` | `v2.0.0` |
+
+### 3. Daftar Periksa Saat Merilis Versi Baru
+
+1. **Perbarui `version.properties`** di root proyek:
+   - Rilis *Patch* (perbaikan bug/keamanan): naikkan `VERSION_PATCH`, reset `VERSION_BUILD=0`.
+   - Rilis *Minor* (fitur baru): naikkan `VERSION_MINOR`, reset `VERSION_PATCH=0` dan `VERSION_BUILD=0`.
+   - Rilis *Major* (perombakan besar): naikkan `VERSION_MAJOR`, reset `VERSION_MINOR=0`, `VERSION_PATCH=0`, dan `VERSION_BUILD=0`.
+2. **Perbarui catatan perubahan:**
+   - Tambahkan bagian `## [x.y.z]` di `CHANGELOG.md` (dipakai otomatis oleh `.github/workflows/release.yml` sebagai *Release Notes*).
+   - Tambahkan entri versi terbaru pada `AppChangelogCatalog.kt` beserta teks dwibahasa di `res/values/strings.xml` dan `res/values-en/strings.xml`.
+3. **Verifikasi lokal sebelum push ke `main`:**
+   - Jalankan `./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest assembleDebug` untuk memastikan format, *lint*, serta sinkronisasi `BuildConfig.VERSION_NAME` dan `AppChangelogCatalog` lulus.
+4. **Push ke `main`:**
+   - Workflow `.github/workflows/release.yml` membaca `version.properties`, memeriksa apakah tag `v<versionName>` sudah ada, lalu membangun APK rilis bertanda tangan beserta checksum SHA-256 dan menerbitkannya ke GitHub Releases.
 
 ---
 

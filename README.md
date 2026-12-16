@@ -153,14 +153,14 @@
 <details>
 <summary><strong>🛠️ Kompilasi Manual &amp; Alur Rilis Otomatis</strong></summary>
 <br />
-<p><strong>Prasyarat:</strong> JDK 17 dan Android SDK 35 (<code>minSdk = 26</code>, `targetSdk = 35`, `compileSdk = 35`).</p>
+<p><strong>Prasyarat:</strong> JDK 21 dan Android SDK 35 (<code>minSdk = 26</code>, <code>targetSdk = 35</code>, <code>compileSdk = 35</code>).</p>
 <pre><code>git clone https://github.com/bimofakot/mass-pdf.git
 cd mass-pdf
 ./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest
 ./gradlew assembleDebug</code></pre>
 <p>Perintah <code>./gradlew assembleDebug</code> langsung berjalan tanpa memerlukan keystore rilis. Untuk membangun rilis bertanda tangan secara lokal (<code>./gradlew assembleRelease</code>), atur 4 <em>environment variable</em>: <code>KEYSTORE_FILE</code>, <code>SIGNING_STORE_PASSWORD</code>, <code>SIGNING_KEY_ALIAS</code>, dan <code>SIGNING_KEY_PASSWORD</code>.</p>
 <p>Ingin ikut berkontribusi? Baca panduan lengkap di <code>CONTRIBUTING.md</code> pada bagian dokumentasi di bawah sebelum membuka Pull Request.</p>
-<p><em>Otomatisasi Rilis:</em> Setiap kali <code>versionName</code> di <code>app/build.gradle.kts</code> dinaikkan dan di-push ke branch <code>main</code>, GitHub Actions otomatis membuat tag <code>v&lt;versionName&gt;</code>, membangun APK rilis bertanda tangan, dan menerbitkan <code>Mass-PDF-Terbaru.apk</code> beserta <code>Mass-PDF-Terbaru.apk.sha256</code> ke GitHub Releases.</p>
+<p><em>Otomatisasi Rilis:</em> Setiap kali versi di <code>version.properties</code> dinaikkan dan di-push ke branch <code>main</code>, GitHub Actions otomatis menghitung <code>versionName</code> &amp; <code>versionCode</code>, membuat tag <code>v&lt;versionName&gt;</code>, membangun APK rilis bertanda tangan, dan menerbitkan <code>Mass-PDF-Terbaru.apk</code> beserta <code>Mass-PDF-Terbaru.apk.sha256</code> ke GitHub Releases.</p>
 </details>
 
 ---

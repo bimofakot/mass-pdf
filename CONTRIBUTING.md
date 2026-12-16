@@ -32,7 +32,7 @@ Sebelum mengubah kode, kenali struktur utama Mass PDF:
    ```
 
 3. **Siapkan Lingkungan Build**
-   - Pastikan **JDK 17** dan **Android SDK 35** (`minSdk = 26`, `targetSdk = 35`) sudah terpasang di Android Studio atau terminal.
+   - Pastikan **JDK 21** dan **Android SDK 35** (`minSdk = 26`, `targetSdk = 35`) sudah terpasang di Android Studio atau terminal.
    - Uji format kode, analisis statis, build debug, dan unit test sebelum mengajukan perubahan:
      ```bash
      ./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest
@@ -42,7 +42,7 @@ Sebelum mengubah kode, kenali struktur utama Mass PDF:
 4. **Aturan Penting Saat Mengubah Kode**
    - Sediakan teks UI secara dwibahasa pada `res/values/strings.xml` (Indonesia) dan `res/values-en/strings.xml` (Inggris) dengan kunci yang identik.
    - Jangan menyertakan berkas *keystore* (`.jks` / `.keystore`), `.env`, atau kunci rahasia apa pun.
-   - **Jangan menaikkan `versionName` atau `versionCode`** di `app/build.gradle.kts` dalam Pull Request (penentuan versi rilis dikelola khusus oleh pengelola saat siap menerbitkan APK).
+   - **Jangan menaikkan versi di `version.properties`** (`VERSION_MAJOR`/`MINOR`/`PATCH`/`BUILD`) dalam Pull Request (penentuan `versionName` dan `versionCode` rilis dikelola khusus oleh pengelola saat siap menerbitkan APK).
    - Pastikan seluruh kode baru menjaga aksesibilitas (`contentDescription`, target sentuh minimal `48.dp`), panjang file di bawah 500 baris, dan kompatibilitas R8/ProGuard.
 
 5. **Ajukan Pull Request**

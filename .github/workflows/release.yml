@@ -19,18 +19,43 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Baca versionName & periksa status tag rilis
+      - name: Baca version.properties & periksa status tag rilis
         id: version_check
         run: |
           git fetch --tags --force
-          VERSION_NAME=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/' | tr -d '[:space:]')
-          if [ -z "$VERSION_NAME" ]; then
-            echo "Gagal membaca versionName dari app/build.gradle.kts"
+          if [ ! -f "version.properties" ]; then
+            echo "File version.properties tidak ditemukan di root repositori."
             exit 1
           fi
-          TAG="v${VERSION_NAME#v}"
+
+          read_prop() {
+            grep -E "^[[:space:]]*$1[[:space:]]*=" version.properties | head -n1 | cut -d'=' -f2- | tr -d '[:space:]'
+          }
+
+          V_MAJOR=$(read_prop "VERSION_MAJOR")
+          V_MINOR=$(read_prop "VERSION_MINOR")
+          V_PATCH=$(read_prop "VERSION_PATCH")
+          V_BUILD=$(read_prop "VERSION_BUILD")
+          V_BUILD=${V_BUILD:-0}
+
+          if ! [[ "$V_MAJOR" =~ ^[0-9]+$ && "$V_MINOR" =~ ^[0-9]+$ && "$V_PATCH" =~ ^[0-9]+$ && "$V_BUILD" =~ ^[0-9]+$ ]]; then
+            echo "Nilai versi di version.properties tidak valid: MAJOR='$V_MAJOR' MINOR='$V_MINOR' PATCH='$V_PATCH' BUILD='$V_BUILD'"
+            exit 1
+          fi
+
+          if (( 10#$V_MAJOR < 1 || 10#$V_MAJOR > 2000 || 10#$V_MINOR > 99 || 10#$V_PATCH > 99 || 10#$V_BUILD > 99 )); then
+            echo "Rentang versi di luar batas (MAJOR 1..2000, MINOR/PATCH/BUILD 0..99): $V_MAJOR.$V_MINOR.$V_PATCH+$V_BUILD"
+            exit 1
+          fi
+
+          VERSION_NAME="$((10#$V_MAJOR)).$((10#$V_MINOR)).$((10#$V_PATCH))"
+          VERSION_CODE=$(( (10#$V_MAJOR * 1000000) + (10#$V_MINOR * 10000) + (10#$V_PATCH * 100) + 10#$V_BUILD ))
+          TAG="v${VERSION_NAME}"
+
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Versi terdeteksi: versionName=$VERSION_NAME, versionCode=$VERSION_CODE, tag=$TAG"
 
           if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
             echo "Tag $TAG sudah ada di repositori. Push biasa selesai tanpa membuat rilis baru."
@@ -40,12 +65,12 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Siapkan JDK 17
+      - name: Siapkan JDK 21
         if: steps.version_check.outputs.should_release == 'true'
         uses: actions/setup-java@v6
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "21"
 
       - name: Siapkan Gradle cache
         if: steps.version_check.outputs.should_release == 'true'
