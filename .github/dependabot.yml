@@ -23,14 +23,15 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "com.android.*"
         update-types: ["version-update:semver-major"]
-      - dependency-name: "org.jetbrains.kotlin*"
-        update-types: ["version-update:semver-major"]
       - dependency-name: "androidx.compose:compose-bom"
         update-types: ["version-update:semver-major"]
       - dependency-name: "androidx.navigation:*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "com.squareup.retrofit2:*"
         update-types: ["version-update:semver-major"]
+      # Abaikan seluruh pembaruan Kotlin & KSP karena versi keduanya saling terikat erat
+      - dependency-name: "org.jetbrains.kotlin.*"
+      - dependency-name: "com.google.devtools.ksp*"
     labels:
       - "dependencies"
       - "gradle"
