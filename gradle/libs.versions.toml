@@ -12,7 +12,7 @@ profileinstaller = "1.4.1"
 datastorePreferences = "1.1.7"
 room = "2.7.0"
 
-kotlinxCoroutines = "1.10.2"
+kotlinxCoroutines = "1.11.0"
 kotlinxSerializationJson = "1.13.0"
 okhttp = "4.10.0"
 retrofit = "2.12.0"
