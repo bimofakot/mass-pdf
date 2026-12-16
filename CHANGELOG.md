@@ -6,6 +6,15 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.4.1] — Perampingan Dependensi, Pembersihan Resource, & Kualitas Kode
+
+### Diperbaiki & Ditingkatkan
+- **Perampingan Dependensi Gradle:** Menghapus deklarasi redundan (`kotlinx-coroutines-core`, `material-icons-core`) serta dependensi `androidTest` yang tidak terpakai (`espresso-core`, `ui-test-junit4`) dari `gradle/libs.versions.toml` dan `app/build.gradle.kts` sambil mempertahankan `profileinstaller` untuk optimasi runtime APK.
+- **Pembersihan *Dead Resource* & Manifest:** Menghapus `colors.xml` serta string tak terpakai (`error_picked_pdf_unreadable`, `reader_feedback_bookmark_added`) di kedua lokalisasi (`values` & `values-en`), memindahkan ikon adaptif ke `mipmap-anydpi` (tanpa kualifier usang `-v26`), dan menghapus `android:label` redundan pada `MainActivity`.
+- **Peningkatan Kualitas Kode & KTX:** Mengadopsi ekstensi Android KTX (`toUri()`, `toColorInt()`, `createBitmap()`), menghapus `super.onCleared()` kosong di `ReaderViewModel`, dan menstandarkan urutan parameter `modifier` pada `PdfDocumentListCard` serta `PdfDocumentGridCard`.
+
+---
+
 ## [1.4.0] — Dukungan Bahasa Inggris, Arsitektur Modern, & Standar Kualitas Industri
 
 ### Ditambahkan

@@ -6,6 +6,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import androidx.core.net.toUri
 import com.massbim.masspdf.R
 import com.massbim.masspdf.di.DefaultDispatcherProvider
 import com.massbim.masspdf.di.DispatcherProvider
@@ -31,7 +32,7 @@ object PdfFileRenamer {
             return@withContext RenamePdfResult.Error(context.getString(R.string.error_rename_invalid))
         }
 
-        val uri = Uri.parse(document.uriString)
+        val uri = document.uriString.toUri()
         val hasContentUri = uri.scheme.equals("content", ignoreCase = true)
         val sourceFile = resolveSourceFile(document, uri)
 

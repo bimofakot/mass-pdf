@@ -19,7 +19,14 @@ Dokumen ini menjadi cetak biru resmi dan daftar periksa bertahap (*milestone*) p
 
 ---
 
-## Riwayat Rilis & Pencapaian (v1.0.0 – v1.4.0)
+## Riwayat Rilis & Pencapaian (v1.0.0 – v1.4.1)
+
+### [x] v1.4.1 [Patch] — Perampingan Dependensi, Pembersihan Resource, & Kualitas Kode *(Selesai)*
+- [x] Melakukan audit baseline `ktlintCheck`, `detekt`, `lintDebug`, `:app:testDebugUnitTest`, dan `assembleDebug` pasca-`v1.4.0`.
+- [x] Memangkas dependensi redundan (`kotlinx-coroutines-core`, `material-icons-core`) dan dependensi `androidTest` tak terpakai (`espresso-core`, `ui-test-junit4`) di `gradle/libs.versions.toml` dan `app/build.gradle.kts`.
+- [x] Menghapus *unused resources* (`colors.xml`, `error_picked_pdf_unreadable`, `reader_feedback_bookmark_added`), memindahkan ikon adaptif dari `mipmap-anydpi-v26` ke `mipmap-anydpi`, menghapus `android:label` redundan, mengadopsi ekstensi KTX, dan menstandarkan parameter `modifier` Compose.
+
+---
 
 ### [x] v1.4.0 [Minor] — Dukungan Bahasa Inggris, Arsitektur Modern, & Standar Kualitas Industri *(Selesai)*
 - [x] Menyelaraskan seluruh kode sumber dan pengujian ke paket resmi `com.massbim.masspdf` dengan *manual dependency injection* (`AppContainer`, `ViewModelFactories`, `DispatcherProvider`).
@@ -200,6 +207,48 @@ Agar nomor versi di Android, GitHub Releases, pengecekan pembaruan dalam aplikas
 
 ---
 
-## Rencana Pengembangan Berikutnya
+## Rencana Pengembangan Berikutnya (Pasca-v1.4.0)
 
-*Seluruh target peta jalan hingga **`v1.4.0`** telah selesai dikerjakan dan diverifikasi. Fitur tambahan untuk **`v1.5.0`** dapat ditambahkan di sini sesuai kebutuhan pengguna.*
+Mengikuti praktik rekayasa perangkat lunak standar industri (*Stabilize & Clean First → Upgrade Separately → Build New Features*), pekerjaan setelah rilis **`v1.4.0`** disusun berurutan agar setiap fase terisolasi, minim risiko regresi, dan mudah diverifikasi di CI.
+
+### Fase 1: `[x]` v1.4.1 [Patch] — Stabilisasi, Audit Dependensi, & Pembersihan Kode *(Selesai)*
+*Fokus: Membersihkan sisa perubahan arsitektur v1.4.0 serta memangkas dependensi dan kode tak terpakai dalam commit terpisah sebelum melakukan pembaruan versi pustaka maupun penambahan fitur.*
+
+- [x] **Langkah 1 — Audit Baseline Kualitas & Ukuran Build Pasca-v1.4.0:**
+  - [x] Jalankan verifikasi penuh (`./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest assembleDebug`) serta periksa laporan `lint-results-debug.html` untuk mendeteksi *unused resources*, API usang, dan peringatan performa.
+  - [x] Periksa build rilis R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) dan pantau ukuran APK agar tetap efisien.
+- [x] **Langkah 2 — Audit & Perampingan Dependensi (`gradle/libs.versions.toml` & `app/build.gradle.kts`):**
+  - [x] Lakukan inspeksi graf dependensi (`./gradlew :app:dependencies` atau *Dependency Analysis Gradle Plugin* / `buildHealth`) untuk memetakan dependensi terpakai, transitif, dan menganggur.
+  - [x] Hapus atau rapikan deklarasi redundan setelah diverifikasi aman oleh test & build (evaluasi `kotlinx-coroutines-core` yang sudah terbawa `kotlinx-coroutines-android`, kebutuhan eksplisit `androidx-compose-material-icons-core` di samping `material-icons-extended`, serta kelayakan `androidx-profileinstaller` bila belum ada *Baseline Profile*).
+  - [x] Pastikan dependensi `androidTest` yang belum dipakai dalam pipeline pengujian benar-benar dibutuhkan atau dirapikan agar sinkronisasi Gradle lebih cepat.
+- [x] **Langkah 3 — Penghapusan *Dead Code* & Resource Tak Terpakai:**
+  - [x] Bersihkan kelas, fungsi, properti, string (`values/` & `values-en/`), serta resource drawable/layout yang tidak lagi dirujuk melalui analisis *Android Lint* (`UnusedResources`), *Detekt*, dan *Safe Delete*.
+  - [x] Pastikan seluruh file tetap modular (`< 500` baris) dan seluruh rangkaian tes unit, Robolectric, migrasi Room, serta Compose UI tetap lulus 100%.
+- [x] **Langkah 4 — Rilis Patch `v1.4.1`:**
+  - [x] Naikkan `version.properties` (`VERSION_MAJOR=1`, `VERSION_MINOR=4`, `VERSION_PATCH=1`, `VERSION_BUILD=0`) untuk menghasilkan `versionCode` baru yang monoton.
+  - [x] Perbarui `CHANGELOG.md`, `AppChangelogCatalog.kt`, dan teks dwibahasa di `strings.xml` lalu siap di-push ke `main` untuk memicu rilis otomatis.
+
+---
+
+### Fase 2: `[ ]` v1.4.2 [Patch] — Pembaruan Dependensi Terkendali & Penguatan Supply-Chain
+*Fokus: Memisahkan pembaruan library dan SDK dari pembersihan kode agar akar penyebab regresi mudah dilacak bila terjadi masalah.*
+
+- [ ] **Langkah 5 — Pembaruan Pustaka Minor/Patch & BOM secara Bertahap:**
+  - [ ] Tinjau PR mingguan dari `.github/dependabot.yml` (prioritaskan perbaikan keamanan/bug pada `okhttp`, `retrofit`, `room`, `datastore`, `navigationCompose`, dan `pdfbox-android`).
+  - [ ] Evaluasi pembaruan `composeBom` (`2024.09.00` ke rilis stabil terbaru) dalam PR terisolasi disertai verifikasi `MassPdfComposeUiTest`.
+  - [ ] Jaga pembaruan `agp`, `kotlin`, dan `googleDevtoolsKsp` dalam satu paket kompatibel yang diuji bersama `ktlint` dan `detekt`.
+- [ ] **Langkah 6 — Evaluasi `targetSdk` & Keamanan Rantai Pasok (*Supply Chain*):**
+  - [ ] Evaluasi kesiapan menaikkan `targetSdk` dari `35` ke `36` setelah seluruh perilaku sistem Android 16 terverifikasi penuh.
+  - [ ] Pertimbangkan pengaktifan Gradle *Dependency Verification* (`gradle/verification-metadata.xml`) untuk memvalidasi integritas checksum artefak unduhan di CI.
+
+---
+
+### Fase 3: `[ ]` v1.5.0 [Minor] — Pengembangan Fitur Baru di Atas Fondasi Bersih
+*Fokus: Menambahkan fitur bernilai tinggi bagi pengguna setelah fondasi kode bersih dan dependensi berada di versi stabil terbaru.*
+
+- [ ] **Langkah 7 — Fitur Produktivitas Pembaca & Performa:**
+  - [ ] **Daftar Isi / *Outline* PDF (*Table of Contents*):** Menampilkan struktur bab/heading PDF di ruang baca untuk navigasi cepat dokumen panjang atau buku elektronik.
+  - [ ] **Optimasi Startup (*Baseline Profile*):** Tambahkan `baseline-prof.txt` yang terukur (atau hapus `profileinstaller` bila tidak digunakan) untuk mempercepat peluncuran awal pada perangkat RAM 2–3 GB.
+  - [ ] **Pengorganisasian Dokumen & Penyempurnaan UX:** Evaluasi fitur lanjutan sesuai masukan pengguna (mis. sematkan/favorit dokumen, pratinjau cepat, atau filter lanjutan).
+- [ ] **Langkah 8 — Rilis Minor `v1.5.0`:**
+  - [ ] Naikkan `version.properties` (`VERSION_MAJOR=1`, `VERSION_MINOR=5`, `VERSION_PATCH=0`, `VERSION_BUILD=0`), lengkapi pengujian fitur baru, serta perbarui `CHANGELOG.md` dan `AppChangelogCatalog.kt`.

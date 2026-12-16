@@ -5,6 +5,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import androidx.core.net.toUri
 import com.massbim.masspdf.di.DefaultDispatcherProvider
 import com.massbim.masspdf.di.DispatcherProvider
 import java.io.File
@@ -26,7 +27,7 @@ object PdfFileDeleter {
         }
 
         if (!deleted && uriString.isNotBlank()) {
-            deleted = deleteByUriFallback(context, Uri.parse(uriString))
+            deleted = deleteByUriFallback(context, uriString.toUri())
         }
         deleted
     }
@@ -52,7 +53,7 @@ object PdfFileDeleter {
 
         if (deleted && uriString.startsWith("content://", ignoreCase = true)) {
             runCatching {
-                context.contentResolver.delete(Uri.parse(uriString), null, null)
+                context.contentResolver.delete(uriString.toUri(), null, null)
             }
         }
 

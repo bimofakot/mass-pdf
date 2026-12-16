@@ -157,8 +157,8 @@ fun PdfDocumentGridCard(
     onRenameClick: () -> Unit,
     onShowInfoClick: () -> Unit,
     onDeleteClick: () -> Unit,
-    readingHistory: ReadingHistoryEntity? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    readingHistory: ReadingHistoryEntity? = null
 ) {
     var thumbnail by remember(item.docKey) { mutableStateOf<ImageBitmap?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }

@@ -387,7 +387,6 @@
     <string name="importing_preparing_pdf">Menyiapkan dokumen PDF…</string>
     <string name="importing_downloading_link">Mengunduh dokumen PDF dari tautan…</string>
     <string name="importing_opening_pdf">Membuka dokumen PDF…</string>
-    <string name="error_picked_pdf_unreadable">Gagal membaca file PDF yang dipilih.</string>
     <string name="error_preparing_pdf">Terjadi kendala saat menyiapkan dokumen PDF.</string>
     <string name="error_share_prepare_failed">Gagal menyiapkan file PDF untuk dibagikan.</string>
     <string name="msg_history_cleared">Riwayat terakhir dibaca berhasil dibersihkan.</string>
@@ -414,7 +413,6 @@
     <string name="reader_feedback_keep_screen_off">Layar tetap menyala dimatikan</string>
     <string name="reader_feedback_rotation_locked">Rotasi layar dikunci</string>
     <string name="reader_feedback_rotation_unlocked">Kunci rotasi dilepas</string>
-    <string name="reader_feedback_bookmark_added">Halaman %1$d ditambahkan ke Bookmark</string>
     <string name="reader_feedback_bookmark_removed">Bookmark halaman %1$d dihapus</string>
     <string name="reader_feedback_bookmark_note_saved">Bookmark &amp; catatan halaman %1$d disimpan</string>
     <string name="reader_feedback_bookmark_saved">Bookmark halaman %1$d disimpan</string>
@@ -422,6 +420,11 @@
     <string name="reader_feedback_search_not_ready">Dokumen belum siap untuk dicari.</string>
 
     <!-- Katalog Riwayat Perubahan (Offline) -->
+    <string name="changelog_1_4_1_title">Perampingan Dependensi, Pembersihan Resource, &amp; Kualitas Kode</string>
+    <string name="changelog_1_4_1_h1">Menghapus dependensi redundan dan pustaka pengujian instrumen yang tidak terpakai agar sinkronisasi serta kompilasi lebih ringan.</string>
+    <string name="changelog_1_4_1_h2">Membersihkan resource warna, string lama, ikon adaptif usang, serta atribut manifes yang berlebihan pada kedua bahasa.</string>
+    <string name="changelog_1_4_1_h3">Mengadopsi ekstensi Android KTX, merapikan parameter Compose, dan memverifikasi seluruh gerbang kualitas ktlint, Detekt, Lint, serta unit test.</string>
+
     <string name="changelog_1_4_0_title">Arsitektur Standar Industri, Navigasi Tipe-Aman, &amp; Bilingual ID/EN</string>
     <string name="changelog_1_4_0_h1">Migrasi penuh namespace aplikasi ke com.massbim.masspdf disertai wadah dependensi terstruktur, Navigation Compose tipe-aman, dukungan Predictive Back, dan Baseline Profile.</string>
     <string name="changelog_1_4_0_h2">Dukungan penuh bahasa Indonesia dan bahasa Inggris otomatis mengikuti setelan sistem (Per-App Language).</string>

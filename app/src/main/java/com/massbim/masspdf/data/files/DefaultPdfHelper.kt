@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.graphics.toColorInt
 import com.massbim.masspdf.R
 import java.io.File
 import java.io.FileOutputStream
@@ -125,12 +126,12 @@ object DefaultPdfHelper {
         canvas.drawColor(Color.WHITE)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#1D4ED8")
+            color = "#1D4ED8".toColorInt()
             textSize = 26f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#0F172A")
+            color = "#0F172A".toColorInt()
             textSize = 15f
         }
 

@@ -12,6 +12,15 @@ data class ChangelogReleaseEntry(
 object AppChangelogCatalog {
     val entries: List<ChangelogReleaseEntry> = listOf(
         ChangelogReleaseEntry(
+            version = "1.4.1",
+            titleRes = R.string.changelog_1_4_1_title,
+            highlightResIds = listOf(
+                R.string.changelog_1_4_1_h1,
+                R.string.changelog_1_4_1_h2,
+                R.string.changelog_1_4_1_h3
+            )
+        ),
+        ChangelogReleaseEntry(
             version = "1.4.0",
             titleRes = R.string.changelog_1_4_0_title,
             highlightResIds = listOf(

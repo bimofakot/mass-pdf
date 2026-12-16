@@ -7,11 +7,12 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
-import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import com.massbim.masspdf.di.DefaultDispatcherProvider
 import com.massbim.masspdf.di.DispatcherProvider
 import java.io.File
@@ -106,7 +107,7 @@ class ThumbnailCacheManager(
             if (file != null && PdfValidator.validateFile(file, context) is PdfValidationResult.Valid) {
                 pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             } else {
-                val uri = Uri.parse(uriString)
+                val uri = uriString.toUri()
                 if (PdfValidator.validateUriHeader(context, uri) !is PdfValidationResult.Valid) {
                     return null
                 }
@@ -118,7 +119,7 @@ class ThumbnailCacheManager(
             if (renderer.pageCount <= 0) return null
 
             page = renderer.openPage(0)
-            val bitmap = Bitmap.createBitmap(THUMB_WIDTH, THUMB_HEIGHT, Bitmap.Config.RGB_565)
+            val bitmap = createBitmap(THUMB_WIDTH, THUMB_HEIGHT, Bitmap.Config.RGB_565)
             val canvas = Canvas(bitmap)
             canvas.drawColor(Color.WHITE)
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import com.massbim.masspdf.R
 import com.massbim.masspdf.di.DefaultDispatcherProvider
 import com.massbim.masspdf.di.DispatcherProvider
@@ -94,7 +95,7 @@ object SharePdfHelper {
             shareDir,
             "share_${IntentPdfImporter.shortSha256(uriString)}_$safeName"
         ) ?: return null
-        context.contentResolver.openInputStream(Uri.parse(uriString))?.use { input ->
+        context.contentResolver.openInputStream(uriString.toUri())?.use { input ->
             IntentPdfImporter.copyWithSizeLimit(
                 input = input,
                 targetFile = outFile,

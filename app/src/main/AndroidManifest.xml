@@ -56,7 +56,6 @@
         <activity
             android:name="com.massbim.masspdf.MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:launchMode="singleTask"
             android:theme="@style/Theme.MassPdf">
 

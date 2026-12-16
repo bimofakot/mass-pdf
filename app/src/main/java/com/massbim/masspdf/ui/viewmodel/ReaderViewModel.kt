@@ -2,7 +2,7 @@ package com.massbim.masspdf.ui.viewmodel
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.massbim.masspdf.R
@@ -166,7 +166,7 @@ class ReaderViewModel(
                     it.exists() && it.isFile && it.canRead()
                 }
                 val uri = item.uriString.takeIf { it.isNotBlank() }?.let {
-                    runCatching { Uri.parse(it) }.getOrNull()
+                    runCatching { it.toUri() }.getOrNull()
                 }
 
                 when (val result = renderEngine.openDocument(item.docKey, localFile, uri, password)) {
@@ -331,7 +331,6 @@ class ReaderViewModel(
     }
 
     override fun onCleared() {
-        super.onCleared()
         searchJob?.cancel()
         textSearchEngine.clearCacheForDocument()
         renderEngine.clearMemoryCache()

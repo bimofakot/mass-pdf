@@ -14,6 +14,8 @@ import android.os.ParcelFileDescriptor
 import android.os.ext.SdkExtensions
 import android.util.LruCache
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import com.massbim.masspdf.R
 import com.massbim.masspdf.di.DefaultDispatcherProvider
 import com.massbim.masspdf.di.DispatcherProvider
@@ -347,7 +349,7 @@ class PdfRenderEngine(
                         .roundToInt()
                         .coerceIn(1, MAX_RENDER_HEIGHT_PX)
 
-                    val rendered = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+                    val rendered = createBitmap(outWidth, outHeight)
                     rawBitmap = rendered
                     val canvas = Canvas(rendered)
                     // Always fill solid white before rendering so transparent PDFs remain readable in dark mode
@@ -426,7 +428,7 @@ class PdfRenderEngine(
                 pfd = if (file != null && PdfValidator.validateFile(file, context) is PdfValidationResult.Valid) {
                     ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 } else {
-                    val uri = Uri.parse(uriString)
+                    val uri = uriString.toUri()
                     if (PdfValidator.validateUriHeader(context, uri) !is PdfValidationResult.Valid) {
                         return -1
                     }

@@ -259,11 +259,11 @@ fun PdfDocumentListCard(
     thumbnailCache: ThumbnailCacheManager,
     onClick: () -> Unit,
     onShareClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onRenameClick: (() -> Unit)? = null,
     onShowInfoClick: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
-    readingHistory: ReadingHistoryEntity? = null,
-    modifier: Modifier = Modifier
+    readingHistory: ReadingHistoryEntity? = null
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val resolvedPages = when {
