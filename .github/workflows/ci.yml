@@ -36,8 +36,26 @@ jobs:
       - name: Jalankan ktlint, Detekt, Android Lint, & Unit Test
         run: ./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest --no-daemon
 
+      - name: Buat debug.keystore sementara untuk CI
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -noprompt \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Bangun APK Debug
         run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Hapus debug.keystore sementara
+        if: always()
+        run: rm -f debug.keystore
 
       - name: Unggah laporan tes & lint
         if: always()
