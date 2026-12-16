@@ -46,7 +46,7 @@ val computedVersionName = "$appVersionMajor.$appVersionMinor.$appVersionPatch"
 
 android {
     namespace = "com.massbim.masspdf"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.massbim.masspdf"

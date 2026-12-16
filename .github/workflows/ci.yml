@@ -38,7 +38,6 @@ jobs:
 
       - name: Buat debug.keystore sementara untuk CI
         run: |
-          # Gunakan keystore sementara agar :app:validateSigningDebug lolos di runner CI
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair -noprompt \
               -keystore debug.keystore \
