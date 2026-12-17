@@ -16,7 +16,7 @@ class MassPdfApplication : Application() {
             context = this,
             appName = "MassPDF",
             versionName = BuildConfig.VERSION_NAME,
-            versionCode = BuildConfig.VERSION_CODE,
+            versionCode = BuildConfig.VERSION_CODE
         )
     }
 }
