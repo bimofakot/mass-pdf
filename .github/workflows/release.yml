@@ -1,4 +1,4 @@
-name: Rilis APK Mass PDF
+name: Rilis APK
 
 on:
   push:
@@ -6,19 +6,23 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build-and-release:
-    name: Build & Release APK
+    name: Build & Rilis
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: write
 
     steps:
-      - name: Ambil kode sumber beserta seluruh tag
+      - name: Checkout repositori beserta seluruh tag
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -69,20 +73,16 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Siapkan JDK 21
+      - name: Setup JDK 21 (Temurin)
         if: steps.version_check.outputs.should_release == 'true'
         uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Siapkan Gradle cache
+      - name: Setup Gradle
         if: steps.version_check.outputs.should_release == 'true'
         uses: gradle/actions/setup-gradle@v6
-
-      - name: Pastikan gradlew dapat dieksekusi
-        if: steps.version_check.outputs.should_release == 'true'
-        run: chmod +x ./gradlew
 
       - name: Dekode keystore signing sementara
         if: steps.version_check.outputs.should_release == 'true'
@@ -95,24 +95,29 @@ jobs:
           fi
           echo "$SIGNING_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "${{ runner.temp }}/release-keystore.jks"
 
-      - name: Bangun APK Release Bertanda Tangan
+      - name: Build APK Release Bertanda Tangan
         if: steps.version_check.outputs.should_release == 'true'
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release-keystore.jks
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Siapkan APK, Catatan Rilis, dan Checksum SHA-256
         if: steps.version_check.outputs.should_release == 'true'
         id: prepare_artifacts
         run: |
+          VERSION_TAG="${{ steps.version_check.outputs.tag }}"
+          OUT_APK="MassPDF-${VERSION_TAG}.apk"
           mkdir -p release-artifacts
-          cp app/build/outputs/apk/release/app-release.apk release-artifacts/Mass-PDF-Terbaru.apk
-          (cd release-artifacts && sha256sum Mass-PDF-Terbaru.apk > Mass-PDF-Terbaru.apk.sha256)
-          SHA256_HASH=$(cut -d ' ' -f1 release-artifacts/Mass-PDF-Terbaru.apk.sha256)
+          cp app/build/outputs/apk/release/app-release.apk "release-artifacts/${OUT_APK}"
+          (cd release-artifacts && sha256sum "${OUT_APK}" > "${OUT_APK}.sha256")
+          SHA256_HASH=$(cut -d ' ' -f1 "release-artifacts/${OUT_APK}.sha256")
           echo "sha256=$SHA256_HASH" >> "$GITHUB_OUTPUT"
+          echo "apk_file=$OUT_APK" >> "$GITHUB_OUTPUT"
 
           VERSION_NUM="${{ steps.version_check.outputs.version_name }}"
           CHANGELOG_SECTION=$(awk -v ver="$VERSION_NUM" '
@@ -125,13 +130,13 @@ jobs:
             if [ -n "$CHANGELOG_SECTION" ]; then
               echo "$CHANGELOG_SECTION"
             else
-              echo "Pembaruan stabilitas, keamanan, dan peningkatan performa Mass PDF ${{ steps.version_check.outputs.tag }}."
+              echo "Pembaruan stabilitas, keamanan, dan peningkatan performa Mass PDF ${VERSION_TAG}."
             fi
             echo ""
             echo "<details>"
             echo "<summary>Verifikasi Keamanan (SHA-256)</summary>"
             echo ""
-            echo "\`Mass-PDF-Terbaru.apk\`:"
+            echo "\`${OUT_APK}\`:"
             echo "\`\`\`"
             echo "$SHA256_HASH"
             echo "\`\`\`"
@@ -146,8 +151,8 @@ jobs:
         if: steps.version_check.outputs.should_release == 'true'
         run: |
           TAG="${{ steps.version_check.outputs.tag }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "Massbim Dev Release Bot"
+          git config user.email "noreply@massbim.my.id"
           git tag -a "$TAG" -m "Rilis Mass PDF $TAG"
           git push origin "$TAG"
 
@@ -160,5 +165,6 @@ jobs:
           generate_release_notes: false
           body_path: release-artifacts/release_notes.md
           files: |
-            release-artifacts/Mass-PDF-Terbaru.apk
-            release-artifacts/Mass-PDF-Terbaru.apk.sha256
+            release-artifacts/${{ steps.prepare_artifacts.outputs.apk_file }}
+            release-artifacts/${{ steps.prepare_artifacts.outputs.apk_file }}.sha256
+            

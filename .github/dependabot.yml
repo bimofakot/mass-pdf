@@ -5,6 +5,8 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "09:00"
+      timezone: "Asia/Jakarta"
     open-pull-requests-limit: 2
     cooldown:
       default-days: 7
@@ -16,7 +18,6 @@ updates:
           - "minor"
           - "patch"
     ignore:
-      # Hindari lonjakan major yang memecahkan API/aturan lint secara tiba-tiba
       - dependency-name: "com.squareup.okhttp3:*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "org.jlleitschuh.gradle*"
@@ -29,25 +30,29 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "com.squareup.retrofit2:*"
         update-types: ["version-update:semver-major"]
-      # Abaikan seluruh pembaruan Kotlin & KSP karena versi keduanya saling terikat erat
       - dependency-name: "org.jetbrains.kotlin.*"
       - dependency-name: "com.google.devtools.ksp*"
     labels:
-      - "dependencies"
-      - "gradle"
+      - "pemeliharaan"
+    commit-message:
+      prefix: "chore(deps)"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "09:00"
+      timezone: "Asia/Jakarta"
     open-pull-requests-limit: 2
     cooldown:
       default-days: 7
     groups:
-      github-actions:
+      ci-actions:
         patterns:
           - "*"
     labels:
-      - "dependencies"
-      - "ci"
+      - "pemeliharaan"
+    commit-message:
+      prefix: "chore(ci)"
+      

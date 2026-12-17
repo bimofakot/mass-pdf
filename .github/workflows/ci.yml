@@ -1,61 +1,42 @@
-name: CI Mass PDF (Lint, Detekt, Test & Build)
+name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
-    name: Verifikasi Kualitas, Tes & Build Debug
+    name: Uji, Lint, Tes & Build Debug
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
-      - name: Ambil kode sumber
+      - name: Checkout repositori
         uses: actions/checkout@v7
 
-      - name: Siapkan JDK 21
+      - name: Setup JDK 21 (Temurin)
         uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Siapkan Gradle cache
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Pastikan gradlew dapat dieksekusi
-        run: chmod +x ./gradlew
-
-      - name: Jalankan ktlint, Detekt, Android Lint, & Unit Test
-        run: ./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest --no-daemon
-
-      - name: Buat debug.keystore sementara untuk CI
+      - name: Jalankan ktlint, Detekt, Lint, Unit Test & Build Debug
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -noprompt \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-      - name: Bangun APK Debug
-        run: ./gradlew :app:assembleDebug --no-daemon
-
-      - name: Hapus debug.keystore sementara
-        if: always()
-        run: rm -f debug.keystore
+          chmod +x ./gradlew
+          ./gradlew ktlintCheck detekt lintDebug :app:testDebugUnitTest :app:assembleDebug --stacktrace
 
       - name: Unggah laporan tes & lint
         if: always()
@@ -68,3 +49,4 @@ jobs:
             app/build/reports/lint-results-debug.html
             app/build/reports/detekt/
             app/build/reports/ktlint/
+            
