@@ -51,7 +51,7 @@ android {
     defaultConfig {
         applicationId = "com.massbim.masspdf"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 37
         versionCode = computedVersionCode
         versionName = computedVersionName
 
@@ -70,12 +70,6 @@ android {
             keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "upload"
             keyPassword = System.getenv("SIGNING_KEY_PASSWORD") ?: System.getenv("KEY_PASSWORD")
         }
-        create("debugConfig") {
-            storeFile = file("$rootDir/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
     }
 
     buildTypes {
@@ -87,11 +81,6 @@ android {
             // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
             // AI Studio.
             signingConfig = signingConfigs.getByName("release")
-        }
-        debug {
-            // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-            // AI Studio.
-            signingConfig = signingConfigs.getByName("debugConfig")
         }
     }
     compileOptions {
@@ -163,6 +152,8 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.pdfbox.android)
     implementation(libs.retrofit)
+
+    implementation(libs.massbim.core.common)
 
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.core)
