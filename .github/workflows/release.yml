@@ -83,6 +83,14 @@ jobs:
       - name: Setup Gradle
         if: steps.version_check.outputs.should_release == 'true'
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+
+      - name: Jalankan Unit Test sebelum Build Release
+        if: steps.version_check.outputs.should_release == 'true'
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Dekode keystore signing sementara
         if: steps.version_check.outputs.should_release == 'true'
@@ -106,32 +114,35 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Siapkan APK, Catatan Rilis, dan Checksum SHA-256
+      - name: Siapkan APK, Catatan Rilis, SHA256SUMS.txt, dan version.json
         if: steps.version_check.outputs.should_release == 'true'
         id: prepare_artifacts
+        env:
+          REPO_NAME: ${{ github.repository }}
+          VERSION_TAG: ${{ steps.version_check.outputs.tag }}
+          VERSION_NUM: ${{ steps.version_check.outputs.version_name }}
         run: |
-          VERSION_TAG="${{ steps.version_check.outputs.tag }}"
           OUT_APK="MassPDF-${VERSION_TAG}.apk"
           mkdir -p release-artifacts
           cp app/build/outputs/apk/release/app-release.apk "release-artifacts/${OUT_APK}"
-          (cd release-artifacts && sha256sum "${OUT_APK}" > "${OUT_APK}.sha256")
-          SHA256_HASH=$(cut -d ' ' -f1 "release-artifacts/${OUT_APK}.sha256")
+          (cd release-artifacts && sha256sum "${OUT_APK}" > "SHA256SUMS.txt")
+          SHA256_HASH=$(cut -d ' ' -f1 "release-artifacts/SHA256SUMS.txt")
+          APK_SIZE=$(stat -c%s "release-artifacts/${OUT_APK}")
           echo "sha256=$SHA256_HASH" >> "$GITHUB_OUTPUT"
           echo "apk_file=$OUT_APK" >> "$GITHUB_OUTPUT"
 
-          VERSION_NUM="${{ steps.version_check.outputs.version_name }}"
           CHANGELOG_SECTION=$(awk -v ver="$VERSION_NUM" '
             $0 ~ "^## \\[" ver "\\]" { found=1; next }
             found && ($0 ~ "^## \\[" || $0 ~ "^---") { exit }
             found { print }
           ' CHANGELOG.md | sed -e '/./,$!d')
 
+          if [ -z "$CHANGELOG_SECTION" ]; then
+            CHANGELOG_SECTION="Pembaruan stabilitas, keamanan, dan peningkatan performa Mass PDF ${VERSION_TAG}."
+          fi
+
           {
-            if [ -n "$CHANGELOG_SECTION" ]; then
-              echo "$CHANGELOG_SECTION"
-            else
-              echo "Pembaruan stabilitas, keamanan, dan peningkatan performa Mass PDF ${VERSION_TAG}."
-            fi
+            echo "$CHANGELOG_SECTION"
             echo ""
             echo "<details>"
             echo "<summary>Verifikasi Keamanan (SHA-256)</summary>"
@@ -142,6 +153,31 @@ jobs:
             echo "\`\`\`"
             echo "</details>"
           } > release-artifacts/release_notes.md
+
+          export OUT_APK APK_SIZE CHANGELOG_SECTION
+          python3 - <<'PY'
+          import datetime, json, os
+
+          repo = os.environ["REPO_NAME"]
+          tag = os.environ["VERSION_TAG"]
+          apk_name = os.environ["OUT_APK"]
+          base_url = f"https://github.com/{repo}/releases/download/{tag}"
+
+          data = {
+              "versionTag": tag,
+              "releaseTitle": f"Mass PDF {tag}",
+              "changelog": os.environ["CHANGELOG_SECTION"].strip(),
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "apkName": apk_name,
+              "apkDownloadUrl": f"{base_url}/{apk_name}",
+              "apkSizeBytes": int(os.environ["APK_SIZE"]),
+              "sha256SumsUrl": f"{base_url}/SHA256SUMS.txt",
+          }
+
+          with open("release-artifacts/version.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
 
       - name: Hapus keystore sementara
         if: always()
@@ -166,5 +202,5 @@ jobs:
           body_path: release-artifacts/release_notes.md
           files: |
             release-artifacts/${{ steps.prepare_artifacts.outputs.apk_file }}
-            release-artifacts/${{ steps.prepare_artifacts.outputs.apk_file }}.sha256
-            
+            release-artifacts/SHA256SUMS.txt
+            release-artifacts/version.json
