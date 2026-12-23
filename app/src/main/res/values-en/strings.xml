@@ -64,6 +64,7 @@
     <!-- App Overlays & Dialogs -->
     <string name="overlay_downloading_update">Downloading &amp; verifying APK update…</string>
     <string name="dialog_doc_info_title">Document Info</string>
+    <string name="dialog_error_title">Something Went Wrong</string>
     <string name="dialog_unknown_sources_title">Allow Update Installation</string>
     <string name="dialog_unknown_sources_body">To update Mass PDF to version %1$s, turn on \'Allow from this source\' on the next settings screen.\n\nOnce enabled and you return here, the download will start automatically.</string>
     <string name="dialog_unknown_sources_confirm">Open Settings</string>
@@ -346,6 +347,8 @@
     <string name="error_import_invalid_url_name">Invalid PDF link file name.</string>
     <string name="error_import_http_code">Failed to download PDF from web link (HTTP %1$d).</string>
     <string name="error_import_redirect_http">Redirect to an unencrypted HTTP URL was blocked for security.</string>
+    <string name="error_import_blocked_host">Link points to a local or private network address that is blocked for security.</string>
+    <string name="error_import_too_many_redirects">Link redirected too many times and the download was cancelled.</string>
     <string name="error_import_empty_web_body">Web link returned an empty PDF response.</string>
     <string name="error_import_download_save_failed">Failed to save downloaded PDF file.</string>
     <string name="error_import_network">Unable to download PDF. Check your internet connection and try again.</string>

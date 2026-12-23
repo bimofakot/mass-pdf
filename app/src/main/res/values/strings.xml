@@ -64,6 +64,7 @@
     <!-- Overlay & Dialog Umum App -->
     <string name="overlay_downloading_update">Mengunduh &amp; memverifikasi pembaruan APK…</string>
     <string name="dialog_doc_info_title">Info Dokumen</string>
+    <string name="dialog_error_title">Terjadi Kendala</string>
     <string name="dialog_unknown_sources_title">Izinkan Pemasangan Pembaruan</string>
     <string name="dialog_unknown_sources_body">Agar Mass PDF dapat memperbarui aplikasinya ke versi %1$s, aktifkan tombol \'Izinkan dari sumber ini\' di halaman pengaturan berikut.\n\nSetelah aktif lalu Anda kembali ke sini, proses unduhan akan langsung berjalan otomatis.</string>
     <string name="dialog_unknown_sources_confirm">Buka Pengaturan</string>
@@ -346,6 +347,8 @@
     <string name="error_import_invalid_url_name">Nama tautan file PDF tidak valid.</string>
     <string name="error_import_http_code">Gagal mengunduh PDF dari tautan web (kode %1$d).</string>
     <string name="error_import_redirect_http">Pengalihan ke tautan HTTP tidak terenkripsi diblokir demi keamanan.</string>
+    <string name="error_import_blocked_host">Tautan mengarah ke alamat jaringan lokal atau privat yang diblokir demi keamanan.</string>
+    <string name="error_import_too_many_redirects">Tautan mengalihkan terlalu banyak kali sehingga unduhan dibatalkan.</string>
     <string name="error_import_empty_web_body">Tautan web tidak mengirimkan isi file PDF.</string>
     <string name="error_import_download_save_failed">Gagal menyimpan file PDF yang diunduh.</string>
     <string name="error_import_network">Tidak bisa mengunduh PDF. Periksa koneksi internet Anda lalu coba lagi.</string>
