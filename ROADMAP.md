@@ -20,16 +20,19 @@ Dokumen ini memetakan arah pengembangan **Mass PDF** (`Android 8.0 / API 26` hin
 
 Mengikuti prinsip *Stabilize & Clean First → Upgrade Separately → Build New Features* (fondasi pembersihan `v1.4.1` telah selesai):
 
-### `v1.4.2` [Patch] — Pembaruan Dependensi Terkendali & Keamanan *Supply-Chain*
-*Fokus: Memperbarui pustaka dan SDK secara terisolasi setelah pembersihan kode `v1.4.1` agar potensi regresi mudah dilacak.*
+### `v1.4.2` [Patch] — Standarisasi CI/CD, Dependabot, & Pembaruan Dependensi
+*Fokus: Menata ulang pipeline GitHub Actions + Dependabot agar bebas run sia-sia/duplikat, serta memperbarui pustaka secara terisolasi pasca-pembersihan `v1.4.1`.*
 
-- [ ] **Pembaruan Pustaka Minor/Patch & BOM Bertahap:**
-  - [ ] Tinjau PR mingguan dari `.github/dependabot.yml` (prioritas perbaikan bug/keamanan pada `okhttp`, `retrofit`, `room`, `datastore`, `navigationCompose`, dan `pdfbox-android`).
-  - [ ] Evaluasi pembaruan `composeBom` (`2024.09.00` ke rilis stabil terbaru) dalam PR terisolasi disertai verifikasi `MassPdfComposeUiTest`.
-  - [ ] Jaga pembaruan `agp`, `kotlin`, dan `googleDevtoolsKsp` dalam satu paket kompatibel yang teruji bersama `ktlint` dan `detekt`.
-- [ ] **Evaluasi `targetSdk` & Integritas Dependensi:**
-  - [ ] Evaluasi kesiapan menaikkan `targetSdk` dari `35` ke `36` setelah perilaku sistem Android 16 terverifikasi penuh.
-  - [ ] Evaluasi pengaktifan Gradle *Dependency Verification* (`gradle/verification-metadata.xml`) untuk memvalidasi checksum artefak di CI.
+- [ ] **Standarisasi Workflow GitHub Actions (`ci.yml` & `release.yml`):**
+  - [ ] **Hentikan *Double Run* saat Push ke `main`:** Ubah pemicu `release.yml` agar hanya berjalan saat `version.properties` berubah (`paths: ['version.properties']`) atau `workflow_dispatch` (bukan di setiap push biasa), dan pastikan verifikasi (`ktlintCheck`, `detekt`, `lintDebug`, `:app:testDebugUnitTest`) atau status kelulusan CI menjadi gerbang wajib sebelum `assembleRelease`.
+  - [ ] **Skip Perubahan Non-Kode di `ci.yml`:** Abaikan perubahan dokumentasi/metadata (`**.md`, `docs/**`, `.github/ISSUE_TEMPLATE/**`, `.github/PULL_REQUEST_TEMPLATE.md`, `LICENSE`) lewat `paths-ignore` (atau `dorny/paths-filter` jika *Branch Protection* mewajibkan status check), dan gabungkan pengecekan + `assembleDebug` dalam satu pemanggilan `./gradlew`.
+  - [ ] **Keamanan & Efisiensi Runner:** Terapkan `permissions: contents: read` (*least privilege*) di `ci.yml`, `timeout-minutes: 30`, `concurrency.group` per workflow/branch (`${{ github.workflow }}-${{ github.head_ref || github.ref }}`), serta verifikasi versi rilis stabil terbaru untuk seluruh GitHub Action.
+- [ ] **Penyelarasan `.github/dependabot.yml`:**
+  - [ ] Tambahkan `commit-message` berstandar Conventional Commits (`build(deps)` untuk Gradle dan `ci(deps)` untuk GitHub Actions) dengan jadwal `Asia/Jakarta`.
+  - [ ] Tambahkan `dev.detekt*` ke daftar `ignore` bersama `org.jetbrains.kotlin.*` dan `com.google.devtools.ksp*` agar tidak terjadi bentrok compiler Kotlin, serta batasi pengelompokan `github-actions` hanya untuk `minor`/`patch`.
+- [ ] **Pembaruan Pustaka Terkendali & Evaluasi `targetSdk`:**
+  - [ ] Tinjau PR mingguan Dependabot (prioritas perbaikan bug/keamanan pada `okhttp`, `retrofit`, `room`, `datastore`, `navigationCompose`, dan `pdfbox-android`), serta evaluasi pembaruan `composeBom` (`2024.09.00` → stabil terbaru) bersama `MassPdfComposeUiTest`.
+  - [ ] Jaga pembaruan `agp`, `kotlin`, `ksp`, dan `detekt` dalam satu paket kompatibel, lalu evaluasi kesiapan menaikkan `targetSdk` (`35` → `36`) serta Gradle *Dependency Verification* (`gradle/verification-metadata.xml`).
 
 ### `v1.5.0` [Minor] — Produktivitas Pembaca & Optimasi Startup
 *Fokus: Menghadirkan fitur navigasi dokumen tingkat lanjut di atas fondasi kode bersih dan dependensi terbaru.*
