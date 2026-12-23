@@ -1,6 +1,8 @@
 package com.massbim.masspdf
 
 import android.app.Application
+import android.content.pm.PackageInfo
+import android.content.pm.Signature
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.massbim.masspdf.data.files.ImportedPdfResult
@@ -9,12 +11,20 @@ import com.massbim.masspdf.data.files.PdfFileScanner
 import com.massbim.masspdf.data.prefs.UserPreferencesRepository
 import com.massbim.masspdf.pdf.PdfValidationResult
 import com.massbim.masspdf.pdf.PdfValidator
+import com.massbim.masspdf.update.ApkIntegrityVerifier
 import com.massbim.masspdf.update.ApkValidationResult
 import com.massbim.masspdf.update.AppUpdateManager
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
+import java.net.InetAddress
 import kotlinx.coroutines.test.runTest
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 
 @RunWith(RobolectricTestRunner::class)
 class SecurityAndImporterRobolectricTest {
@@ -158,5 +169,93 @@ class SecurityAndImporterRobolectricTest {
             "SD Card",
             PdfFileScanner.classifyFolderLabel("/storage/1234-5678/Buku/e.pdf", isRemovableVolume = true)
         )
+    }
+
+    @Test
+    fun importer_blocksPrivateAndLoopbackRedirectsPerHop() = runTest {
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("127.0.0.1")))
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("::1")))
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("10.0.0.1")))
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("172.16.5.4")))
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("192.168.1.10")))
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("169.254.169.254")))
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("0.0.0.0")))
+        assertFalse(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("fc00::1")))
+        assertTrue(IntentPdfImporter.isPublicUnicastAddress(InetAddress.getByName("93.184.216.34")))
+
+        val visitedHosts = mutableListOf<String>()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(
+                Interceptor { chain ->
+                    val req = chain.request()
+                    visitedHosts.add(req.url.toString())
+                    val location = when {
+                        req.url.encodedPath == "/to-http" -> "http://93.184.216.34/doc.pdf"
+                        req.url.encodedPath == "/to-loopback" -> "https://127.0.0.1/secret.pdf"
+                        req.url.encodedPath.startsWith("/loop") -> {
+                            val step = req.url.encodedPath.removePrefix("/loop").toIntOrNull() ?: 0
+                            "https://93.184.216.34/loop${step + 1}"
+                        }
+                        else -> null
+                    }
+                    if (location != null) {
+                        Response.Builder()
+                            .request(req)
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(302)
+                            .message("Found")
+                            .header("Location", location)
+                            .body("".toResponseBody("text/plain".toMediaType()))
+                            .build()
+                    } else {
+                        Response.Builder()
+                            .request(req)
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(200)
+                            .message("OK")
+                            .body("%PDF-1.7\n%%EOF".toResponseBody("application/pdf".toMediaType()))
+                            .build()
+                    }
+                }
+            )
+            .build()
+
+        val importer = IntentPdfImporter(context, httpClient = client)
+
+        val httpRedirect = importer.importFromIntentUri(Uri.parse("https://93.184.216.34/to-http"))
+        assertTrue(httpRedirect is ImportedPdfResult.Error)
+        assertEquals(listOf("https://93.184.216.34/to-http"), visitedHosts)
+
+        visitedHosts.clear()
+        val loopbackRedirect = importer.importFromIntentUri(Uri.parse("https://93.184.216.34/to-loopback"))
+        assertTrue(loopbackRedirect is ImportedPdfResult.Error)
+        assertEquals(listOf("https://93.184.216.34/to-loopback"), visitedHosts)
+
+        visitedHosts.clear()
+        val tooManyRedirects = importer.importFromIntentUri(Uri.parse("https://93.184.216.34/loop0"))
+        assertTrue(tooManyRedirects is ImportedPdfResult.Error)
+        assertEquals(6, visitedHosts.size)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun apkIntegrityVerifier_isFailClosedWhenInstalledCertsAreMissing() {
+        val apkFile = File(context.cacheDir, "cert_check_test.apk").apply {
+            writeText("mock-apk-payload")
+        }
+        val sha256 = ApkIntegrityVerifier.computeSha256(apkFile)
+        val archiveInfo = PackageInfo().apply {
+            packageName = AppUpdateManager.EXPECTED_PACKAGE_NAME
+            signatures = arrayOf(Signature("01020304"))
+        }
+        Shadows.shadowOf(context.packageManager).setPackageArchiveInfo(apkFile.absolutePath, archiveInfo)
+
+        val failClosedVerifier = ApkIntegrityVerifier(
+            context = context,
+            installedSigningDigestsOverride = emptySet()
+        )
+        val result = failClosedVerifier.validateDownloadedApk(apkFile, sha256)
+        assertTrue(result is ApkValidationResult.Invalid)
+        assertFalse(apkFile.exists())
     }
 }
