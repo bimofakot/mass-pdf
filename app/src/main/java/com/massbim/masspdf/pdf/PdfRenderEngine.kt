@@ -227,15 +227,34 @@ class PdfRenderEngine(
                     BackendOpenOutcome.Failed(decrypted.message)
                 }
                 is PdfDecryptResult.Decrypted -> {
-                    val decryptedPfd = ParcelFileDescriptor.open(
-                        decrypted.tempFile,
-                        ParcelFileDescriptor.MODE_READ_ONLY
-                    )
-                    BackendOpenOutcome.Ready(
-                        backend = LegacyPdfRendererBackend(PdfRenderer(decryptedPfd)),
-                        pfd = decryptedPfd,
-                        tempDecryptedFile = decrypted.tempFile
-                    )
+                    var decryptedPfd: ParcelFileDescriptor? = null
+                    var handedOff = false
+                    try {
+                        decryptedPfd = ParcelFileDescriptor.open(
+                            decrypted.tempFile,
+                            ParcelFileDescriptor.MODE_READ_ONLY
+                        )
+                        val outcome = BackendOpenOutcome.Ready(
+                            backend = LegacyPdfRendererBackend(PdfRenderer(decryptedPfd)),
+                            pfd = decryptedPfd,
+                            tempDecryptedFile = decrypted.tempFile
+                        )
+                        handedOff = true
+                        outcome
+                    } finally {
+                        if (!handedOff) {
+                            try {
+                                decryptedPfd?.close()
+                            } catch (_: IOException) {
+                                // Best-effort descriptor cleanup
+                            }
+                            try {
+                                decrypted.tempFile.delete()
+                            } catch (_: SecurityException) {
+                                // Best-effort temp file cleanup
+                            }
+                        }
+                    }
                 }
             }
         }
