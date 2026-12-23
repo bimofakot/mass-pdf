@@ -28,15 +28,30 @@ object PdfFileDeleter {
 
         if (!deleted && uriString.isNotBlank()) {
             deleted = deleteByUriFallback(context, uriString.toUri())
+            if (deleted && targetFile != null && targetFile.exists()) {
+                deleted = runCatching { targetFile.delete() && !targetFile.exists() }.getOrDefault(false)
+            }
+            if (deleted && targetFile != null) {
+                try {
+                    MediaScannerConnection.scanFile(
+                        context,
+                        arrayOf(targetFile.absolutePath),
+                        null,
+                        null
+                    )
+                } catch (_: Exception) {
+                    // Best-effort media store notification
+                }
+            }
         }
         deleted
     }
 
     private fun deleteTargetFileAndMediaStore(context: Context, targetFile: File, uriString: String): Boolean {
-        var deleted = when {
-            targetFile.exists() -> runCatching { targetFile.delete() }.getOrDefault(false)
-            targetFile.parentFile?.canRead() == true -> true
-            else -> false
+        var deleted = if (targetFile.exists()) {
+            runCatching { targetFile.delete() && !targetFile.exists() }.getOrDefault(false)
+        } else {
+            false
         }
 
         val mediaRowsDeleted = runCatching {
@@ -47,7 +62,7 @@ object PdfFileDeleter {
             )
         }.getOrDefault(0)
 
-        if (!deleted && mediaRowsDeleted > 0 && uriString.isBlank()) {
+        if (!deleted && mediaRowsDeleted > 0 && !targetFile.exists()) {
             deleted = true
         }
 
@@ -74,11 +89,7 @@ object PdfFileDeleter {
         return when {
             uri.scheme.equals("file", ignoreCase = true) -> {
                 val f = uri.path?.let { File(it) } ?: return false
-                when {
-                    f.exists() -> runCatching { f.delete() }.getOrDefault(false)
-                    f.parentFile?.canRead() == true -> true
-                    else -> false
-                }
+                f.exists() && runCatching { f.delete() && !f.exists() }.getOrDefault(false)
             }
             uri.scheme.equals("content", ignoreCase = true) -> {
                 val directDeleted = runCatching {
