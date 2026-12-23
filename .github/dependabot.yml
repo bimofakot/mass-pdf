@@ -18,6 +18,7 @@ updates:
           - "minor"
           - "patch"
     ignore:
+      - dependency-name: "com.github.bimofakot*"
       - dependency-name: "com.squareup.okhttp3:*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "org.jlleitschuh.gradle*"
