@@ -14,7 +14,11 @@ data class CacheStats(val thumbnailsBytes: Long = 0L, val temporaryShareBytes: L
 }
 
 @Immutable
-data class ReaderLaunchRequest(val document: PdfDocumentItem, val initialPage: Int? = null)
+data class ReaderLaunchRequest(
+    val document: PdfDocumentItem,
+    val initialPage: Int? = null,
+    val requestId: Long = System.nanoTime()
+)
 
 sealed interface MainAction {
     data class SetSortOption(val option: PdfSortOption) : MainAction
