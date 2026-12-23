@@ -1,6 +1,6 @@
 package com.massbim.masspdf.ui
 
-import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -76,7 +75,7 @@ import com.massbim.masspdf.ui.viewmodel.ReaderViewModel
 @Composable
 fun MassPdfApp(mainViewModel: MainViewModel, readerViewModel: ReaderViewModel) {
     val navController = rememberNavController()
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     val readerRequest by mainViewModel.readerLaunchRequest.collectAsStateWithLifecycle()
     val isImportingExternal by mainViewModel.isImportingExternal.collectAsStateWithLifecycle()
     val importingLabel by mainViewModel.importingLabel.collectAsStateWithLifecycle()

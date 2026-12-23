@@ -28,7 +28,7 @@ class PdfCoreUnitTest {
     fun changelogCatalog_listsCurrentVersionFirstWithHighlights() {
         val entries = AppChangelogCatalog.entries
         assertTrue(entries.isNotEmpty())
-        assertEquals("1.4.1", entries.first().version)
+        assertEquals(BuildConfig.VERSION_NAME, entries.first().version)
         assertEquals(entries.size, entries.map { it.version }.distinct().size)
         entries.forEach { entry ->
             assertTrue("Missing highlights for ${entry.version}", entry.highlightResIds.isNotEmpty())
