@@ -6,6 +6,17 @@ Seluruh perubahan penting pada aplikasi **Mass PDF** dicatat di dokumen ini. Pen
 
 ---
 
+## [1.4.2] - 2026-12-24
+
+### Diperbaiki & Ditingkatkan
+- **Keamanan:** Validasi redirect manual per-hop (HTTPS & anti-SSRF) di `IntentPdfImporter` serta verifikasi sertifikat penandatanganan APK *fail-closed* di `ApkIntegrityVerifier`.
+- **Stabilitas & Lifecycle:** Menjaga state Reader & sesi dekripsi saat rotasi/ubah tema, mengganti tumpukan `Reader(A)` → `Reader(B)` dengan `popUpTo` + `launchSingleTop`, dan *flush* progres halaman terakhir dengan `NonCancellable`.
+- **Penyimpanan & Memori:** Menutup `ParcelFileDescriptor` dan menghapus file dekripsi sementara saat `PdfRenderer` gagal, mencegah *false-delete* di `PdfFileDeleter`, serta melindungi riwayat & bookmark saat volume (SD card/OTG) tidak ter-mount.
+- **UI:** Memperbaiki judul `AppErrorAlertDialog` dari "Info Dokumen" menjadi "Terjadi Kendala" (`dialog_error_title`).
+- **Pengujian:** Menambah uji Robolectric untuk proteksi SSRF, verifikasi sertifikat *fail-closed*, pencegahan *false-delete*, dan perlindungan riwayat/bookmark.
+
+---
+
 ## [1.4.1] — Perampingan Dependensi, Pembersihan Resource, & Kualitas Kode
 
 ### Diperbaiki & Ditingkatkan

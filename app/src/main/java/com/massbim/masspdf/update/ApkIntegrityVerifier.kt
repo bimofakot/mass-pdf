@@ -11,7 +11,11 @@ import java.security.MessageDigest
 import java.util.Locale
 import okhttp3.HttpUrl
 
-class ApkIntegrityVerifier(private val context: Context, private val allowUntrustedTestHosts: Boolean = false) {
+class ApkIntegrityVerifier(
+    private val context: Context,
+    private val allowUntrustedTestHosts: Boolean = false,
+    private val installedSigningDigestsOverride: Set<String>? = null
+) {
 
     fun isAllowedUrl(rawUrl: String): Boolean {
         if (allowUntrustedTestHosts) {
@@ -57,17 +61,16 @@ class ApkIntegrityVerifier(private val context: Context, private val allowUntrus
             )
         }
 
-        val installedCertDigests = getInstalledSigningDigests()
-        if (installedCertDigests.isNotEmpty()) {
-            val archiveCertDigests = extractSigningDigests(archiveInfo)
-            if (archiveCertDigests.isEmpty() ||
-                archiveCertDigests.none { it in installedCertDigests }
-            ) {
-                file.delete()
-                return ApkValidationResult.Invalid(
-                    context.getString(R.string.error_update_signature_mismatch)
-                )
-            }
+        val installedCertDigests = installedSigningDigestsOverride ?: getInstalledSigningDigests()
+        val archiveCertDigests = extractSigningDigests(archiveInfo)
+        if (installedCertDigests.isEmpty() ||
+            archiveCertDigests.isEmpty() ||
+            archiveCertDigests.none { it in installedCertDigests }
+        ) {
+            file.delete()
+            return ApkValidationResult.Invalid(
+                context.getString(R.string.error_update_signature_mismatch)
+            )
         }
 
         return ApkValidationResult.Valid(file)

@@ -12,11 +12,16 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import okhttp3.Dns
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -138,7 +143,14 @@ class IntentPdfImporter(
         }
     }
 
+    private val noRedirectClient: OkHttpClient = httpClient.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     private fun downloadHttpsPdf(uri: Uri): ImportedPdfResult {
+        val initialUrl = uri.toString().toHttpUrlOrNull()
+            ?: return ImportedPdfResult.Error(context.getString(R.string.error_import_invalid_url_name))
         val urlName = uri.lastPathSegment?.takeIf { it.isNotBlank() } ?: "Dokumen_Web.pdf"
         val displayName = sanitizePdfName(urlName)
         val uniquePrefix = shortSha256(uri.toString())
@@ -150,20 +162,10 @@ class IntentPdfImporter(
         ) ?: return ImportedPdfResult.Error(context.getString(R.string.error_import_invalid_url_name))
 
         return try {
-            val request = Request.Builder().url(uri.toString()).build()
-            httpClient.newCall(request).execute().use { response ->
-                val preCheckError = validateHttpResponse(response)
-                if (preCheckError != null) {
-                    stagedFile.delete()
-                    return preCheckError
-                }
-                val body = response.body ?: run {
-                    stagedFile.delete()
-                    return ImportedPdfResult.Error(context.getString(R.string.error_import_empty_web_body))
-                }
-                body.byteStream().use { input ->
-                    copyWithSizeLimit(input, stagedFile, MAX_IMPORT_PDF_BYTES)
-                }
+            val downloadError = downloadWithValidatedRedirects(initialUrl, stagedFile)
+            if (downloadError != null) {
+                stagedFile.delete()
+                return downloadError
             }
 
             finalizeStagedImport(
@@ -185,6 +187,87 @@ class IntentPdfImporter(
         }
     }
 
+    private fun downloadWithValidatedRedirects(initialUrl: HttpUrl, stagedFile: File): ImportedPdfResult.Error? {
+        var currentUrl = initialUrl
+        for (hop in 0..MAX_REDIRECT_HOPS) {
+            val targetError = validateHopTarget(currentUrl, isRedirectHop = hop > 0)
+            if (targetError != null) return targetError
+
+            when (val step = executeHop(currentUrl, stagedFile, canRedirect = hop < MAX_REDIRECT_HOPS)) {
+                is HopResult.Completed -> return step.error
+                is HopResult.Redirect -> currentUrl = step.nextUrl
+            }
+        }
+        return ImportedPdfResult.Error(context.getString(R.string.error_import_too_many_redirects))
+    }
+
+    private fun executeHop(url: HttpUrl, stagedFile: File, canRedirect: Boolean): HopResult {
+        val request = Request.Builder().url(url).build()
+        return noRedirectClient.newCall(request).execute().use { response ->
+            if (response.isRedirect) {
+                resolveRedirectHop(url, response.header("Location"), canRedirect)
+            } else {
+                HopResult.Completed(copyVerifiedResponseBody(response, stagedFile))
+            }
+        }
+    }
+
+    private fun resolveRedirectHop(baseUrl: HttpUrl, location: String?, canRedirect: Boolean): HopResult {
+        if (!canRedirect) {
+            return HopResult.Completed(
+                ImportedPdfResult.Error(context.getString(R.string.error_import_too_many_redirects))
+            )
+        }
+        if (location.isNullOrBlank()) {
+            return HopResult.Completed(ImportedPdfResult.Error(context.getString(R.string.error_import_network)))
+        }
+        val nextUrl = baseUrl.resolve(location)
+        return if (nextUrl != null) {
+            HopResult.Redirect(nextUrl)
+        } else {
+            HopResult.Completed(
+                ImportedPdfResult.Error(context.getString(R.string.error_import_redirect_http))
+            )
+        }
+    }
+
+    private fun copyVerifiedResponseBody(response: okhttp3.Response, stagedFile: File): ImportedPdfResult.Error? {
+        val preCheckError = validateHttpResponse(response)
+        if (preCheckError != null) return preCheckError
+        val body = response.body ?: return ImportedPdfResult.Error(
+            context.getString(R.string.error_import_empty_web_body)
+        )
+        body.byteStream().use { input ->
+            copyWithSizeLimit(input, stagedFile, MAX_IMPORT_PDF_BYTES)
+        }
+        return null
+    }
+
+    private sealed interface HopResult {
+        data class Redirect(val nextUrl: HttpUrl) : HopResult
+        data class Completed(val error: ImportedPdfResult.Error?) : HopResult
+    }
+
+    private fun validateHopTarget(url: HttpUrl, isRedirectHop: Boolean): ImportedPdfResult.Error? {
+        if (!url.isHttps) {
+            val msgRes = if (isRedirectHop) {
+                R.string.error_import_redirect_http
+            } else {
+                R.string.error_import_http_cleartext
+            }
+            return ImportedPdfResult.Error(context.getString(msgRes))
+        }
+        return when (checkRemoteHostSafety(url.host)) {
+            HostSafetyResult.SAFE -> null
+            HostSafetyResult.BLOCKED -> ImportedPdfResult.Error(
+                context.getString(R.string.error_import_blocked_host)
+            )
+            HostSafetyResult.DNS_FAILURE -> ImportedPdfResult.Error(
+                context.getString(R.string.error_import_network)
+            )
+        }
+    }
+
     private fun validateHttpResponse(response: okhttp3.Response): ImportedPdfResult.Error? {
         if (!response.isSuccessful) {
             return ImportedPdfResult.Error(context.getString(R.string.error_import_http_code, response.code))
@@ -198,6 +281,12 @@ class IntentPdfImporter(
             return ImportedPdfResult.Error(context.getString(R.string.error_import_size_limit, MAX_IMPORT_PDF_MB))
         }
         return null
+    }
+
+    private enum class HostSafetyResult {
+        SAFE,
+        BLOCKED,
+        DNS_FAILURE
     }
 
     private fun finalizeStagedImport(
@@ -282,12 +371,57 @@ class IntentPdfImporter(
         const val FOLDER_WEB_LINK = "Dari Tautan Web"
         private const val TEMP_IMPORT_PREFIX = ".tmp_import_"
         private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
+        private const val MAX_REDIRECT_HOPS = 5
 
         private fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .dns(
+                object : Dns {
+                    override fun lookup(hostname: String): List<InetAddress> {
+                        val addresses = Dns.SYSTEM.lookup(hostname)
+                        if (addresses.isEmpty() || addresses.any { !isPublicUnicastAddress(it) }) {
+                            throw UnknownHostException("Blocked non-public host: $hostname")
+                        }
+                        return addresses
+                    }
+                }
+            )
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(45, TimeUnit.SECONDS)
             .callTimeout(90, TimeUnit.SECONDS)
             .build()
+
+        internal fun isPublicUnicastAddress(address: InetAddress): Boolean {
+            val isLocalOrMulticast = when {
+                address.isLoopbackAddress -> true
+                address.isSiteLocalAddress -> true
+                address.isLinkLocalAddress -> true
+                address.isAnyLocalAddress -> true
+                address.isMulticastAddress -> true
+                else -> false
+            }
+            if (isLocalOrMulticast) return false
+            val bytes = address.address
+            val isUniqueLocalV6 = bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC
+            return !isUniqueLocalV6
+        }
+
+        private fun checkRemoteHostSafety(host: String): HostSafetyResult {
+            if (host.isBlank()) return HostSafetyResult.BLOCKED
+            return try {
+                val addresses = InetAddress.getAllByName(host)
+                if (addresses.isEmpty() || addresses.any { !isPublicUnicastAddress(it) }) {
+                    HostSafetyResult.BLOCKED
+                } else {
+                    HostSafetyResult.SAFE
+                }
+            } catch (_: UnknownHostException) {
+                HostSafetyResult.DNS_FAILURE
+            } catch (_: Exception) {
+                HostSafetyResult.BLOCKED
+            }
+        }
 
         fun sanitizePdfName(raw: String): String {
             val noControl = raw.replace(Regex("""[\p{Cntrl}]"""), "_")

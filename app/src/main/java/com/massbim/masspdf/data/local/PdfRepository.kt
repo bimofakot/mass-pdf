@@ -1,5 +1,6 @@
 package com.massbim.masspdf.data.local
 
+import android.os.Environment
 import com.massbim.masspdf.data.files.PdfDocumentItem
 import java.io.File
 import java.util.Locale
@@ -160,16 +161,29 @@ class PdfRepository(private val dao: MassPdfDao) {
     private suspend fun pruneMissingFileEntries(scannedKeys: Set<String>) {
         dao.getAllHistoryOnce().forEach { history ->
             val path = history.localPath
-            if (history.docKey !in scannedKeys && !path.isNullOrBlank() && !File(path).exists()) {
+            if (history.docKey !in scannedKeys && !path.isNullOrBlank() && isConfirmablyMissingOnMountedParent(path)) {
                 dao.deleteHistoryByKey(history.docKey)
             }
         }
         dao.getAllBookmarksOnce().forEach { bookmark ->
             val path = bookmark.localPath
-            if (bookmark.docKey !in scannedKeys && !path.isNullOrBlank() && !File(path).exists()) {
+            if (bookmark.docKey !in scannedKeys && !path.isNullOrBlank() && isConfirmablyMissingOnMountedParent(path)) {
                 dao.deleteBookmarksByDocKey(bookmark.docKey)
             }
         }
+    }
+
+    private fun isConfirmablyMissingOnMountedParent(path: String): Boolean {
+        val file = File(path)
+        if (file.exists()) return false
+        val parent = file.parentFile ?: return false
+        if (!parent.exists() || !parent.isDirectory || !parent.canRead()) return false
+        if (parent.listFiles() == null) return false
+        val storageState = runCatching { Environment.getExternalStorageState(file) }.getOrNull()
+        return storageState == null ||
+            storageState == Environment.MEDIA_UNKNOWN ||
+            storageState == Environment.MEDIA_MOUNTED ||
+            storageState == Environment.MEDIA_MOUNTED_READ_ONLY
     }
 
     private fun canonicalKey(path: String): String = runCatching { File(path).canonicalPath.lowercase(Locale.ROOT) }

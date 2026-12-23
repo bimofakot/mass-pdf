@@ -46,7 +46,11 @@ internal fun ReaderWindowEffects(
                 activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
-        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        onDispose {
+            if (activity != null && !activity.isChangingConfigurations) {
+                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
     }
 
     DisposableEffect(orientationLocked, activity) {
@@ -57,7 +61,11 @@ internal fun ReaderWindowEffects(
                 ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
-        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        onDispose {
+            if (activity != null && !activity.isChangingConfigurations) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
     }
 
     DisposableEffect(readerBrightness, activity) {
@@ -71,7 +79,7 @@ internal fun ReaderWindowEffects(
             activity.window.attributes = attrs
         }
         onDispose {
-            if (activity != null) {
+            if (activity != null && !activity.isChangingConfigurations) {
                 val attrs = activity.window.attributes
                 attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 activity.window.attributes = attrs

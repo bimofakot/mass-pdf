@@ -85,7 +85,7 @@ fun AppBlockingLoadingOverlay(isDownloadingUpdate: Boolean, importingLabel: Stri
 fun AppErrorAlertDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_doc_info_title)) },
+        title = { Text(stringResource(R.string.dialog_error_title)) },
         text = { Text(message) },
         confirmButton = {
             Button(onClick = onDismiss) {

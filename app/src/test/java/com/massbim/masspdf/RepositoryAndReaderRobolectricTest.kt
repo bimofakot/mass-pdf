@@ -190,12 +190,59 @@ class RepositoryAndReaderRobolectricTest {
         val missingNoParent = File("/non_existent_root_dir_12345/missing.pdf")
         assertFalse(PdfFileDeleter.deletePhysicalFile(context, "", missingNoParent.absolutePath))
 
+        val missingInReadableDir = File(dir, "never_existed.pdf")
+        assertFalse(PdfFileDeleter.deletePhysicalFile(context, "", missingInReadableDir.absolutePath))
+
         val deleted = PdfFileDeleter.deletePhysicalFile(context, renamed.newUriString, renamed.newLocalPath)
         assertTrue(deleted)
         repository.deleteDocumentEntries(renamed.newDocKey)
         assertNull(repository.getHistoryByKey(renamed.newDocKey))
         fileB.delete()
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun repository_preservesEntriesOnUnmountedVolumeAndPrunesMountedMissingFiles() = runTest {
+        val mountedDir = File(context.cacheDir, "mounted_prune_test").apply { mkdirs() }
+        val mountedMissing = File(mountedDir, "deleted_by_user.pdf")
+        val unmountedMissing = File("/non_existent_usb_otg_volume_9999/Books/still_on_usb.pdf")
+
+        repository.saveReadingProgress(
+            docKey = "mounted_missing_key",
+            title = "deleted_by_user.pdf",
+            uriString = "file://${mountedMissing.absolutePath}",
+            localPath = mountedMissing.absolutePath,
+            lastPage = 2,
+            totalPages = 5,
+            fileSizeBytes = 120L,
+            sourceLabel = "Unduhan"
+        )
+        repository.saveReadingProgress(
+            docKey = "unmounted_key",
+            title = "still_on_usb.pdf",
+            uriString = "file://${unmountedMissing.absolutePath}",
+            localPath = unmountedMissing.absolutePath,
+            lastPage = 3,
+            totalPages = 8,
+            fileSizeBytes = 250L,
+            sourceLabel = "SD Card"
+        )
+        repository.toggleBookmark(
+            docKey = "unmounted_key",
+            docTitle = "still_on_usb.pdf",
+            uriString = "file://${unmountedMissing.absolutePath}",
+            localPath = unmountedMissing.absolutePath,
+            pageIndex = 3,
+            totalPages = 8,
+            note = "Jangan hilang"
+        )
+
+        repository.syncScannedPdfs(scanned = emptyList(), pruneExternallyDeleted = true)
+
+        assertNull(repository.getHistoryByKey("mounted_missing_key"))
+        assertNotNull(repository.getHistoryByKey("unmounted_key"))
+        assertEquals(1, repository.bookmarksForDocument("unmounted_key").first().size)
+        mountedDir.deleteRecursively()
     }
 
     @Test

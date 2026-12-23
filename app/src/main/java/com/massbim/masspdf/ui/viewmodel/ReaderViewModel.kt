@@ -22,7 +22,10 @@ import com.massbim.masspdf.pdf.PdfSearchState
 import com.massbim.masspdf.pdf.PdfTextSearchEngine
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed class ReaderUiState {
     data object Idle : ReaderUiState()
@@ -125,6 +129,7 @@ class ReaderViewModel(
 
     private var activeDocument: PdfDocumentItem? = null
     private var pendingPasswordDocument: PdfDocumentItem? = null
+    private var lastRequestedDocKey: String? = null
     private var activeInitialPageOverride: Int? = null
     private var totalPagesCount: Int = 0
     private var openJob: Job? = null
@@ -133,6 +138,9 @@ class ReaderViewModel(
     private var saveProgressJob: Job? = null
     private var searchJob: Job? = null
     private var savingDocKey: String? = null
+    private var latestProgressSnapshot: ProgressSnapshot? = null
+
+    private data class ProgressSnapshot(val doc: PdfDocumentItem, val pageIndex: Int, val totalPages: Int)
 
     fun openDocument(item: PdfDocumentItem, initialPageOverride: Int? = null, password: String? = null) {
         val currentState = _uiState.value
@@ -142,12 +150,18 @@ class ReaderViewModel(
                 is ReaderUiState.Ready -> activeDocument?.docKey == item.docKey
                 is ReaderUiState.Loading -> pendingPasswordDocument?.docKey == item.docKey
                 is ReaderUiState.PasswordRequired -> currentState.document.docKey == item.docKey
+                is ReaderUiState.Error -> lastRequestedDocKey == item.docKey
                 else -> false
             }
         if (alreadyShowingSameRequest) return
 
         openJob?.cancel()
         searchJob?.cancel()
+        bookmarkObserverJob?.cancel()
+        activeDocument = null
+        totalPagesCount = 0
+        _bookmarkedPages.value = emptySet()
+        _bookmarkedNotes.value = emptyMap()
         _searchQuery.value = ""
         _searchState.value = PdfSearchState.Idle
         _navigateToPageEvent.value = null
@@ -156,6 +170,7 @@ class ReaderViewModel(
         _uiState.value = ReaderUiState.Loading(item.title)
         _controlsVisible.value = true
         _zoomScale.value = MIN_ZOOM_SCALE
+        lastRequestedDocKey = item.docKey
         activeInitialPageOverride = initialPageOverride
         pendingPasswordDocument = item
 
@@ -311,11 +326,23 @@ class ReaderViewModel(
         searchJob?.cancel()
         searchJob = null
         bookmarkObserverJob?.cancel()
-        val closingDocKey = activeDocument?.docKey
+
+        val closingDoc = activeDocument
+        val closingTotal = totalPagesCount
+        val closingPage = _currentPage.value
+        if (closingDoc != null && closingTotal > 0) {
+            persistProgress(closingDoc, closingPage, closingTotal)
+        }
+        val pendingSave = saveProgressJob
+
+        val closingDocKey = closingDoc?.docKey
         activeDocument = null
         pendingPasswordDocument = null
+        lastRequestedDocKey = null
         activeInitialPageOverride = null
         totalPagesCount = 0
+        _bookmarkedPages.value = emptySet()
+        _bookmarkedNotes.value = emptyMap()
         _zoomScale.value = MIN_ZOOM_SCALE
         _searchQuery.value = ""
         _searchState.value = PdfSearchState.Idle
@@ -326,12 +353,41 @@ class ReaderViewModel(
         closeJob = viewModelScope.launch {
             previousClose?.join()
             pendingOpen?.join()
+            pendingSave?.join()
             renderEngine.close()
         }
     }
 
     override fun onCleared() {
         searchJob?.cancel()
+        val closingDoc = activeDocument
+        val closingTotal = totalPagesCount
+        val closingPage = _currentPage.value
+        if (closingDoc != null && closingTotal > 0) {
+            CoroutineScope(SupervisorJob() + dispatchers.io).launch {
+                withContext(NonCancellable) {
+                    try {
+                        pdfRepository.saveReadingProgress(
+                            docKey = closingDoc.docKey,
+                            title = closingDoc.title,
+                            uriString = closingDoc.uriString,
+                            localPath = closingDoc.localPath,
+                            lastPage = closingPage,
+                            totalPages = closingTotal,
+                            fileSizeBytes = closingDoc.sizeBytes,
+                            sourceLabel = closingDoc.folderLabel
+                        )
+                    } catch (_: Exception) {
+                        // Best-effort final progress flush on ViewModel clear
+                    }
+                    try {
+                        renderEngine.close()
+                    } catch (_: Exception) {
+                        // Best-effort renderer cleanup on ViewModel clear
+                    }
+                }
+            }
+        }
         textSearchEngine.clearCacheForDocument()
         renderEngine.clearMemoryCache()
     }
@@ -347,25 +403,34 @@ class ReaderViewModel(
     }
 
     private fun persistProgress(doc: PdfDocumentItem, pageIndex: Int, totalPages: Int) {
+        val snapshot = ProgressSnapshot(doc, pageIndex, totalPages)
+        latestProgressSnapshot = snapshot
         if (savingDocKey == doc.docKey) {
             saveProgressJob?.cancel()
         }
         val previousJob = saveProgressJob
         savingDocKey = doc.docKey
         saveProgressJob = viewModelScope.launch {
-            if (previousJob != null && previousJob.isActive) {
-                previousJob.join()
+            try {
+                if (previousJob != null && previousJob.isActive) {
+                    previousJob.join()
+                }
+            } finally {
+                if (latestProgressSnapshot === snapshot) {
+                    withContext(NonCancellable) {
+                        pdfRepository.saveReadingProgress(
+                            docKey = doc.docKey,
+                            title = doc.title,
+                            uriString = doc.uriString,
+                            localPath = doc.localPath,
+                            lastPage = pageIndex,
+                            totalPages = totalPages,
+                            fileSizeBytes = doc.sizeBytes,
+                            sourceLabel = doc.folderLabel
+                        )
+                    }
+                }
             }
-            pdfRepository.saveReadingProgress(
-                docKey = doc.docKey,
-                title = doc.title,
-                uriString = doc.uriString,
-                localPath = doc.localPath,
-                lastPage = pageIndex,
-                totalPages = totalPages,
-                fileSizeBytes = doc.sizeBytes,
-                sourceLabel = doc.folderLabel
-            )
         }
     }
 

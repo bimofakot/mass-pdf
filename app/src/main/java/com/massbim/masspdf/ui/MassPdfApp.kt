@@ -1,5 +1,6 @@
 package com.massbim.masspdf.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -72,6 +75,7 @@ import com.massbim.masspdf.ui.viewmodel.ReaderViewModel
 @Composable
 fun MassPdfApp(mainViewModel: MainViewModel, readerViewModel: ReaderViewModel) {
     val navController = rememberNavController()
+    val activity = LocalActivity.current
     val readerRequest by mainViewModel.readerLaunchRequest.collectAsStateWithLifecycle()
     val isImportingExternal by mainViewModel.isImportingExternal.collectAsStateWithLifecycle()
     val importingLabel by mainViewModel.importingLabel.collectAsStateWithLifecycle()
@@ -90,11 +94,35 @@ fun MassPdfApp(mainViewModel: MainViewModel, readerViewModel: ReaderViewModel) {
         mainViewModel.consumeSnackbar()
     }
 
+    DisposableEffect(navController, activity) {
+        var wasOnReader = navController.currentBackStackEntry
+            ?.destination
+            ?.hasRoute<MassPdfRoute.Reader>() == true
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            val isReader = destination.hasRoute<MassPdfRoute.Reader>()
+            val isConfigChange = activity?.isChangingConfigurations == true
+            if (wasOnReader && !isReader && !isConfigChange) {
+                readerViewModel.closeDocument()
+                mainViewModel.closeReader()
+            }
+            wasOnReader = isReader
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose {
+            navController.removeOnDestinationChangedListener(listener)
+        }
+    }
+
     LaunchedEffect(readerRequest) {
         val req = readerRequest ?: return@LaunchedEffect
-        if (!navController.currentBackStackEntry.hasReaderRoute(req.document.docKey)) {
+        val currentEntry = navController.currentBackStackEntry
+        if (!currentEntry.hasReaderRoute(req.document.docKey, req.initialPage)) {
+            val isOnReader = currentEntry?.destination?.hasRoute<MassPdfRoute.Reader>() == true
             navController.navigate(MassPdfRoute.fromLaunchRequest(req)) {
                 launchSingleTop = true
+                if (isOnReader) {
+                    popUpTo<MassPdfRoute.Reader> { inclusive = true }
+                }
             }
         }
     }
@@ -192,10 +220,16 @@ fun MassPdfApp(mainViewModel: MainViewModel, readerViewModel: ReaderViewModel) {
 
         composable<MassPdfRoute.Reader> { entry ->
             val route = entry.toRoute<MassPdfRoute.Reader>()
-            DisposableEffect(route.docKey) {
+            DisposableEffect(entry.id) {
                 onDispose {
-                    readerViewModel.closeDocument()
-                    mainViewModel.closeReader()
+                    val isConfigChange = activity?.isChangingConfigurations == true
+                    val stillOnReader = navController.currentBackStackEntry
+                        ?.destination
+                        ?.hasRoute<MassPdfRoute.Reader>() == true
+                    if (!isConfigChange && !stillOnReader) {
+                        readerViewModel.closeDocument()
+                        mainViewModel.closeReader()
+                    }
                 }
             }
             ReaderScreen(

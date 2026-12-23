@@ -64,6 +64,7 @@
     <!-- App Overlays & Dialogs -->
     <string name="overlay_downloading_update">Downloading &amp; verifying APK update…</string>
     <string name="dialog_doc_info_title">Document Info</string>
+    <string name="dialog_error_title">Something Went Wrong</string>
     <string name="dialog_unknown_sources_title">Allow Update Installation</string>
     <string name="dialog_unknown_sources_body">To update Mass PDF to version %1$s, turn on \'Allow from this source\' on the next settings screen.\n\nOnce enabled and you return here, the download will start automatically.</string>
     <string name="dialog_unknown_sources_confirm">Open Settings</string>
@@ -346,6 +347,8 @@
     <string name="error_import_invalid_url_name">Invalid PDF link file name.</string>
     <string name="error_import_http_code">Failed to download PDF from web link (HTTP %1$d).</string>
     <string name="error_import_redirect_http">Redirect to an unencrypted HTTP URL was blocked for security.</string>
+    <string name="error_import_blocked_host">Link points to a local or private network address that is blocked for security.</string>
+    <string name="error_import_too_many_redirects">Link redirected too many times and the download was cancelled.</string>
     <string name="error_import_empty_web_body">Web link returned an empty PDF response.</string>
     <string name="error_import_download_save_failed">Failed to save downloaded PDF file.</string>
     <string name="error_import_network">Unable to download PDF. Check your internet connection and try again.</string>
@@ -420,6 +423,12 @@
     <string name="reader_feedback_search_not_ready">Document is not ready for searching yet.</string>
 
     <!-- Offline Changelog Catalog -->
+    <string name="changelog_1_4_2_title">Security Hardening, Reader Lifecycle, &amp; Storage Safety</string>
+    <string name="changelog_1_4_2_h1">Hardened PDF link imports with manual per-hop HTTPS and anti-SSRF validation, plus fail-closed APK signing certificate verification.</string>
+    <string name="changelog_1_4_2_h2">Preserved reader state and decryption sessions across rotation or theme changes, replaced stacked reader routes cleanly, and ensured last-page progress flushes reliably.</string>
+    <string name="changelog_1_4_2_h3">Closed leaked descriptors and temporary decryption files on renderer errors, prevented false file deletion reports, and protected history and bookmarks when removable storage is unmounted.</string>
+    <string name="changelog_1_4_2_h4">Corrected error dialog titles for clarity and expanded Robolectric tests for SSRF protection, certificate checks, deletion accuracy, and history safety.</string>
+
     <string name="changelog_1_4_1_title">Dependency Trimming, Resource Cleanup, &amp; Code Quality</string>
     <string name="changelog_1_4_1_h1">Removed redundant Gradle dependencies and unused instrumentation test libraries for leaner builds and faster sync.</string>
     <string name="changelog_1_4_1_h2">Cleaned up unused color and string resources across both locales, removed obsolete adaptive icon qualifiers, and trimmed redundant manifest labels.</string>

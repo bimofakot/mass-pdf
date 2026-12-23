@@ -330,9 +330,11 @@ class MainViewModel(
         _readerLaunchRequest.value = ReaderLaunchRequest(document = item, initialPage = initialPage)
     }
 
-    fun closeReader() {
-        _readerLaunchRequest.value = null
-        refreshCacheStats()
+    fun closeReader(expectedDocKey: String? = null) {
+        if (expectedDocKey == null || _readerLaunchRequest.value?.document?.docKey == expectedDocKey) {
+            _readerLaunchRequest.value = null
+            refreshCacheStats()
+        }
     }
 
     fun handleIncomingIntent(intent: Intent?) {

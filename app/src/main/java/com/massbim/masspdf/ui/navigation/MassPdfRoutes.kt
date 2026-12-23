@@ -83,8 +83,11 @@ sealed interface MassPdfRoute {
     }
 }
 
-fun NavBackStackEntry?.hasReaderRoute(docKey: String): Boolean {
+fun NavBackStackEntry?.hasReaderRoute(docKey: String, initialPage: Int? = null): Boolean {
     if (this == null) return false
     if (!destination.hasRoute<MassPdfRoute.Reader>()) return false
-    return runCatching { toRoute<MassPdfRoute.Reader>().docKey == docKey }.getOrDefault(false)
+    return runCatching {
+        val route = toRoute<MassPdfRoute.Reader>()
+        route.docKey == docKey && route.initialPage == initialPage
+    }.getOrDefault(false)
 }
